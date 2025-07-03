@@ -12,8 +12,8 @@ public class Nastavnik extends Korisnik {
         super();
     }
 
-    public Nastavnik(Integer id, String username, String password) {
-        super(id, username, password);
+    public Nastavnik(String username, String password) {
+        super(username, password);
     }
 
     @Override

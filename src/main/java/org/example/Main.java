@@ -1,4 +1,5 @@
 package org.example;
+import dao.NastavnikDAO;
 import dao.PredmetDAO;
 import dao.ProdekanDAO;
 import jakarta.persistence.EntityManager;
@@ -16,24 +17,24 @@ public class    Main {
         EntityManager em = JPAUtil.getEntityManager();
 
         // 2. Kreiramo DAO
-        ProdekanDAO prodekanDAO = new ProdekanDAO(em);
-
+        NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
+        new LoginFrame();
         // 3. Početak transakcije
         em.getTransaction().begin();
 
         // 4. Pravljenje novog predmeta
-        //Prodekan p = new Prodekan("user", "12314");
+  //      Nastavnik p = new Nastavnik("user", "12314");
 
         // 5. Unos u bazu
-       // predmetDAO.findId(p.getId());
-       Prodekan p = prodekanDAO.findByUsernameAndPassword("Mesak", "123142");
-       Integer ajdi = p.getID();
-       prodekanDAO.deleteById(ajdi);
-        // 6. Commit transakcije
-        em.getTransaction().commit();
+   //    nastavnikDAO.insert(p);
+//       Prodekan p = prodekanDAO.findByUsernameAndPassword("Mesak", "123142");
+//       Integer ajdi = p.getID();
+//       prodekanDAO.deleteById(ajdi);
+//        // 6. Commit transakcije
+//        em.getTransaction().commit();
 
         // 7. Zatvaranje EntityManagera
-        em.close();
+//        em.close();
 
     }
 }
