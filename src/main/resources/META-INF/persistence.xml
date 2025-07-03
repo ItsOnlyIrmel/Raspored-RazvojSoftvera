@@ -12,6 +12,9 @@
         <class>model.Korisnik</class>
         <class>model.Prodekan</class>
         <class>model.Student</class>
+        <class>model.Nastavnik</class>
+        <class>model.Predmet</class>
+        <class>model.Sala</class>
         <class>controller.LoginController</class>
         <class>org.example.Main</class>
         <class>view.LoginFrame</class>
