@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 public class Predmet {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     private String naziv;
 
@@ -15,11 +15,11 @@ public class Predmet {
 
     // Getteri i setteri
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 

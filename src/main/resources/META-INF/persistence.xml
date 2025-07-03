@@ -22,9 +22,9 @@
 
         <properties>
             <!-- Podaci za konekciju ka MySQL -->
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/moja_baza"/>
+            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/raspored_db"/>
             <property name="jakarta.persistence.jdbc.user" value="root"/>
-            <property name="jakarta.persistence.jdbc.password" value="3101"/>
+            <property name="jakarta.persistence.jdbc.password" value="irmel"/>
             <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
 
             <!-- Hibernate specifične opcije -->

@@ -12,16 +12,15 @@ public class Prodekan extends Korisnik {
         super();
     }
 
-    public Prodekan(Integer id, String username, String password) {
-        super(id, username, password);
+    public Prodekan(String username, String password) {
+        super(username, password);
     }
+
 
     @Override
     public String getUloga() {
         return "prodekan";
     }
-    public String getUsername(){
-        return username;
-    }
+
 }
 //id nasljedjujemo iz korisnik zato ovdje nema
