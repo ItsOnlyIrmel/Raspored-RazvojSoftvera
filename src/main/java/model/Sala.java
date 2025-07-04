@@ -7,18 +7,20 @@ import jakarta.persistence.*;
 public class Sala {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     private String naziv;
-    private String zgrada;
+    @ManyToOne
+    @JoinColumn(name = "zgrada")
+    private Zgrada zgrada;
 
     // Getteri i setteri
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
@@ -30,11 +32,11 @@ public class Sala {
         this.naziv = naziv;
     }
 
-    public String getZgrada() {
+    public Zgrada getZgrada() {
         return zgrada;
     }
 
-    public void setZgrada(String zgrada) {
+    public void setZgrada(Zgrada zgrada) {
         this.zgrada = zgrada;
     }
 }

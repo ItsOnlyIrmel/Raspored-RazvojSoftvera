@@ -1,4 +1,18 @@
 package model;
+import jakarta.persistence.*;
+import java.util.List;
 
+@Entity
 public class Zgrada {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    private String naziv;
+
+    @OneToMany(mappedBy = "zgrada", cascade = CascadeType.ALL)
+    private List<Sala> sale;
+
+    public void setNaziv(String nazivZgrade) {this.naziv = nazivZgrade;}
+    public String getNaziv(){return this.naziv;}
 }

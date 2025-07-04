@@ -1,4 +1,7 @@
 package model;
 
-public class TipGrupe {
+public enum TipGrupe {
+    PREDAVANJA,
+    AUDITORNE,
+    LABORATORIJSKE
 }

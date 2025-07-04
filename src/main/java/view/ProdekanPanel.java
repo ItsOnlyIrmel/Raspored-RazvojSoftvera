@@ -1,23 +1,159 @@
 package view;
 
 import model.Prodekan;
+import model.TipGrupe;
+import service.ProdekanService;
+import util.JPAUtil;
+
+import jakarta.persistence.EntityManager;
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalTime;
 
-public class ProdekanPanel extends JFrame {
-    private Prodekan prodekan;
+public class ProdekanPanel extends JPanel {
+
+    private final Prodekan prodekan;
+    private final ProdekanService service;
 
     public ProdekanPanel(Prodekan prodekan) {
         this.prodekan = prodekan;
-        setTitle("Prodekan - Interaktivni raspored");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(600, 400);
-        setLocationRelativeTo(null);
+        EntityManager em = JPAUtil.getEntityManager();
+        this.service = new ProdekanService(em);
+        initComponents();
+    }
 
-        JLabel welcomeLabel = new JLabel("Dobrodošli, prodekane " + prodekan.getUsername(), SwingConstants.CENTER);
-        welcomeLabel.setFont(new Font("Arial", Font.PLAIN, 18));
-        add(welcomeLabel);
+    private void initComponents() {
+        setLayout(new GridLayout(0, 1, 5, 5));
 
-        setVisible(true);
+        // ✔ Zgrada i sala
+        JTextField txtZgrada = new JTextField();
+        JTextField txtSala = new JTextField();
+        JButton btnZgradaSala = new JButton("Dodaj zgradu i salu");
+        btnZgradaSala.addActionListener(e -> {
+            service.dodajZgraduISalu(txtZgrada.getText(), txtSala.getText());
+            JOptionPane.showMessageDialog(this, "Zgrada i sala dodani.");
+        });
+
+        add(new JLabel("Naziv zgrade:")); add(txtZgrada);
+        add(new JLabel("Naziv sale:")); add(txtSala);
+        add(btnZgradaSala);
+
+        // ✔ Predmet
+        JTextField txtPredmet = new JTextField();
+        JTextField txtSemestar = new JTextField();
+        JButton btnPredmet = new JButton("Dodaj predmet");
+        btnPredmet.addActionListener(e -> {
+            model.Predmet p = new model.Predmet();
+            p.setNaziv(txtPredmet.getText());
+            p.setSemestar(Integer.parseInt(txtSemestar.getText()));
+            service.dodajPredmet(p);
+            JOptionPane.showMessageDialog(this, "Predmet dodat.");
+        });
+
+        add(new JLabel("Naziv predmeta:")); add(txtPredmet);
+        add(new JLabel("Semestar (broj):")); add(txtSemestar);
+        add(btnPredmet);
+
+        // ✔ Usmjerenje
+        JTextField txtUsmjerenje = new JTextField();
+        JButton btnUsmjerenje = new JButton("Dodaj usmjerenje");
+        btnUsmjerenje.addActionListener(e -> {
+            model.Usmjerenje u = new model.Usmjerenje();
+            u.setNaziv(txtUsmjerenje.getText());
+            service.dodajUsmjerenje(u);
+            JOptionPane.showMessageDialog(this, "Usmjerenje dodano.");
+        });
+
+        add(new JLabel("Naziv usmjerenja:")); add(txtUsmjerenje);
+        add(btnUsmjerenje);
+
+        // ✔ Povezivanje
+        JTextField txtPredmetId = new JTextField();
+        JTextField txtUsmjerenjeId = new JTextField();
+        JButton btnPovezi = new JButton("Poveži predmet i usmjerenje");
+        btnPovezi.addActionListener(e -> {
+            service.poveziPredmetIUsmjerenje(
+                    Long.parseLong(txtPredmetId.getText()),
+                    Long.parseLong(txtUsmjerenjeId.getText()));
+            JOptionPane.showMessageDialog(this, "Povezano.");
+        });
+
+        add(new JLabel("ID predmeta:")); add(txtPredmetId);
+        add(new JLabel("ID usmjerenja:")); add(txtUsmjerenjeId);
+        add(btnPovezi);
+
+        // ✔ Semestar
+        JTextField txtNazivSemestra = new JTextField();
+        JTextField txtGodina = new JTextField();
+        JButton btnSemestar = new JButton("Dodaj semestar");
+        btnSemestar.addActionListener(e -> {
+            model.Semestar s = new model.Semestar();
+            s.setNaziv(txtNazivSemestra.getText());
+            s.setAkademskaGodina(txtGodina.getText());
+            service.dodajSemestar(s);
+            JOptionPane.showMessageDialog(this, "Semestar dodat.");
+        });
+
+        add(new JLabel("Naziv semestra:")); add(txtNazivSemestra);
+        add(new JLabel("Akademska godina:")); add(txtGodina);
+        add(btnSemestar);
+
+        // ✔ Grupa
+        JTextField txtGrupaOznaka = new JTextField();
+        JComboBox<TipGrupe> cmbTip = new JComboBox<>(TipGrupe.values());
+        JTextField txtPredmetG = new JTextField();
+        JTextField txtSemestarG = new JTextField();
+        JTextField txtNastavnikG = new JTextField();
+        JButton btnGrupa = new JButton("Kreiraj grupu");
+
+        btnGrupa.addActionListener(e -> {
+            service.kreirajGrupu(
+                    txtGrupaOznaka.getText(),
+                    (TipGrupe) cmbTip.getSelectedItem(),
+                    Long.parseLong(txtPredmetG.getText()),
+                    Long.parseLong(txtSemestarG.getText()),
+                    Long.parseLong(txtNastavnikG.getText())
+            );
+            JOptionPane.showMessageDialog(this, "Grupa kreirana.");
+        });
+
+        add(new JLabel("Oznaka grupe:")); add(txtGrupaOznaka);
+        add(new JLabel("Tip grupe:")); add(cmbTip);
+        add(new JLabel("ID predmeta:")); add(txtPredmetG);
+        add(new JLabel("ID semestra:")); add(txtSemestarG);
+        add(new JLabel("ID nastavnika:")); add(txtNastavnikG);
+        add(btnGrupa);
+
+        // ✔ Čas u raspored
+        JTextField txtPredmetR = new JTextField();
+        JTextField txtSalaR = new JTextField();
+        JTextField txtGrupaR = new JTextField();
+        JTextField txtNastavnikR = new JTextField();
+        JTextField txtDan = new JTextField();
+        JTextField txtPocetak = new JTextField();
+        JTextField txtKraj = new JTextField();
+        JButton btnRaspored = new JButton("Dodaj čas");
+
+        btnRaspored.addActionListener(e -> {
+            service.dodajTerminURaspored(
+                    Long.parseLong(txtPredmetR.getText()),
+                    Long.parseLong(txtSalaR.getText()),
+                    Long.parseLong(txtGrupaR.getText()),
+                    Long.parseLong(txtNastavnikR.getText()),
+                    txtDan.getText(),
+                    LocalTime.parse(txtPocetak.getText()),
+                    LocalTime.parse(txtKraj.getText())
+            );
+            JOptionPane.showMessageDialog(this, "Čas dodat.");
+        });
+
+        add(new JLabel("ID predmeta:")); add(txtPredmetR);
+        add(new JLabel("ID sale:")); add(txtSalaR);
+        add(new JLabel("ID grupe:")); add(txtGrupaR);
+        add(new JLabel("ID nastavnika:")); add(txtNastavnikR);
+        add(new JLabel("Dan (Ponedjeljak):")); add(txtDan);
+        add(new JLabel("Vrijeme početka (HH:mm):")); add(txtPocetak);
+        add(new JLabel("Vrijeme kraja (HH:mm):")); add(txtKraj);
+        add(btnRaspored);
     }
 }
