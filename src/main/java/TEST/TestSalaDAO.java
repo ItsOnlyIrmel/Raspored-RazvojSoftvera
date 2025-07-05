@@ -17,12 +17,12 @@ public class TestSalaDAO {
             // 1. Prvo kreiraj zgradu
             Zgrada zgrada = new Zgrada();
             zgrada.setNaziv("Glavna zgrada");
-            em.persist(zgrada); // obavezno persistiraj zgradu
+            em.persist(zgrada);
 
             // 2. Kreiraj novu salu i poveži sa zgradom
             Sala novaSala = new Sala();
             novaSala.setNaziv("A101");
-            novaSala.setZgrada(zgrada); // ✅ ispravno - koristimo Zgrada objekat!
+            novaSala.setZgrada(zgrada);
 
             dao.insert(novaSala);
             System.out.println("✔ Sala dodata.");
@@ -53,7 +53,7 @@ public class TestSalaDAO {
 
 
              */
-            // DELETE (ovo možeš zakomentarisati ako ne želiš obrisati odmah)
+            // DELETE
             // dao.deleteById(novaSala.getId());
             // System.out.println("✔ Sala obrisana.");
 
