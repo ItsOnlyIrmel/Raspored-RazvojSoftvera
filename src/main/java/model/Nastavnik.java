@@ -13,6 +13,7 @@ public class Nastavnik extends Korisnik {
 
     public Nastavnik() {
         super();
+        setUloga(getUloga());
     }
 
     public Nastavnik(String username, String password) {
@@ -22,6 +23,7 @@ public class Nastavnik extends Korisnik {
         super(username, password);
         this.zvanje=zvanje;
         this.odsjek=odsjek;
+        setUloga(getUloga());
     }
 
     @Override

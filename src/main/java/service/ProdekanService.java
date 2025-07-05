@@ -30,8 +30,8 @@ public class ProdekanService {
     public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
         Zgrada zgrada = new Zgrada();
         zgrada.setNaziv(nazivZgrade);
-                                        //ZEntityManager em = JPAUtil.getEntityManager();
-                                         //ZgradaDAO dao = new ZgradaDAO(em);
+        //ZEntityManager em = JPAUtil.getEntityManager();
+        //ZgradaDAO dao = new ZgradaDAO(em);
         Sala sala = new Sala();
         sala.setNaziv(nazivSale);
         sala.setZgrada(zgrada);
@@ -51,6 +51,12 @@ public class ProdekanService {
     public void dodajUsmjerenje(Usmjerenje u) {
         em.getTransaction().begin();
         em.persist(u);
+        em.getTransaction().commit();
+    }
+
+    public void dodajNastavnika(Nastavnik n) {
+        em.getTransaction().begin();
+        em.persist(n);
         em.getTransaction().commit();
     }
 
@@ -94,8 +100,8 @@ public class ProdekanService {
         }
     }
 
-    public void dodajTerminURaspored(Long predmetId, Long salaId, Long grupaId, Long nastavnikId,
-                                     String dan, LocalTime pocetak, LocalTime kraj) {
+    public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
+                                     String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa) {
         // Provjera konflikta
         TypedQuery<Raspored> query = em.createQuery(
                 "SELECT r FROM Raspored r WHERE r.dan = :dan AND " +
@@ -116,11 +122,11 @@ public class ProdekanService {
             r.setDan(dan);
             r.setVrijemePocetka(pocetak);
             r.setVrijemeKraja(kraj);
+            r.setTipCasa(tipCasa);
             r.setPredmet(em.find(Predmet.class, predmetId));
             r.setSala(em.find(Sala.class, salaId));
             r.setGrupa(em.find(Grupa.class, grupaId));
             r.setNastavnik(em.find(Nastavnik.class, nastavnikId));
-
             em.getTransaction().begin();
             em.persist(r);
             em.getTransaction().commit();

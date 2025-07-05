@@ -10,8 +10,15 @@ public class Raspored {
     private Integer id;
 
     private String dan;
+    @Column(name = "vrijeme_pocetka", nullable = false)
     private LocalTime vrijemePocetka;
+
+    @Column(name = "vrijeme_kraja", nullable = false)
     private LocalTime vrijemeKraja;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tip_casa", nullable = false)
+    private TipGrupe tipCasa;
 
     @ManyToOne
     private Predmet predmet;
@@ -38,4 +45,7 @@ public class Raspored {
     public void setGrupa(Grupa grupa) {this.grupa = grupa;}
 
     public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
+
+    public void setTipCasa(TipGrupe tipCasa) {this.tipCasa = tipCasa;}
+
 }

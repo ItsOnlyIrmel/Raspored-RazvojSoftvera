@@ -47,7 +47,7 @@ public class ProdekanPanel extends JPanel {
         for (model.Semestar s : service.getAllSemestri()) {
             cmbSemestri.addItem(s);
         }
-    //ja--------------------------------------
+        //ja--------------------------------------
         setLayout(new GridLayout(0, 1, 5, 5));
 
         // ✔ Zgrada i sala
@@ -122,6 +122,27 @@ public class ProdekanPanel extends JPanel {
         add(new JLabel("Naziv semestra:")); add(txtNazivSemestra);
         add(new JLabel("Akademska godina:")); add(txtGodina);
         add(btnSemestar);
+
+        // ✔ Nastavnik
+        JTextField txtImeNastavnika = new JTextField();
+        JTextField txtSifraNastavnika = new JTextField();
+        JTextField txtOdsjekNastavnika = new JTextField();
+        JTextField txtZvanjeNastavnika = new JTextField();
+        JButton btnNastavnik = new JButton("Dodaj nastavnika");
+        btnSemestar.addActionListener(e -> {
+            model.Nastavnik n = new model.Nastavnik();
+            n.setUsername(txtImeNastavnika.getText());
+            n.setPassword(txtSifraNastavnika.getText());
+            n.setOdsjek(txtOdsjekNastavnika.getText());
+            n.setZvanje(txtZvanjeNastavnika.getText());
+            service.dodajNastavnika(n);
+            JOptionPane.showMessageDialog(this, "Nastavnik dodat.");
+        });
+        add(new JLabel("Ime nastavnika:")); add(txtImeNastavnika);
+        add(new JLabel("Sifra:")); add(txtSifraNastavnika);
+        add(new JLabel("Odsjek:")); add(txtOdsjekNastavnika);
+        add(new JLabel("Zvanje:")); add(txtZvanjeNastavnika);
+        add(btnNastavnik);
         /*
         // ✔ Grupa
         JTextField txtGrupaOznaka = new JTextField();
@@ -190,17 +211,19 @@ public class ProdekanPanel extends JPanel {
         JTextField txtDan = new JTextField();
         JTextField txtPocetak = new JTextField();
         JTextField txtKraj = new JTextField();
+        JTextField txtTipCasa = new JTextField();
         JButton btnRaspored = new JButton("Dodaj čas");
 
         btnRaspored.addActionListener(e -> {
             service.dodajTerminURaspored(
-                    Long.parseLong(txtPredmetR.getText()),
-                    Long.parseLong(txtSalaR.getText()),
-                    Long.parseLong(txtGrupaR.getText()),
-                    Long.parseLong(txtNastavnikR.getText()),
+                    Integer.parseInt(txtPredmetR.getText()),
+                    Integer.parseInt(txtSalaR.getText()),
+                    Integer.parseInt(txtGrupaR.getText()),
+                    Integer.parseInt(txtNastavnikR.getText()),
                     txtDan.getText(),
                     LocalTime.parse(txtPocetak.getText()),
-                    LocalTime.parse(txtKraj.getText())
+                    LocalTime.parse(txtKraj.getText()),
+                    TipGrupe.valueOf(txtTipCasa.getText().toUpperCase())
             );
             JOptionPane.showMessageDialog(this, "Čas dodat.");
         });
@@ -212,6 +235,7 @@ public class ProdekanPanel extends JPanel {
         add(new JLabel("Dan (Ponedjeljak):")); add(txtDan);
         add(new JLabel("Vrijeme početka (HH:mm):")); add(txtPocetak);
         add(new JLabel("Vrijeme kraja (HH:mm):")); add(txtKraj);
+        add(new JLabel("Tip grupe: ")); add(txtTipCasa);
         add(btnRaspored);
     }
 }
