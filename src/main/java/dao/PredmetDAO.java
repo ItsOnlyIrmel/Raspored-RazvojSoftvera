@@ -12,12 +12,11 @@ public class PredmetDAO {
     public PredmetDAO(EntityManager em) {
         this.em = em;
     }
-    //CREATE
+
     public void insert(Predmet predmet) {
         em.persist(predmet);
     }
 
-    //READ
     public Predmet findId(Integer id) {
         return em.find(Predmet.class, id);
     }
@@ -32,12 +31,7 @@ public class PredmetDAO {
 
         return query.getResultStream().findFirst().orElse(null);
     }
-    public List<Predmet> findAll() {
-        TypedQuery<Predmet> query = em.createQuery("SELECT p FROM Predmet p", Predmet.class);
-        return query.getResultList();
-    }
 
-    //UPDATE
     public void updateById(Integer id, String noviNaziv, Integer noviSemestar) {
         Predmet p = findId(id);
         if (p != null) {
@@ -50,7 +44,7 @@ public class PredmetDAO {
         }
     }
 
-    //DELETE
+
     public void deleteById(Integer id) {
         Predmet p = findId(id);
         if (p != null) {
@@ -59,5 +53,11 @@ public class PredmetDAO {
         } else {
             System.out.println("Predmet s ID " + id + " ne postoji.");
         }
+    }
+
+
+    public List<Predmet> findAll() {
+        TypedQuery<Predmet> query = em.createQuery("SELECT p FROM Predmet p", Predmet.class);
+        return query.getResultList();
     }
 }
