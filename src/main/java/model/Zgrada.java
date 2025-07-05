@@ -3,6 +3,7 @@ import jakarta.persistence.*;
 import java.util.List;
 
 @Entity
+@Table(name="zgrade")
 public class Zgrada {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -15,6 +16,5 @@ public class Zgrada {
 
     public void setNaziv(String nazivZgrade) {this.naziv = nazivZgrade;}
     public String getNaziv(){return this.naziv;}
-
-
+    public Integer getId(){return this.id;}
 }

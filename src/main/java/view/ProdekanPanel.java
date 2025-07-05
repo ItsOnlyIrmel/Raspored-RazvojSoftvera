@@ -15,6 +15,12 @@ public class ProdekanPanel extends JPanel {
     private final Prodekan prodekan;
     private final ProdekanService service;
 
+    //ja dodo
+    private JComboBox<model.Predmet> cmbPredmeti;
+    private JComboBox<model.Nastavnik> cmbNastavnici;
+    private JComboBox<model.Semestar> cmbSemestri;
+    //-----
+
     public ProdekanPanel(Prodekan prodekan) {
         this.prodekan = prodekan;
         EntityManager em = JPAUtil.getEntityManager();
@@ -23,6 +29,25 @@ public class ProdekanPanel extends JPanel {
     }
 
     private void initComponents() {
+        //ja dodo
+        // Napuni ComboBox za Predmete
+        cmbPredmeti = new JComboBox<>();
+        for (model.Predmet p : service.getAllPredmeti()) {
+            cmbPredmeti.addItem(p);
+        }
+
+// Napuni ComboBox za Nastavnike
+        cmbNastavnici = new JComboBox<>();
+        for (model.Nastavnik n : service.getAllNastavnici()) {
+            cmbNastavnici.addItem(n);
+        }
+
+// Napuni ComboBox za Semestre
+        cmbSemestri = new JComboBox<>();
+        for (model.Semestar s : service.getAllSemestri()) {
+            cmbSemestri.addItem(s);
+        }
+    //ja--------------------------------------
         setLayout(new GridLayout(0, 1, 5, 5));
 
         // ✔ Zgrada i sala
@@ -97,7 +122,7 @@ public class ProdekanPanel extends JPanel {
         add(new JLabel("Naziv semestra:")); add(txtNazivSemestra);
         add(new JLabel("Akademska godina:")); add(txtGodina);
         add(btnSemestar);
-
+        /*
         // ✔ Grupa
         JTextField txtGrupaOznaka = new JTextField();
         JComboBox<TipGrupe> cmbTip = new JComboBox<>(TipGrupe.values());
@@ -122,6 +147,39 @@ public class ProdekanPanel extends JPanel {
         add(new JLabel("ID predmeta:")); add(txtPredmetG);
         add(new JLabel("ID semestra:")); add(txtSemestarG);
         add(new JLabel("ID nastavnika:")); add(txtNastavnikG);
+        add(btnGrupa);
+        */
+
+        JTextField txtGrupaOznaka = new JTextField();
+        JComboBox<TipGrupe> cmbTip = new JComboBox<>(TipGrupe.values());
+        JButton btnGrupa = new JButton("Kreiraj grupu");
+
+        btnGrupa.addActionListener(e -> {
+            model.Predmet odabraniPredmet = (model.Predmet) cmbPredmeti.getSelectedItem();
+            model.Semestar odabraniSemestar = (model.Semestar) cmbSemestri.getSelectedItem();
+            model.Nastavnik odabraniNastavnik = (model.Nastavnik) cmbNastavnici.getSelectedItem();
+
+            if (odabraniPredmet == null || odabraniSemestar == null || odabraniNastavnik == null) {
+                JOptionPane.showMessageDialog(this, "Molim izaberite predmet, semestar i nastavnika.");
+                return;
+            }
+
+            service.kreirajGrupu(
+                    txtGrupaOznaka.getText(),
+                    (TipGrupe) cmbTip.getSelectedItem(),
+                    odabraniPredmet.getId().longValue(),
+                    odabraniSemestar.getId().longValue(),
+                    odabraniNastavnik.getId().longValue()
+            );
+
+            JOptionPane.showMessageDialog(this, "Grupa kreirana.");
+        });
+
+        add(new JLabel("Oznaka grupe:")); add(txtGrupaOznaka);
+        add(new JLabel("Tip grupe:")); add(cmbTip);
+        add(new JLabel("Predmet:")); add(cmbPredmeti);
+        add(new JLabel("Semestar:")); add(cmbSemestri);
+        add(new JLabel("Nastavnik:")); add(cmbNastavnici);
         add(btnGrupa);
 
         // ✔ Čas u raspored

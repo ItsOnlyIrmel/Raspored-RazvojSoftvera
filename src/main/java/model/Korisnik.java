@@ -3,7 +3,7 @@ package model;
 import jakarta.persistence.*;
 
 @Entity
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@Inheritance(strategy = InheritanceType.JOINED)
 @DiscriminatorColumn(name = "uloga", discriminatorType = DiscriminatorType.STRING)
 @Table(name = "korisnici")
 public abstract class Korisnik {
