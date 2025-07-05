@@ -26,15 +26,16 @@ public class SalaDAO {
     }
 
     // Pronalazak po nazivu + zgradi
-    public Sala findByNazivIZgrada(String naziv, String zgrada) {
+    public Sala findByNazivIZgrada(String naziv, String nazivZgrade) {
         TypedQuery<Sala> query = em.createQuery(
-                "SELECT s FROM Sala s WHERE s.naziv = :naziv AND s.zgrada = :zgrada",
+                "SELECT s FROM Sala s WHERE s.naziv = :naziv AND s.zgrada.naziv = :nazivZgrade",
                 Sala.class
         );
         query.setParameter("naziv", naziv);
-        query.setParameter("zgrada", zgrada);
+        query.setParameter("nazivZgrade", nazivZgrade);
         return query.getResultStream().findFirst().orElse(null);
     }
+
     //Pronadji sve
     public List<Sala> findAll() {
         return em.createQuery("SELECT s FROM Sala s", Sala.class).getResultList();
@@ -44,22 +45,34 @@ public class SalaDAO {
     public void updateById(Integer id, String noviNaziv, String nazivZgrade) {
         Sala sala = em.find(Sala.class, id);
         if (sala != null) {
-            sala.setNaziv(noviNaziv);
-            // Pronađi zgradu po nazivu (ili kreiraj novu)
-            Zgrada zgrada = em.createQuery("SELECT z FROM Zgrada z WHERE z.naziv = :naziv", Zgrada.class)
-                    .setParameter("naziv", nazivZgrade)
-                    .getResultStream()
-                    .findFirst()
-                    .orElse(null);
-            if (zgrada == null) {
-                zgrada = new Zgrada();
-                zgrada.setNaziv(nazivZgrade);
-                em.persist(zgrada);
+            // Ažuriraj naziv sale
+            if (noviNaziv != null && !noviNaziv.isBlank()) {
+                sala.setNaziv(noviNaziv);
             }
-            sala.setZgrada(zgrada);
+
+            // Ažuriraj zgradu ako je potrebno
+            if (nazivZgrade != null && !nazivZgrade.isBlank()) {
+                // Pronađi zgradu po nazivu (ili kreiraj novu)
+                Zgrada zgrada = em.createQuery("SELECT z FROM Zgrada z WHERE z.naziv = :naziv", Zgrada.class)
+                        .setParameter("naziv", nazivZgrade)
+                        .getResultStream()
+                        .findFirst()
+                        .orElse(null);
+
+                if (zgrada == null) {
+                    zgrada = new Zgrada();
+                    zgrada.setNaziv(nazivZgrade);
+                    em.persist(zgrada);
+                }
+                sala.setZgrada(zgrada);
+            }
+
+            em.merge(sala);
+            System.out.println("Sala ažurirana po ID.");
+        } else {
+            System.out.println("Sala s ID " + id + " nije pronađena.");
         }
     }
-
 
     // DELETE
     public void deleteById(Integer id) {

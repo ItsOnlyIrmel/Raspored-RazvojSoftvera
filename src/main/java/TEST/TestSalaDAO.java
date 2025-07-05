@@ -22,7 +22,8 @@ public class TestSalaDAO {
             // 2. Kreiraj novu salu i poveži sa zgradom
             Sala novaSala = new Sala();
             novaSala.setNaziv("A101");
-            novaSala.setZgrada(zgrada); // ✅ ispravno!
+            novaSala.setZgrada(zgrada); // ✅ ispravno - koristimo Zgrada objekat!
+
             dao.insert(novaSala);
             System.out.println("✔ Sala dodata.");
 
@@ -32,18 +33,30 @@ public class TestSalaDAO {
                 System.out.println("✔ Pronađena sala: " + pronadjenaSala.getNaziv() + ", " + pronadjenaSala.getZgrada().getNaziv());
             }
 
-            // UPDATE — napravi novu zgradu za ažuriranje
+            // READ by naziv i zgrada
+            Sala poNazivu = dao.findByNazivIZgrada("A101", "Glavna zgrada");
+            if (poNazivu != null) {
+                System.out.println("✔ Pronađena sala po nazivu i zgradi: " + poNazivu.getNaziv());
+            }
+
+            // UPDATE
+
             /*
-            zgrada.setNaziv("Novi objekat");
-            //em.persist(zgrada);
-            dao.updateById(novaSala.getId(), "A102", zgrada.getNaziv()); // ➕ moraš prilagoditi DAO metodu
+            dao.updateById(novaSala.getId(), "A102", "Novi objekat");
+            System.out.println("✔ Sala ažurirana.");
 
             // Potvrdi update čitanjem ponovo
             Sala azuriranaSala = dao.findById(novaSala.getId());
             if (azuriranaSala != null) {
                 System.out.println("✔ Nova sala: " + azuriranaSala.getNaziv() + ", " + azuriranaSala.getZgrada().getNaziv());
             }
-            */
+
+
+             */
+            // DELETE (ovo možeš zakomentarisati ako ne želiš obrisati odmah)
+            // dao.deleteById(novaSala.getId());
+            // System.out.println("✔ Sala obrisana.");
+
             em.getTransaction().commit();
 
         } catch (Exception e) {
