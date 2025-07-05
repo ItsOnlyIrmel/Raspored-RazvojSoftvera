@@ -11,7 +11,7 @@ public class Sala {
 
     private String naziv;
     @ManyToOne
-    @JoinColumn(name = "zgrada")
+    @JoinColumn(name = "zgrada_id")
     private Zgrada zgrada;
 
     // Getteri i setteri
