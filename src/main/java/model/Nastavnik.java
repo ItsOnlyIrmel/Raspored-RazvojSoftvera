@@ -6,7 +6,10 @@ import jakarta.persistence.Table;
 
 @Entity
 @DiscriminatorValue("nastavnik")
+@Table(name = "nastavnici")
 public class Nastavnik extends Korisnik {
+    private String zvanje;
+    private String odsjek;
 
     public Nastavnik() {
         super();
@@ -14,6 +17,11 @@ public class Nastavnik extends Korisnik {
 
     public Nastavnik(String username, String password) {
         super(username, password);
+    }
+    public Nastavnik(String username, String password,String zvanje,String odsjek) {
+        super(username, password);
+        this.zvanje=zvanje;
+        this.odsjek=odsjek;
     }
 
     @Override
@@ -23,5 +31,10 @@ public class Nastavnik extends Korisnik {
     public String getUsername(){
         return username;
     }
+
+    public String getZvanje(){return zvanje;};
+    public void setZvanje(String zvanje){this.zvanje=zvanje;};
+    public String getOdsjek(){return odsjek;};
+    public void setOdsjek(String odsjek){this.odsjek=odsjek;}
 }
 //id nasljedjujemo iz korisnik zato ovdje nema

@@ -3,6 +3,7 @@ import jakarta.persistence.*;
 import java.util.List;
 
 @Entity
+@Table(name="zgrade")
 public class Zgrada {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

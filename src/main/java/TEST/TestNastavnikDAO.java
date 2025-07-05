@@ -16,6 +16,8 @@ public class TestNastavnikDAO {
             Nastavnik novi=new Nastavnik();
             novi.setUsername("Huso");
             novi.setPassword("123");
+            novi.setZvanje("doktor");
+            novi.setOdsjek("RI");
 
             dao.insert(novi);
             System.out.println("✔ Nastavnik dodat.");

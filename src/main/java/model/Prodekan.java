@@ -6,6 +6,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @DiscriminatorValue("prodekan")
+@Table(name = "prodekani")
 public class Prodekan extends Korisnik {
 
     public Prodekan() {

@@ -17,6 +17,7 @@ public class TestStudentDAO {
             Student novi = new Student();
             novi.setUsername("student1");
             novi.setPassword("pass123");
+            novi.setIndeks("novi indeks");
 
             dao.insert(novi);
             System.out.println("✔ Student dodat.");
