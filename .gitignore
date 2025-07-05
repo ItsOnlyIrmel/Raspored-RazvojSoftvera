@@ -8,3 +8,6 @@ target/
 # OS fajlovi
 .DS_Store
 Thumbs.db
+
+src/main/resources/META-INF/
+
