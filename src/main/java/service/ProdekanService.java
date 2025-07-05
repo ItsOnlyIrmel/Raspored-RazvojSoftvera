@@ -10,6 +10,18 @@ import java.util.List;
 public class ProdekanService {
 
     private final EntityManager em;
+    public List<Predmet> getAllPredmeti() {
+        return em.createQuery("SELECT p FROM Predmet p", Predmet.class).getResultList();
+    }
+
+    public List<Nastavnik> getAllNastavnici() {
+        return em.createQuery("SELECT n FROM Nastavnik n", Nastavnik.class).getResultList();
+    }
+
+    public List<Semestar> getAllSemestri() {
+        return em.createQuery("SELECT s FROM Semestar s", Semestar.class).getResultList();
+    }
+
 
     public ProdekanService(EntityManager em) {
         this.em = em;
@@ -18,14 +30,15 @@ public class ProdekanService {
     public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
         Zgrada zgrada = new Zgrada();
         zgrada.setNaziv(nazivZgrade);
-
+                                        //ZEntityManager em = JPAUtil.getEntityManager();
+                                         //ZgradaDAO dao = new ZgradaDAO(em);
         Sala sala = new Sala();
         sala.setNaziv(nazivSale);
         sala.setZgrada(zgrada);
 
         em.getTransaction().begin();
-        em.persist(zgrada);
-        em.persist(sala);
+        em.persist(zgrada);              //dao.insert(zgrada)
+        em.persist(sala);               //dao.insert(sala)
         em.getTransaction().commit();
     }
 

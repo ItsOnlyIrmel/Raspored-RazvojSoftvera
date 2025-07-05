@@ -31,10 +31,15 @@ public class Nastavnik extends Korisnik {
     public String getUsername(){
         return username;
     }
-
+    public Integer getId(){return id;}
     public String getZvanje(){return zvanje;};
     public void setZvanje(String zvanje){this.zvanje=zvanje;};
     public String getOdsjek(){return odsjek;};
     public void setOdsjek(String odsjek){this.odsjek=odsjek;}
+    @Override
+    public String toString() {
+        return username;
+    }
+
 }
 //id nasljedjujemo iz korisnik zato ovdje nema

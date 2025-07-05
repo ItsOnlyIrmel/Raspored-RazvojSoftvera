@@ -2,6 +2,7 @@ package model;
 import jakarta.persistence.*;
 
 @Entity
+@Table(name = "grupe")
 public class Grupa {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

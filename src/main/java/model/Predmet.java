@@ -58,4 +58,10 @@ public class Predmet {
     }
 
     public List<Usmjerenje> getUsmjerenja() {return this.usmjerenja;}
+
+    @Override
+    public String toString() {
+        return naziv + " (semestar " + semestar + ")";
+    }
+
 }
