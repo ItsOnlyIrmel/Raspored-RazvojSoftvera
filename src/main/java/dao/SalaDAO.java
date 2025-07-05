@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import model.Sala;
+import model.Zgrada;
 
 import java.util.List;
 
@@ -40,21 +41,25 @@ public class SalaDAO {
     }
 
     //UPDATE
-    public void updateById(Integer id, String noviNaziv, String novaZgrada) {
-        Sala sala = findById(id);
+    public void updateById(Integer id, String noviNaziv, String nazivZgrade) {
+        Sala sala = em.find(Sala.class, id);
         if (sala != null) {
-            if (noviNaziv != null && !noviNaziv.isBlank()) {
-                sala.setNaziv(noviNaziv);
+            sala.setNaziv(noviNaziv);
+            // Pronađi zgradu po nazivu (ili kreiraj novu)
+            Zgrada zgrada = em.createQuery("SELECT z FROM Zgrada z WHERE z.naziv = :naziv", Zgrada.class)
+                    .setParameter("naziv", nazivZgrade)
+                    .getResultStream()
+                    .findFirst()
+                    .orElse(null);
+            if (zgrada == null) {
+                zgrada = new Zgrada();
+                zgrada.setNaziv(nazivZgrade);
+                em.persist(zgrada);
             }
-            if (novaZgrada != null && !novaZgrada.isBlank()) {
-                sala.setZgrada(novaZgrada);
-            }
-            em.merge(sala);
-            System.out.println("Sala ažurirana po ID.");
-        } else {
-            System.out.println("Sala s ID " + id + " nije pronađena.");
+            sala.setZgrada(zgrada);
         }
     }
+
 
     // DELETE
     public void deleteById(Integer id) {
