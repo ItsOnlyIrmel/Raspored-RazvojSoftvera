@@ -16,16 +16,16 @@ public class ProdekanService {
     }
 
     public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
+        em.getTransaction().begin();
         Zgrada zgrada = new Zgrada();
         zgrada.setNaziv(nazivZgrade);
+        em.persist(zgrada);
 
         Sala sala = new Sala();
         sala.setNaziv(nazivSale);
         sala.setZgrada(zgrada);
-
-        em.getTransaction().begin();
-        em.persist(zgrada);
         em.persist(sala);
+
         em.getTransaction().commit();
     }
 
