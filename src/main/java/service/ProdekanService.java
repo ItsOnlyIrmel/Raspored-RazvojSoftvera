@@ -1,26 +1,32 @@
 package service;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import model.*;
+import dao.*;
+import util.JPAUtil;
 
 import java.time.LocalTime;
 import java.util.List;
 
 public class ProdekanService {
 
-    private final EntityManager em;
+    private EntityManager em = JPAUtil.getEntityManager();
+    private PredmetDAO predmetDAO = new PredmetDAO(em);
+    private NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
+    private ZgradaDAO zgradaDAO = new ZgradaDAO(em);
     public List<Predmet> getAllPredmeti() {
-        return em.createQuery("SELECT p FROM Predmet p", Predmet.class).getResultList();
+        return predmetDAO.findAll();
     }
 
     public List<Nastavnik> getAllNastavnici() {
-        return em.createQuery("SELECT n FROM Nastavnik n", Nastavnik.class).getResultList();
-    }
+        return  nastavnikDAO.findAll();
+        }
 
     public List<Semestar> getAllSemestri() {
         return em.createQuery("SELECT s FROM Semestar s", Semestar.class).getResultList();
-    }
+    }//nije zavrsen
 
 
     public ProdekanService(EntityManager em) {
@@ -28,19 +34,42 @@ public class ProdekanService {
     }
 
     public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
-        Zgrada zgrada = new Zgrada();
-        zgrada.setNaziv(nazivZgrade);
-        //ZEntityManager em = JPAUtil.getEntityManager();
-        //ZgradaDAO dao = new ZgradaDAO(em);
-        Sala sala = new Sala();
-        sala.setNaziv(nazivSale);
-        sala.setZgrada(zgrada);
-
+        EntityManager em = JPAUtil.getEntityManager();
         em.getTransaction().begin();
-        em.persist(zgrada);              //dao.insert(zgrada)
-        em.persist(sala);               //dao.insert(sala)
-        em.getTransaction().commit();
+
+        try {
+            // Pronađi zgradu
+            TypedQuery<Zgrada> query = em.createQuery(
+                    "SELECT z FROM Zgrada z WHERE z.naziv = :naziv", Zgrada.class);
+            query.setParameter("naziv", nazivZgrade);
+
+            Zgrada zgrada;
+            try {
+                zgrada = query.getSingleResult(); // postoji
+            } catch (NoResultException e) {
+                // ne postoji → kreiraj i persistiraj
+                zgrada = new Zgrada();
+                zgrada.setNaziv(nazivZgrade);
+                em.persist(zgrada); // mora da se snimi odmah
+            }
+
+            // Kreiraj salu
+            Sala sala = new Sala();
+            sala.setNaziv(nazivSale);
+            sala.setZgrada(zgrada);
+
+            em.persist(sala); // direktno upiši novu salu
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
     }
+
+
 
     public void dodajPredmet(Predmet p) {
         em.getTransaction().begin();
@@ -60,7 +89,7 @@ public class ProdekanService {
         em.getTransaction().commit();
     }
 
-    public void poveziPredmetIUsmjerenje(Long predmetId, Long usmjerenjeId) {
+    public void poveziPredmetIUsmjerenje(Integer predmetId, Integer usmjerenjeId) {
         Predmet predmet = em.find(Predmet.class, predmetId);
         Usmjerenje usmjerenje = em.find(Usmjerenje.class, usmjerenjeId);
 
@@ -81,7 +110,7 @@ public class ProdekanService {
         em.getTransaction().commit();
     }
 
-    public void kreirajGrupu(String oznaka, TipGrupe tip, Long predmetId, Long semestarId, Long nastavnikId) {
+    public void kreirajGrupu(String oznaka, TipGrupe tip, Integer predmetId, Integer semestarId, Integer nastavnikId) {
         Predmet predmet = em.find(Predmet.class, predmetId);
         Semestar semestar = em.find(Semestar.class, semestarId);
         Nastavnik nastavnik = em.find(Nastavnik.class, nastavnikId);

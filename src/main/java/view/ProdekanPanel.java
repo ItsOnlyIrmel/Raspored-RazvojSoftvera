@@ -1,6 +1,7 @@
 package view;
 
 import model.Prodekan;
+import model.Rezervacija;
 import model.TipGrupe;
 import service.ProdekanService;
 import util.JPAUtil;
@@ -10,7 +11,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.time.LocalTime;
 
-public class ProdekanPanel extends JPanel {
+public class ProdekanPanel extends JFrame {
 
     private final Prodekan prodekan;
     private final ProdekanService service;
@@ -20,12 +21,17 @@ public class ProdekanPanel extends JPanel {
     private JComboBox<model.Nastavnik> cmbNastavnici;
     private JComboBox<model.Semestar> cmbSemestri;
     //-----
-
     public ProdekanPanel(Prodekan prodekan) {
         this.prodekan = prodekan;
         EntityManager em = JPAUtil.getEntityManager();
         this.service = new ProdekanService(em);
+        setTitle("Prodekan panel - " + prodekan.getUsername());
+        setSize(800, 500);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);;
+        //refreshLista();
         initComponents();
+        setVisible(true);
     }
 
     private void initComponents() {
@@ -237,5 +243,9 @@ public class ProdekanPanel extends JPanel {
         add(new JLabel("Vrijeme kraja (HH:mm):")); add(txtKraj);
         add(new JLabel("Tip grupe: ")); add(txtTipCasa);
         add(btnRaspored);
+        setVisible(true);
+    }
+    private void refreshLista() {
+        // to do
     }
 }

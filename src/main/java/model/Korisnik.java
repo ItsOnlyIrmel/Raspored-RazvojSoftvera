@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
-//@DiscriminatorColumn(name = "uloga", discriminatorType = DiscriminatorType.STRING)
+@DiscriminatorColumn(name = "uloga", discriminatorType = DiscriminatorType.STRING)
 @Table(name = "korisnici")
 public abstract class Korisnik {
     @Id
@@ -13,7 +13,6 @@ public abstract class Korisnik {
 
     protected String username;
     protected String password;
-    protected String uloga;
     public Korisnik() {}
 
     public Korisnik(Integer id, String username, String password) {
@@ -27,10 +26,6 @@ public abstract class Korisnik {
     }
 
     public abstract String getUloga();
-
-    public void setUloga(String uloga) {
-        this.uloga = uloga;
-    }
 
     public String getUsername() { return username; }
     public String getPassword() { return password; }

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
+@Table(name="rezervacije")
 public class Rezervacija {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
