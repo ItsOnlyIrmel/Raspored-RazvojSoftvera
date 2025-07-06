@@ -129,7 +129,7 @@ public class ProdekanPanel extends JPanel {
         JTextField txtOdsjekNastavnika = new JTextField();
         JTextField txtZvanjeNastavnika = new JTextField();
         JButton btnNastavnik = new JButton("Dodaj nastavnika");
-        btnSemestar.addActionListener(e -> {
+        btnNastavnik.addActionListener(e -> {
             model.Nastavnik n = new model.Nastavnik();
             n.setUsername(txtImeNastavnika.getText());
             n.setPassword(txtSifraNastavnika.getText());

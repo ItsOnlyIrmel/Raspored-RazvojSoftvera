@@ -11,10 +11,12 @@ public class Prodekan extends Korisnik {
 
     public Prodekan() {
         super();
+        setUloga(getUloga());
     }
 
     public Prodekan(String username, String password) {
         super(username, password);
+        setUloga(getUloga());
     }
 
 
