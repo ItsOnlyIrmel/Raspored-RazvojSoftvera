@@ -41,4 +41,11 @@ public class Sala {
     public void setZgrada(Zgrada zgrada) {
         this.zgrada = zgrada;
     }
+
+    @Override
+    public String toString() {
+        return naziv + " - " + (zgrada != null ? zgrada.getNaziv() : "bez zgrade");
+    }
+
+
 }

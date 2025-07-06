@@ -22,7 +22,7 @@ public class ProdekanService {
 
     public List<Nastavnik> getAllNastavnici() {
         return  nastavnikDAO.findAll();
-        }
+    }
 
     public List<Semestar> getAllSemestri() {
         return em.createQuery("SELECT s FROM Semestar s", Semestar.class).getResultList();
