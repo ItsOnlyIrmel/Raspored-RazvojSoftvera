@@ -16,6 +16,7 @@ public class ProdekanService {
     private PredmetDAO predmetDAO = new PredmetDAO(em);
     private NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
     private ZgradaDAO zgradaDAO = new ZgradaDAO(em);
+    private SalaDAO salaDAO = new SalaDAO(em);
     public List<Predmet> getAllPredmeti() {
         return predmetDAO.findAll();
     }
@@ -33,32 +34,58 @@ public class ProdekanService {
         this.em = em;
     }
 
+    public void dodajZgradu(String nazivZgrade) {
+        EntityManager em = JPAUtil.getEntityManager();
+        em.getTransaction().begin();
+
+        try {
+            Zgrada zgrada = zgradaDAO.findByNaziv(nazivZgrade);
+
+            if (zgrada != null) {
+                System.out.println("Zgrada '" + nazivZgrade + "' već postoji.");//privremeno, treba ispisivati u GUI
+                em.getTransaction().rollback();
+                return;
+            }
+
+            zgrada = new Zgrada();
+            zgrada.setNaziv(nazivZgrade);
+            zgradaDAO.insert(zgrada);
+
+            em.getTransaction().commit();
+            System.out.println("Zgrada dodana: " + nazivZgrade);
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
     public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
         EntityManager em = JPAUtil.getEntityManager();
         em.getTransaction().begin();
 
         try {
-            // Pronađi zgradu
-            TypedQuery<Zgrada> query = em.createQuery(
-                    "SELECT z FROM Zgrada z WHERE z.naziv = :naziv", Zgrada.class);
-            query.setParameter("naziv", nazivZgrade);
-
             Zgrada zgrada;
-            try {
-                zgrada = query.getSingleResult(); // postoji
-            } catch (NoResultException e) {
-                // ne postoji → kreiraj i persistiraj
+            zgrada = zgradaDAO.findByNaziv(nazivZgrade);
+            if (zgrada == null){
+                // Ako ne postoji u bazi
                 zgrada = new Zgrada();
                 zgrada.setNaziv(nazivZgrade);
-                em.persist(zgrada); // mora da se snimi odmah
+                zgradaDAO.insert(zgrada);
             }
-
+            // Provjera da li sala vec postoji u toj zgradi
+            if (salaDAO.existsByNazivAndZgrada(nazivSale, zgrada)) {
+                System.out.println("Sala '" + nazivSale + "' vec postoji u zgradi '" + nazivZgrade + "'");//privremeno, treba ispisivati u GUI
+                em.getTransaction().rollback();
+                return;
+            }
             // Kreiraj salu
             Sala sala = new Sala();
             sala.setNaziv(nazivSale);
             sala.setZgrada(zgrada);
 
-            em.persist(sala); // direktno upiši novu salu
+            salaDAO.insert(sala);
 
             em.getTransaction().commit();
         } catch (Exception e) {
@@ -68,9 +95,7 @@ public class ProdekanService {
             em.close();
         }
     }
-
-
-
+    
     public void dodajPredmet(Predmet p) {
         em.getTransaction().begin();
         em.persist(p);

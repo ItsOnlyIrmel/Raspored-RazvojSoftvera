@@ -81,4 +81,13 @@ public class SalaDAO {
             em.remove(sala);
         }
     }
+
+    public boolean existsByNazivAndZgrada(String nazivSale, Zgrada zgrada) {
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(s) FROM Sala s WHERE s.naziv = :naziv AND s.zgrada = :zgrada", Long.class);
+        query.setParameter("naziv", nazivSale);
+        query.setParameter("zgrada", zgrada);
+        Long count = query.getSingleResult();
+        return count > 0;
+    }
 }

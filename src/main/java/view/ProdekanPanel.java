@@ -104,8 +104,8 @@ public class ProdekanPanel extends JFrame {
         JButton btnPovezi = new JButton("Poveži predmet i usmjerenje");
         btnPovezi.addActionListener(e -> {
             service.poveziPredmetIUsmjerenje(
-                    Long.parseLong(txtPredmetId.getText()),
-                    Long.parseLong(txtUsmjerenjeId.getText()));
+                    Integer.parseInt(txtPredmetId.getText()),
+                    Integer.parseInt(txtUsmjerenjeId.getText()));
             JOptionPane.showMessageDialog(this, "Povezano.");
         });
 
@@ -194,9 +194,9 @@ public class ProdekanPanel extends JFrame {
             service.kreirajGrupu(
                     txtGrupaOznaka.getText(),
                     (TipGrupe) cmbTip.getSelectedItem(),
-                    odabraniPredmet.getId().longValue(),
-                    odabraniSemestar.getId().longValue(),
-                    odabraniNastavnik.getId().longValue()
+                    odabraniPredmet.getId(),
+                    odabraniSemestar.getId(),
+                    odabraniNastavnik.getId()
             );
 
             JOptionPane.showMessageDialog(this, "Grupa kreirana.");
