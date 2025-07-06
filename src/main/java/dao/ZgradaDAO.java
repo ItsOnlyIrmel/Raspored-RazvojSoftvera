@@ -1,5 +1,6 @@
 package dao;
 
+import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import model.Zgrada;

@@ -38,7 +38,7 @@ CREATE TABLE sale (
     id INT AUTO_INCREMENT PRIMARY KEY,
     naziv VARCHAR(100) NOT NULL,
     zgrada_id INT,
-    FOREIGN KEY (zgrada_id) REFERENCES zgrade(id) ON DELETE SET NULL
+    FOREIGN KEY (zgrada_id) REFERENCES zgrade(id) ON DELETE CASCADE
 );
 
 -- 7. Predmeti
@@ -113,4 +113,8 @@ CREATE TABLE rezervacije (
     FOREIGN KEY (sala_id) REFERENCES sale(id) ON DELETE CASCADE
 );
 
+SELECT * FROM korisnici;
+INSERT INTO prodekani VALUES (60);
+INSERT INTO nastavnici VALUES (4, "Vanredni profesor", "RInformatika");
+DELETE FROM zgrade WHERE id = 6;
 CREATE DATABASE raspored_db;
