@@ -13,7 +13,6 @@ public abstract class Korisnik {
 
     protected String username;
     protected String password;
-
     public Korisnik() {}
 
     public Korisnik(Integer id, String username, String password) {

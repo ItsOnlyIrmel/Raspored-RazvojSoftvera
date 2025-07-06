@@ -15,7 +15,7 @@ public class ProdekanDAO {
     }
     //CRUD
     //CREATE-INSERT
-    // ✅ Dodavanje prodekana
+    //Dodavanje prodekana
     public void insert(Prodekan p) {
         em.persist(p);
     }

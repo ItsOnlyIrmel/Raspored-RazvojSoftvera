@@ -11,10 +11,12 @@ public class Prodekan extends Korisnik {
 
     public Prodekan() {
         super();
+        //setUloga(getUloga());
     }
 
     public Prodekan(String username, String password) {
         super(username, password);
+        //setUloga(getUloga());
     }
 
 
@@ -22,6 +24,7 @@ public class Prodekan extends Korisnik {
     public String getUloga() {
         return "prodekan";
     }
+
 
 }
 //id nasljedjujemo iz korisnik zato ovdje nema

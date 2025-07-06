@@ -38,7 +38,7 @@ public class NastavnikDAO {
     }
 
     public List<Nastavnik> findAll(){
-       return em.createQuery("SELECT n FROM Nastavnik n",Nastavnik.class).getResultList();
+        return em.createQuery("SELECT n FROM Nastavnik n",Nastavnik.class).getResultList();
     }
     //UPDATE
     public void updateById(Integer id,String noviUsername,String noviPassword){
@@ -51,11 +51,11 @@ public class NastavnikDAO {
                 nastavnik.setPassword(noviPassword);
             }
             em.merge(nastavnik);
-            }
+        }
         else {
             System.out.println("Nastavnik s ID " + id + " nije pronađen.");
-            }
         }
+    }
 
     //DELETE
     public void deleteById(Integer id){

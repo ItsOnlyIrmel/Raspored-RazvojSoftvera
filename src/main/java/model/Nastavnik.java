@@ -13,6 +13,7 @@ public class Nastavnik extends Korisnik {
 
     public Nastavnik() {
         super();
+
     }
 
     public Nastavnik(String username, String password) {
@@ -28,9 +29,7 @@ public class Nastavnik extends Korisnik {
     public String getUloga() {
         return "nastavnik";
     }
-    public String getUsername(){
-        return username;
-    }
+
     public Integer getId(){return id;}
     public String getZvanje(){return zvanje;};
     public void setZvanje(String zvanje){this.zvanje=zvanje;};

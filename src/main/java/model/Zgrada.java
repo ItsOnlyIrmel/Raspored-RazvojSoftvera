@@ -11,10 +11,16 @@ public class Zgrada {
 
     private String naziv;
 
-    @OneToMany(mappedBy = "zgrada", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "zgrada", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Sala> sale;
 
     public void setNaziv(String nazivZgrade) {this.naziv = nazivZgrade;}
     public String getNaziv(){return this.naziv;}
     public Integer getId(){return this.id;}
+    public void addSala(Sala sala) {
+        sala.setZgrada(this);
+        this.sale.add(sala);
+    }
+
+
 }
