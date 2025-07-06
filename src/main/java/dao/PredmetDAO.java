@@ -22,6 +22,8 @@ public class PredmetDAO {
         return em.find(Predmet.class, id);
     }
 
+    public void merge(Predmet predmet) {em.merge(predmet);}
+
     public Predmet findByNazivISemestar(String naziv, int semestar) {
         TypedQuery<Predmet> query = em.createQuery(
                 "SELECT p FROM Predmet p WHERE p.naziv = :naziv AND p.semestar = :semestar",
@@ -60,4 +62,7 @@ public class PredmetDAO {
             System.out.println("Predmet s ID " + id + " ne postoji.");
         }
     }
+
+    public void delete(Predmet predmet){em.remove(predmet);}
+
 }

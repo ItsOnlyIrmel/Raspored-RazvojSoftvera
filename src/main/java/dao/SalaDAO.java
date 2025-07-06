@@ -19,7 +19,7 @@ public class SalaDAO {
     public void insert(Sala sala) {
         em.persist(sala);
     }
-
+    public void merge(Sala sala) {em.merge(sala);}
     //READ
     public Sala findById(Integer id) {
         return em.find(Sala.class, id);
@@ -33,6 +33,16 @@ public class SalaDAO {
         );
         query.setParameter("naziv", naziv);
         query.setParameter("nazivZgrade", nazivZgrade);
+        return query.getResultStream().findFirst().orElse(null);
+    }
+
+    // Pronalazak po nazivu
+    public Sala findByNaziv(String naziv) {
+        TypedQuery<Sala> query = em.createQuery(
+                "SELECT s FROM Sala s WHERE s.naziv = :naziv",
+                Sala.class
+        );
+        query.setParameter("naziv", naziv);
         return query.getResultStream().findFirst().orElse(null);
     }
 
@@ -81,6 +91,8 @@ public class SalaDAO {
             em.remove(sala);
         }
     }
+
+    public void delete(Sala sala){em.remove(sala);}
 
     public boolean existsByNazivAndZgrada(String nazivSale, Zgrada zgrada) {
         TypedQuery<Long> query = em.createQuery(

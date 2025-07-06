@@ -19,7 +19,7 @@ public class ZgradaDAO {
     public void insert(Zgrada zgrada) {
         em.persist(zgrada);
     }
-
+    public void merge(Zgrada zgrada) {em.merge(zgrada);}
     // READ
     public Zgrada findById(Integer id) {
         return em.find(Zgrada.class, id);
@@ -64,4 +64,5 @@ public class ZgradaDAO {
             System.out.println("Zgrada s ID " + id + " nije pronađena.");
         }
     }
+    public void delete(Zgrada zgrada){em.remove(zgrada);}
 }
