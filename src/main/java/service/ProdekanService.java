@@ -47,7 +47,7 @@ public class ProdekanService {
             try {
                 zgrada = query.getSingleResult(); // postoji
             } catch (NoResultException e) {
-                // ne postoji → kreiraj i persistiraj
+                // ne postoji 
                 zgrada = new Zgrada();
                 zgrada.setNaziv(nazivZgrade);
                 em.persist(zgrada); // mora da se snimi odmah
