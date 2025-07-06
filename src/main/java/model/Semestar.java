@@ -26,4 +26,6 @@ public class Semestar {
         return naziv + " " + akademska_godina;
     }
 
+    public void setBroj(int noviBroj) {
+    }
 }

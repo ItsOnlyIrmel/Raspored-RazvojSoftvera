@@ -403,6 +403,23 @@ public class ProdekanService {
         }
     }
 
+    public void obrisiGrupu(int grupaId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        GrupaDAO grupaDAO = new GrupaDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            grupaDAO.deleteById(grupaId);
+            em.getTransaction().commit();
+            System.out.println("✔ Grupa obrisana.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
     public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
                                      String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa) {
         // Provjera konflikta
