@@ -77,7 +77,7 @@ public class ProdekanPanel extends JFrame {
             model.Predmet p = new model.Predmet();
             p.setNaziv(txtPredmet.getText());
             p.setSemestar(Integer.parseInt(txtSemestar.getText()));
-            service.dodajPredmet(p);
+            //service.dodajPredmet(p.getNaziv());
             JOptionPane.showMessageDialog(this, "Predmet dodat.");
         });
 
@@ -91,7 +91,7 @@ public class ProdekanPanel extends JFrame {
         btnUsmjerenje.addActionListener(e -> {
             model.Usmjerenje u = new model.Usmjerenje();
             u.setNaziv(txtUsmjerenje.getText());
-            service.dodajUsmjerenje(u);
+            service.dodajUsmjerenje(u.getNaziv());
             JOptionPane.showMessageDialog(this, "Usmjerenje dodano.");
         });
 

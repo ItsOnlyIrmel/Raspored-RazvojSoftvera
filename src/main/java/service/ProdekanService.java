@@ -14,9 +14,8 @@ public class ProdekanService {
 
     private EntityManager em = JPAUtil.getEntityManager();
     private PredmetDAO predmetDAO = new PredmetDAO(em);
+    private UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
     private NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
-    private ZgradaDAO zgradaDAO = new ZgradaDAO(em);
-    private SalaDAO salaDAO = new SalaDAO(em);
     public List<Predmet> getAllPredmeti() {
         return predmetDAO.findAll();
     }
@@ -36,6 +35,7 @@ public class ProdekanService {
 
     public void dodajZgradu(String nazivZgrade) {
         EntityManager em = JPAUtil.getEntityManager();
+        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
         em.getTransaction().begin();
 
         try {
@@ -60,9 +60,57 @@ public class ProdekanService {
             em.close();
         }
     }
+    public void izbrisiZgradu(String nazivZgrade) {
+        EntityManager em = JPAUtil.getEntityManager();
+        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Zgrada z = zgradaDAO.findByNaziv(nazivZgrade);
+            if (z == null) {
+                System.out.println("Zgrada ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            zgradaDAO.delete(z);
+            em.getTransaction().commit();
+            System.out.println("Zgrada obrisana.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izmijeniZgradu(String stariNaziv, String noviNaziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Zgrada z = zgradaDAO.findByNaziv(stariNaziv);
+            if (z == null) {
+                System.out.println("Zgrada ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            z.setNaziv(noviNaziv);
+            zgradaDAO.merge(z);
+            em.getTransaction().commit();
+            System.out.println("Zgrada ažurirana.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
 
     public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
         EntityManager em = JPAUtil.getEntityManager();
+        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
+        SalaDAO salaDAO = new SalaDAO(em);
         em.getTransaction().begin();
 
         try {
@@ -95,18 +143,219 @@ public class ProdekanService {
             em.close();
         }
     }
-    
-    public void dodajPredmet(Predmet p) {
+
+    public void izbrisiSalu(String nazivSale) {
+        EntityManager em = JPAUtil.getEntityManager();
+        SalaDAO salaDAO = new SalaDAO(em);
+
         em.getTransaction().begin();
-        em.persist(p);
-        em.getTransaction().commit();
+        try {
+            Sala s = salaDAO.findByNaziv(nazivSale);
+            if (s == null) {
+                System.out.println("Sala ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            salaDAO.delete(s);
+            em.getTransaction().commit();
+            System.out.println("Sala obrisana.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
     }
 
-    public void dodajUsmjerenje(Usmjerenje u) {
+    public void izmijeniSalu(String stariNaziv, String noviNaziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        SalaDAO salaDAO = new SalaDAO(em);
+
         em.getTransaction().begin();
-        em.persist(u);
-        em.getTransaction().commit();
+        try {
+            Sala s = salaDAO.findByNaziv(stariNaziv);
+            if (s == null) {
+                System.out.println("Sala ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            s.setNaziv(noviNaziv);
+            salaDAO.merge(s);
+            em.getTransaction().commit();
+            System.out.println("Sala ažurirana.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
     }
+
+    public void dodajPredmet(String nazivPredmeta, int semestar, String nazivUsmjerenja) {
+        EntityManager em = JPAUtil.getEntityManager();
+        PredmetDAO predmetDAO = new PredmetDAO(em);
+        UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
+
+        em.getTransaction().begin();
+
+        try {
+            // Provjeri da li postoji usmjerenje
+            Usmjerenje usmjerenje = usmjerenjeDAO.findByNaziv(nazivUsmjerenja);
+            if (usmjerenje == null) {
+                System.out.println("Usmjerenje '" + nazivUsmjerenja + "' ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+            // Provjeri da li već postoji taj predmet u tom semestru
+            Predmet p = predmetDAO.findByNazivISemestar(nazivPredmeta, semestar);
+            if (p != null) {
+                System.out.println("Predmet već postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+            // Kreiraj novi predmet
+            p = new Predmet();
+            p.setNaziv(nazivPredmeta);
+            p.setSemestar(semestar);
+            p.getUsmjerenja().add(usmjerenje);
+
+            predmetDAO.insert(p);
+            em.getTransaction().commit();
+            System.out.println("Predmet dodan.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izbrisiPredmet(String naziv, int semestar) {
+        EntityManager em = JPAUtil.getEntityManager();
+        PredmetDAO predmetDAO = new PredmetDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Predmet p = predmetDAO.findByNazivISemestar(naziv, semestar);
+            if (p == null) {
+                System.out.println("Predmet ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            predmetDAO.delete(p);
+            em.getTransaction().commit();
+            System.out.println("Predmet obrisan.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izmijeniPredmet(String naziv, int semestar, String noviNaziv, Integer noviSemestar) {
+        EntityManager em = JPAUtil.getEntityManager();
+        PredmetDAO predmetDAO = new PredmetDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Predmet p = predmetDAO.findByNazivISemestar(naziv, semestar);
+            if (p == null) {
+                System.out.println("Predmet ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+            if (noviNaziv != null) p.setNaziv(noviNaziv);
+            if (noviSemestar != null) p.setSemestar(noviSemestar);
+
+            predmetDAO.merge(p);
+            em.getTransaction().commit();
+            System.out.println("Predmet ažuriran.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void dodajUsmjerenje(String naziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        UsmjerenjeDAO dao = new UsmjerenjeDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Usmjerenje postoji = dao.findByNaziv(naziv);
+            if (postoji != null) {
+                System.out.println("Usmjerenje već postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+            Usmjerenje u = new Usmjerenje();
+            u.setNaziv(naziv);
+            dao.insert(u);
+
+            em.getTransaction().commit();
+            System.out.println("Usmjerenje dodano.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izbrisiUsmjerenje(String naziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Usmjerenje u = usmjerenjeDAO.findByNaziv(naziv);
+            if (u == null) {
+                System.out.println("Usmjerenje ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            usmjerenjeDAO.delete(u);
+            em.getTransaction().commit();
+            System.out.println("Usmjerenje obrisano.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izmijeniUsmjerenje(String stariNaziv, String noviNaziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Usmjerenje u = usmjerenjeDAO.findByNaziv(stariNaziv);
+            if (u == null) {
+                System.out.println("Usmjerenje ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+            u.setNaziv(noviNaziv);
+            usmjerenjeDAO.merge(u);
+            em.getTransaction().commit();
+            System.out.println("Usmjerenje ažurirano.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
 
     public void dodajNastavnika(Nastavnik n) {
         em.getTransaction().begin();
