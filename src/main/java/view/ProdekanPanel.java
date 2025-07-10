@@ -1,5 +1,6 @@
 package view;
 
+import controller.PredmetController;
 import model.Prodekan;
 import model.Rezervacija;
 import model.TipGrupe;
@@ -15,16 +16,19 @@ public class ProdekanPanel extends JFrame {
 
     private final Prodekan prodekan;
     private final ProdekanService service;
+    private final PredmetController predmetController;
 
-    //ja dodo
     private JComboBox<model.Predmet> cmbPredmeti;
     private JComboBox<model.Nastavnik> cmbNastavnici;
     private JComboBox<model.Semestar> cmbSemestri;
+
     //-----
     public ProdekanPanel(Prodekan prodekan) {
         this.prodekan = prodekan;
         EntityManager em = JPAUtil.getEntityManager();
         this.service = new ProdekanService(em);
+        this.predmetController = new PredmetController(service); // Pass service, ne EntityManager!
+
         setTitle("Prodekan panel - " + prodekan.getUsername());
         setSize(800, 500);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -36,11 +40,12 @@ public class ProdekanPanel extends JFrame {
 
     private void initComponents() {
         //ja dodo
-        // Napuni ComboBox za Predmete
+// Napuni ComboBox za Predmete
         cmbPredmeti = new JComboBox<>();
         for (model.Predmet p : service.getAllPredmeti()) {
             cmbPredmeti.addItem(p);
         }
+
 
 // Napuni ComboBox za Nastavnike
         cmbNastavnici = new JComboBox<>();
@@ -72,19 +77,30 @@ public class ProdekanPanel extends JFrame {
         // ✔ Predmet
         JTextField txtPredmet = new JTextField();
         JTextField txtSemestar = new JTextField();
+        JTextField txtUsmjerenjeZaPredmet = new JTextField(); // novo polje
         JButton btnPredmet = new JButton("Dodaj predmet");
+
         btnPredmet.addActionListener(e -> {
-            model.Predmet p = new model.Predmet();
-            p.setNaziv(txtPredmet.getText());
-            p.setSemestar(Integer.parseInt(txtSemestar.getText()));
-            //service.dodajPredmet(p.getNaziv());
-            JOptionPane.showMessageDialog(this, "Predmet dodat.");
+            try {
+                String naziv = txtPredmet.getText();
+                int semestar = Integer.parseInt(txtSemestar.getText());
+                String usmjerenjeNaziv = txtUsmjerenjeZaPredmet.getText();
+
+                dto.PredmetDTO dto = new dto.PredmetDTO();
+                dto.setNaziv(naziv);
+                dto.setSemestar(semestar);
+
+                predmetController.dodajPredmet(dto, usmjerenjeNaziv);
+                JOptionPane.showMessageDialog(this, "Predmet dodat.");
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage());
+            }
         });
 
         add(new JLabel("Naziv predmeta:")); add(txtPredmet);
         add(new JLabel("Semestar (broj):")); add(txtSemestar);
+        add(new JLabel("Usmjerenje za predmet:")); add(txtUsmjerenjeZaPredmet);
         add(btnPredmet);
-
         // ✔ Usmjerenje
         JTextField txtUsmjerenje = new JTextField();
         JButton btnUsmjerenje = new JButton("Dodaj usmjerenje");
