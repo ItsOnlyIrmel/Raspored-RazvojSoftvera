@@ -3,15 +3,18 @@ package service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import model.Nastavnik;
+import model.Raspored;
 import model.Rezervacija;
 import model.Sala;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class NastavnikService {
-
     private final EntityManager em;
     private final Nastavnik nastavnik;
 
@@ -20,15 +23,13 @@ public class NastavnikService {
         this.nastavnik = nastavnik;
     }
 
-    // Dodavanje rezervacije (sa konflikt provjerom)
     public boolean dodajRezervaciju(LocalDate datum, LocalTime pocetak, LocalTime kraj, String svrha, Sala sala) {
-        // Provjera konflikta sa postojećim rezervacijama
         TypedQuery<Rezervacija> query = em.createQuery("""
                 SELECT r FROM Rezervacija r
                 WHERE r.datum = :datum
                 AND r.sala = :sala
-                AND r.vrijemePocetka < :kraj
-                AND r.vrijemeKraja > :pocetak
+                AND r.vrijeme_pocetka < :kraj
+                AND r.vrijeme_kraja > :pocetak
                 """, Rezervacija.class);
         query.setParameter("datum", datum);
         query.setParameter("sala", sala);
@@ -51,20 +52,45 @@ public class NastavnikService {
         return true;
     }
 
-    // Dohvati sve moje rezervacije
     public List<Rezervacija> getMojeRezervacije() {
         return em.createQuery("""
                 SELECT r FROM Rezervacija r
                 WHERE r.nastavnik = :nastavnik
-                ORDER BY r.datum, r.vrijemePocetka
+                ORDER BY r.datum, r.vrijeme_pocetka
                 """, Rezervacija.class)
                 .setParameter("nastavnik", nastavnik)
                 .getResultList();
     }
 
-    // Brisanje rezervacije (samo ako je njegova)
-    public boolean obrisiRezervaciju(Integer rezervacijaId) {
-        Rezervacija r = em.find(Rezervacija.class, rezervacijaId);
+    public List<Raspored> getMojRasporedZaPeriod(LocalDate start, LocalDate end) {
+        List<String> dani = start.datesUntil(end.plusDays(1))
+                .map(LocalDate::getDayOfWeek)
+                .map(this::mapirajDan)
+                .distinct().toList();
+
+        return em.createQuery("""
+                SELECT r FROM Raspored r
+                WHERE r.nastavnik = :nastavnik AND r.dan IN :dani
+                """, Raspored.class)
+                .setParameter("nastavnik", nastavnik)
+                .setParameter("dani", dani)
+                .getResultList();
+    }
+
+    private String mapirajDan(DayOfWeek dan) {
+        return switch (dan) {
+            case MONDAY -> "Ponedjeljak";
+            case TUESDAY -> "Utorak";
+            case WEDNESDAY -> "Srijeda";
+            case THURSDAY -> "Četvrtak";
+            case FRIDAY -> "Petak";
+            case SATURDAY -> "Subota";
+            case SUNDAY -> "Nedjelja";
+        };
+    }
+
+    public boolean obrisiRezervaciju(Integer id) {
+        Rezervacija r = em.find(Rezervacija.class, id);
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
             em.getTransaction().begin();
             em.remove(r);
@@ -74,7 +100,6 @@ public class NastavnikService {
         return false;
     }
 
-    // Izmjena rezervacije (samo ako je njegova)
     public boolean izmijeniRezervaciju(Integer id, LocalDate datum, LocalTime pocetak, LocalTime kraj, String svrha) {
         Rezervacija r = em.find(Rezervacija.class, id);
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
@@ -89,7 +114,6 @@ public class NastavnikService {
         return false;
     }
 
-    // Sve sale (za biranje u GUI-ju)
     public List<Sala> getSveSale() {
         return em.createQuery("SELECT s FROM Sala s", Sala.class).getResultList();
     }

@@ -80,4 +80,5 @@ public class PredmetDAO {
         return query.getResultList();
     }
 
+
 }

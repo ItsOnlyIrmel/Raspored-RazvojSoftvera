@@ -24,7 +24,7 @@ public class ProdekanService {
 
     public List<Nastavnik> getAllNastavnici() {
         return  nastavnikDAO.findAll();
-        }
+    }
 
     public List<Semestar> getAllSemestri() {
         return em.createQuery("SELECT s FROM Semestar s", Semestar.class).getResultList();
@@ -193,7 +193,8 @@ public class ProdekanService {
         }
     }
 
-    public void dodajPredmet(PredmetDTO dto, String nazivUsmjerenja) {
+
+    public void dodajPredmet(String nazivPredmeta, int semestar, String nazivUsmjerenja) {
         EntityManager em = JPAUtil.getEntityManager();
         PredmetDAO predmetDAO = new PredmetDAO(em);
         UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
@@ -201,7 +202,8 @@ public class ProdekanService {
         em.getTransaction().begin();
 
         try {
-            // Pronađi usmjerenje
+
+            // Provjeri da li postoji usmjerenje
             Usmjerenje usmjerenje = usmjerenjeDAO.findByNaziv(nazivUsmjerenja);
             if (usmjerenje == null) {
                 System.out.println("Usmjerenje '" + nazivUsmjerenja + "' ne postoji.");
@@ -209,9 +211,10 @@ public class ProdekanService {
                 return;
             }
 
-            // Provjera duplikata predmeta
-            Predmet postojeci = predmetDAO.findByNazivISemestar(dto.getNaziv(), dto.getSemestar());
-            if (postojeci != null) {
+
+            // Provjeri da li već postoji taj predmet u tom semestru
+            Predmet p = predmetDAO.findByNazivISemestar(nazivPredmeta, semestar);
+            if (p != null) {
                 System.out.println("Predmet već postoji.");
                 em.getTransaction().rollback();
                 return;
@@ -221,6 +224,13 @@ public class ProdekanService {
             Predmet predmet = PredmetMapper.fromDTO(dto);
             predmet.getUsmjerenja().add(usmjerenje);
             predmetDAO.insert(predmet);
+            // Kreiraj novi predmet
+            p = new Predmet();
+            p.setNaziv(nazivPredmeta);
+            p.setSemestar(semestar);
+            p.getUsmjerenja().add(usmjerenje);
+
+            predmetDAO.insert(p);
             em.getTransaction().commit();
             System.out.println("Predmet dodan.");
         } catch (Exception e) {

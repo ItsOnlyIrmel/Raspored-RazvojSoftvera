@@ -95,6 +95,12 @@ public class ProdekanPanel extends JFrame {
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage());
             }
+
+            model.Predmet p = new model.Predmet();
+            p.setNaziv(txtPredmet.getText());
+            p.setSemestar(Integer.parseInt(txtSemestar.getText()));
+            //service.dodajPredmet(p.getNaziv());
+            JOptionPane.showMessageDialog(this, "Predmet dodat.");
         });
 
         add(new JLabel("Naziv predmeta:")); add(txtPredmet);
