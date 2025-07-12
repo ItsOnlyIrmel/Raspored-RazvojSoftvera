@@ -68,6 +68,7 @@ public class Raspored {
         return vrijemeKraja;
     }
 
+
     public Grupa getGrupa() {
         return grupa;
     }
@@ -75,4 +76,7 @@ public class Raspored {
     public TipGrupe getTipCasa() {
         return tipCasa;
     }
+
+    public Nastavnik getNastavnik() { return nastavnik; }
+
 }

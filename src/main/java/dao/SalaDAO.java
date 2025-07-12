@@ -51,6 +51,19 @@ public class SalaDAO {
         return em.createQuery("SELECT s FROM Sala s", Sala.class).getResultList();
     }
 
+
+    //ja dodala
+    // Pronalazak svih sala za datu zgradu
+    public List<Sala> findByZgrada(Zgrada zgrada) {
+    TypedQuery<Sala> query = em.createQuery(
+            "SELECT s FROM Sala s WHERE s.zgrada = :zgrada",
+            Sala.class
+    );
+    query.setParameter("zgrada", zgrada);
+    return query.getResultList();
+    }
+
+
     //UPDATE
     public void updateById(Integer id, String noviNaziv, String nazivZgrade) {
         Sala sala = em.find(Sala.class, id);

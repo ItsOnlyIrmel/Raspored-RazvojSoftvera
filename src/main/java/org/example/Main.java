@@ -1,10 +1,6 @@
 package org.example;
 
-import model.Prodekan;
 import view.LoginFrame;
-import view.ProdekanPanel;
-
-import javax.swing.*;
 
 public class Main {
     public static void main(String[] args) {

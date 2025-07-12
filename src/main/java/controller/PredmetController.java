@@ -15,11 +15,11 @@ public class PredmetController {
     public PredmetController(ProdekanService service) {
         this.service = service;
     }
-
+    /*
     public void dodajPredmet(PredmetDTO dto, String usmjerenjeNaziv) {
-        service.dodajPredmet(dto, usmjerenjeNaziv);
+        service.dodajPredmet(dto,usmjerenjeNaziv);
     }
-
+    */
     public void updatePredmet(PredmetDTO dto) {
         service.izmijeniPredmet(dto.getNaziv(), dto.getSemestar(), dto.getNaziv(), dto.getSemestar());
     }
@@ -33,7 +33,7 @@ public class PredmetController {
                 .map(PredmetMapper::toDTO)
                 .collect(Collectors.toList());
     }
-
+/*
     public List<PredmetDTO> filtrirajPoUsmjerenju(String nazivUsmjerenja) {
         return service.filtrirajPredmetePoUsmjerenju(nazivUsmjerenja).stream()
                 .map(PredmetMapper::toDTO)
@@ -45,4 +45,6 @@ public class PredmetController {
                 .map(PredmetMapper::toDTO)
                 .collect(Collectors.toList());
     }
+
+ */
 }

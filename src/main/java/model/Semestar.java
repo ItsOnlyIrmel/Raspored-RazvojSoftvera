@@ -13,6 +13,8 @@ public class Semestar {
     private String naziv;
     private String akademska_godina;
 
+    private Integer broj; 
+
     @OneToMany(mappedBy = "semestar")
     private List<Grupa> grupe;
 
@@ -23,9 +25,25 @@ public class Semestar {
     public Integer getId(){return id;}
     @Override
     public String toString() {
-        return naziv + " " + akademska_godina;
+    return akademska_godina + " - " + naziv; 
     }
 
-    public void setBroj(int noviBroj) {
+    public String getAkademskaGodina() {
+        return akademska_godina;
+    }
+    
+    public String getTip() {
+        return naziv;
+    }
+    
+    public void setTip(String tip) {
+        this.naziv = tip;
+    }
+    
+    public Integer getBroj() {
+        return broj;
+    }
+    public void setBroj(Integer broj) {
+        this.broj = broj;
     }
 }
