@@ -22,4 +22,13 @@ public class Usmjerenje {
     public void setNaziv(String naziv) {this.naziv = naziv;}
 
     public String getNaziv() {return this.naziv;}
+
+    public int getId() {
+        return id;
+    }
+    @Override
+    public String toString() {
+    return naziv;  
+    }
+
 }

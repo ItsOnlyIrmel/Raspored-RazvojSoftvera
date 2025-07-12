@@ -41,4 +41,3 @@ public class Nastavnik extends Korisnik {
     }
 
 }
-//id nasljedjujemo iz korisnik zato ovdje nema

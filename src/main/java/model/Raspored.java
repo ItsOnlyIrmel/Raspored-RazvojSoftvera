@@ -66,4 +66,9 @@ public class Raspored {
     public LocalTime getVrijemeKraja() {
         return vrijemeKraja;
     }
+
+    public Nastavnik getNastavnik() { return nastavnik; }
+    public Grupa getGrupa() { return grupa; }
+
+
 }

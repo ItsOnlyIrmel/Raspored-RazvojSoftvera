@@ -34,4 +34,18 @@ public class Grupa {
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
 
     public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
+
+    public Integer getId() {
+        return id;
+    }
+
+    public String getOznaka() {
+        return oznaka;
+    }
+    
+
+    @Override
+    public String toString() {
+     return oznaka + " [" + tip + "]";
+    }
 }
