@@ -65,4 +65,19 @@ public class PredmetDAO {
 
     public void delete(Predmet predmet){em.remove(predmet);}
 
+
+    public List<Predmet> findByUsmjerenje(String nazivUsmjerenja) {
+        TypedQuery<Predmet> query = em.createQuery(
+                "SELECT p FROM Predmet p JOIN p.usmjerenja u WHERE u.naziv = :naziv", Predmet.class);
+        query.setParameter("naziv", nazivUsmjerenja);
+        return query.getResultList();
+    }
+
+    public List<Predmet> findBySemestar(int semestar) {
+        TypedQuery<Predmet> query = em.createQuery(
+                "SELECT p FROM Predmet p WHERE p.semestar = :semestar", Predmet.class);
+        query.setParameter("semestar", semestar);
+        return query.getResultList();
+    }
+
 }

@@ -1,8 +1,10 @@
 package service;
 
+import dto.PredmetDTO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
+import mapper.PredmetMapper;
 import model.*;
 import dao.*;
 import util.JPAUtil;
@@ -191,7 +193,7 @@ public class ProdekanService {
         }
     }
 
-    public void dodajPredmet(String nazivPredmeta, int semestar, String nazivUsmjerenja) {
+    public void dodajPredmet(PredmetDTO dto, String nazivUsmjerenja) {
         EntityManager em = JPAUtil.getEntityManager();
         PredmetDAO predmetDAO = new PredmetDAO(em);
         UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
@@ -199,7 +201,7 @@ public class ProdekanService {
         em.getTransaction().begin();
 
         try {
-            // Provjeri da li postoji usmjerenje
+            // Pronađi usmjerenje
             Usmjerenje usmjerenje = usmjerenjeDAO.findByNaziv(nazivUsmjerenja);
             if (usmjerenje == null) {
                 System.out.println("Usmjerenje '" + nazivUsmjerenja + "' ne postoji.");
@@ -207,21 +209,18 @@ public class ProdekanService {
                 return;
             }
 
-            // Provjeri da li već postoji taj predmet u tom semestru
-            Predmet p = predmetDAO.findByNazivISemestar(nazivPredmeta, semestar);
-            if (p != null) {
+            // Provjera duplikata predmeta
+            Predmet postojeci = predmetDAO.findByNazivISemestar(dto.getNaziv(), dto.getSemestar());
+            if (postojeci != null) {
                 System.out.println("Predmet već postoji.");
                 em.getTransaction().rollback();
                 return;
             }
 
-            // Kreiraj novi predmet
-            p = new Predmet();
-            p.setNaziv(nazivPredmeta);
-            p.setSemestar(semestar);
-            p.getUsmjerenja().add(usmjerenje);
-
-            predmetDAO.insert(p);
+            // Mapper iz DTO u entitet
+            Predmet predmet = PredmetMapper.fromDTO(dto);
+            predmet.getUsmjerenja().add(usmjerenje);
+            predmetDAO.insert(predmet);
             em.getTransaction().commit();
             System.out.println("Predmet dodan.");
         } catch (Exception e) {
@@ -231,6 +230,7 @@ public class ProdekanService {
             em.close();
         }
     }
+
 
     public void izbrisiPredmet(String naziv, int semestar) {
         EntityManager em = JPAUtil.getEntityManager();
@@ -454,4 +454,12 @@ public class ProdekanService {
             System.out.println("Konflikt u rasporedu: sala, nastavnik ili grupa zauzeti.");
         }
     }
+    public List<Predmet> filtrirajPredmetePoUsmjerenju(String nazivUsmjerenja) {
+        return predmetDAO.findByUsmjerenje(nazivUsmjerenja);
+    }
+
+    public List<Predmet> filtrirajPredmetePoSemestru(int semestar) {
+        return predmetDAO.findBySemestar(semestar);
+    }
+
 }

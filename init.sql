@@ -64,8 +64,6 @@ CREATE TABLE predmet_usmjerenje (
 );
 
 -- 10. Semestri
-DROP TABLE IF EXISTS semestri;
-
 CREATE TABLE semestri (
     id INT AUTO_INCREMENT PRIMARY KEY,
     broj INT NOT NULL UNIQUE
@@ -112,9 +110,3 @@ CREATE TABLE rezervacije (
     FOREIGN KEY (nastavnik_id) REFERENCES nastavnici(id) ON DELETE CASCADE,
     FOREIGN KEY (sala_id) REFERENCES sale(id) ON DELETE CASCADE
 );
-
-SELECT * FROM zgrade;
-INSERT INTO prodekani VALUES (60);
-INSERT INTO nastavnici VALUES (4, "Vanredni profesor", "RInformatika");
-DELETE FROM zgrade WHERE id = 6;
-CREATE DATABASE raspored_db;
