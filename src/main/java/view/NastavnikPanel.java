@@ -2,6 +2,7 @@ package view;
 
 import jakarta.persistence.EntityManager;
 import model.*;
+import service.IzvjestajGenerator;
 import service.NastavnikService;
 import util.JPAUtil;
 
@@ -11,6 +12,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public class NastavnikPanel extends JFrame {
     private final Nastavnik nastavnik;
@@ -94,7 +98,7 @@ public class NastavnikPanel extends JFrame {
             YearMonth ym = YearMonth.now();
             JSpinner godina = new JSpinner(new SpinnerNumberModel(ym.getYear(), 2020, 2030, 1));
             String[] mjeseci = java.util.Arrays.stream(java.time.Month.values())
-                    .map(m -> m.name().substring(0, 1) + m.name().substring(1).toLowerCase())
+                    .map(m -> m.getDisplayName(java.time.format.TextStyle.FULL, new Locale("bs", "BA")))
                     .toArray(String[]::new);
 
             JComboBox<String> cmbMjeseci = new JComboBox<>(mjeseci);
@@ -109,40 +113,85 @@ public class NastavnikPanel extends JFrame {
                 LocalDate start = LocalDate.of(year, month, 1);
                 LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
 
+                List<Raspored> rasporedi = service.getMojRasporedZaPeriod(start, end);
                 List<Rezervacija> rezervacije = service.getMojeRezervacije().stream()
                         .filter(r -> !r.getDatum().isBefore(start) && !r.getDatum().isAfter(end))
                         .toList();
-                List<Raspored> rasporedi = service.getMojRasporedZaPeriod(start, end);
+
+                // Priprema tekstualnog izvještaja za prikaz
+                Map<Predmet, Map<String, Long>> brojCasova = rasporedi.stream()
+                        .collect(Collectors.groupingBy(
+                                Raspored::getPredmet,
+                                Collectors.groupingBy(
+                                        r -> r.getTipCasa().name(),
+                                        Collectors.counting()
+                                )
+                        ));
 
                 StringBuilder sb = new StringBuilder();
-                sb.append("IZVJEŠTAJ O ODRŽANOJ NASTAVI/VJEŽBAMA\n");
-                sb.append("za mjesec ").append(month).append(" - ak. ").append(year).append("/" + (year + 1)).append(" godine\n\n");
-                sb.append("Nastavni predmet(i):\n\n");
-                sb.append(String.format("%-15s %-30s %-40s\n", "Datum/Dan", "Predmet / Svrha", "Mjesto i vrijeme"));
-                sb.append("=".repeat(90)).append("\n");
+                sb.append("IZVJEŠTAJ O ODRŽANOJ NASTAVI/VJEŽBAMA\n\n");
+                sb.append("za mjesec ").append(mjeseci[month - 1]).append(" semestar ak. ").append(year).append("/").append(year + 1).append(" godine\n\n");
+                sb.append(String.format("%-30s %-15s %-30s %-15s %-10s %-10s\n",
+                        "Nastavni predmet(i):", "Datum", "Mjesto i vrijeme", "Grupa", "P", "V"));
+                sb.append("=".repeat(120)).append("\n");
 
                 for (Raspored r : rasporedi) {
-                    sb.append(String.format("%-15s %-30s %-40s\n",
-                            r.getDan(),
+                    sb.append(String.format("%-30s %-15s %-30s %-15s %-10s %-10s\n",
                             r.getPredmet().getNaziv(),
-                            r.getSala().getNaziv() + " " + r.getVrijemePocetka() + "-" + r.getVrijemeKraja()
-                    ));
+                            r.getDan(),
+                            r.getSala().getNaziv() + " " + r.getVrijemePocetka() + "-" + r.getVrijemeKraja(),
+                            r.getGrupa() != null ? r.getGrupa().getOznaka() : "",
+                            "", ""));
                 }
+                /*
                 for (Rezervacija r : rezervacije) {
-                    sb.append(String.format("%-15s %-30s %-40s\n",
-                            r.getDatum().toString(),
+                    sb.append(String.format("%-30s %-15s %-30s %-15s %-10s %-10s\n",
                             r.getSvrha(),
-                            r.getSala().getNaziv() + " " + r.getVrijemePocetka() + "-" + r.getVrijemeKraja()
-                    ));
+                            r.getDatum().toString(),
+                            r.getSala().getNaziv() + " " + r.getVrijemePocetka() + "-" + r.getVrijemeKraja(),
+                            "-", "", ""));
+                }
+                */
+                sb.append("\n\nBroj časova po predmetima:\n");
+                for (Map.Entry<Predmet, Map<String, Long>> entry : brojCasova.entrySet()) {
+                    Predmet predmet = entry.getKey();
+                    Map<String, Long> tipovi = entry.getValue();
+                    long predavanja = tipovi.getOrDefault("PREDAVANJA", 0L);
+                    long vjezbe = tipovi.getOrDefault("AUDITORNE", 0L);
+                    sb.append(String.format("%-30s P: %-3d V: %-3d\n",
+                            predmet.getNaziv(), predavanja, vjezbe));
                 }
 
+                // Prikaz tekstualnog izvještaja u JTextArea
                 JTextArea area = new JTextArea(sb.toString());
                 area.setEditable(false);
                 JScrollPane pane = new JScrollPane(area);
-                pane.setPreferredSize(new Dimension(800, 400));
+                pane.setPreferredSize(new Dimension(850, 500));
                 JOptionPane.showMessageDialog(this, pane, "Mjesečni izvještaj", JOptionPane.INFORMATION_MESSAGE);
+
+                // Sacuvat kao PDF
+                int savePdf = JOptionPane.showConfirmDialog(this, "Želite li sačuvati izvještaj kao PDF?", "Izvoz u PDF", JOptionPane.YES_NO_OPTION);
+                if (savePdf == JOptionPane.YES_OPTION) {
+                    JFileChooser chooser = new JFileChooser();
+                    chooser.setDialogTitle("Lokacija pdf");
+                    int choice = chooser.showSaveDialog(this);
+                    if (choice == JFileChooser.APPROVE_OPTION) {
+                        String putanja = chooser.getSelectedFile().getAbsolutePath();
+                        if (!putanja.toLowerCase().endsWith(".pdf")) {
+                            putanja += ".pdf";
+                        }
+                        try {
+                            IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, mjeseci[month - 1], year);
+                            JOptionPane.showMessageDialog(this, "PDF izvještaj uspješno sačuvan:\n" + putanja, "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                            JOptionPane.showMessageDialog(this, "Greška prilikom generisanja PDF-a:\n" + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                        }
+                    }
+                }
             }
         });
+
 
         JPanel buttons = new JPanel();
         buttons.add(btnDodaj);

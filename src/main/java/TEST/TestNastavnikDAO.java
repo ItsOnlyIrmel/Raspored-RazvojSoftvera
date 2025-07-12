@@ -34,7 +34,7 @@ public class TestNastavnikDAO {
 
 
             //TEST UPDATE
-            dao.updateById(novi.getID(), "huso_updated", "nova123");
+            dao.updateById(novi.getID(), "huso_updated2", "nova123");
             if(novi.getUsername().equals("huso_updated")) {
                 System.out.println("✔ Ažuriran prodekan.");
             }

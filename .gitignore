@@ -10,3 +10,4 @@ target/
 Thumbs.db
 
 src/main/resources/META-INF/
+!src/main/resources/.gitkeep

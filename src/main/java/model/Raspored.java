@@ -1,6 +1,7 @@
 package model;
 import jakarta.persistence.*;
 
+import java.net.ProtocolFamily;
 import java.time.LocalTime;
 
 @Entity
@@ -65,5 +66,13 @@ public class Raspored {
     }
     public LocalTime getVrijemeKraja() {
         return vrijemeKraja;
+    }
+
+    public Grupa getGrupa() {
+        return grupa;
+    }
+
+    public TipGrupe getTipCasa() {
+        return tipCasa;
     }
 }
