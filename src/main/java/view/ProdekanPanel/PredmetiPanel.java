@@ -80,14 +80,52 @@ public class PredmetiPanel extends JPanel {
             }
         });
 
+        JButton izmijeniPredmetBtn = new JButton("✏️ Izmijeni predmet");
+        izmijeniPredmetBtn.addActionListener(e -> {
+            Predmet selected = predmetiList.getSelectedValue();
+            if (selected == null) {
+                poruka("Odaberite predmet koji želite izmijeniti.");
+                return;
+            }
+
+            JTextField nazivPolje = new JTextField(selected.getNaziv());
+            JComboBox<Integer> semestarBox = new JComboBox<>();
+            for (int i = 1; i <= 10; i++) semestarBox.addItem(i);
+            semestarBox.setSelectedItem(selected.getSemestar());
+
+            JPanel popup = new JPanel(new GridLayout(0, 1));
+            popup.add(new JLabel("Novi naziv:"));
+            popup.add(nazivPolje);
+            popup.add(new JLabel("Novi semestar:"));
+            popup.add(semestarBox);
+
+            int opcija = JOptionPane.showConfirmDialog(this, popup, "Izmijeni predmet", JOptionPane.OK_CANCEL_OPTION);
+            if (opcija == JOptionPane.OK_OPTION) {
+                String noviNaziv = nazivPolje.getText().trim();
+                Integer noviSemestar = (Integer) semestarBox.getSelectedItem();
+
+                if (noviNaziv.isEmpty()) {
+                    poruka("Naziv ne može biti prazan.");
+                    return;
+                }
+
+                service.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
+                ucitajSvePredmete();
+            }
+        });
+
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        btnPanel.add(obrisiPredmetBtn);
+        btnPanel.add(izmijeniPredmetBtn);
+
+        panel.add(predmetiScrollPane, BorderLayout.CENTER);
+        panel.add(btnPanel, BorderLayout.SOUTH);
+
         predmetiList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 updateCheckboxesZaPredmet();
             }
         });
-
-        panel.add(predmetiScrollPane, BorderLayout.CENTER);
-        panel.add(obrisiPredmetBtn, BorderLayout.SOUTH);
 
         return panel;
     }
@@ -169,6 +207,30 @@ public class PredmetiPanel extends JPanel {
         panel.add(dodajUsmjerenjeBtn);
         panel.add(obrisiUsmjerenjeBtn);
 
+        JButton izmijeniUsmjerenjeBtn = new JButton("✏️ Izmijeni usmjerenje");
+        izmijeniUsmjerenjeBtn.addActionListener(e -> {
+            List<Usmjerenje> selektovana = service.getAllUsmjerenja().stream()
+                    .filter(u -> {
+                        JCheckBox cb = usmjerenjaCheckboxes.get(u.getId());
+                        return cb != null && cb.isSelected();
+                    })
+                    .toList();
+
+            if (selektovana.size() != 1) {
+                poruka("Odaberite tačno jedno usmjerenje za izmjenu.");
+                return;
+            }
+
+            Usmjerenje odabrano = selektovana.get(0);
+            String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za usmjerenje:", odabrano.getNaziv());
+            if (noviNaziv != null && !noviNaziv.trim().isEmpty()) {
+                service.izmijeniUsmjerenje(odabrano.getNaziv(), noviNaziv.trim());
+                ucitajSvaUsmjerenja();
+                clearCheckboxes();
+            }
+        });
+        panel.add(izmijeniUsmjerenjeBtn);
+
         return panel;
     }
 
@@ -248,6 +310,5 @@ public class PredmetiPanel extends JPanel {
         ucitajSvaUsmjerenja();
         clearCheckboxes();
     }
-    
 }
 

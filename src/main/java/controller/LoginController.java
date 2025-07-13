@@ -2,13 +2,16 @@ package controller;
 
 import dao.KorisnikDAO;
 import model.*;
+import service.NastavnikService;
 import service.ProdekanService;
 import view.NastavnikPanel;
+import view.ProdekanPanel.ProdekanPanel;
 import view.StudentPanel;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Persistence;
+
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 
@@ -17,12 +20,13 @@ public class LoginController {
 
     public static void login(String username, String password, JFrame loginFrame) {
         Korisnik korisnik = KorisnikDAO.login(username, password);
-
+        EntityManager em = emf.createEntityManager();
         if (korisnik != null) {
             loginFrame.dispose(); // Zatvori login prozor
             switch (korisnik.getUloga()) {
+
                 case "prodekan":
-                    EntityManager em = emf.createEntityManager();
+                    //EntityManager em = emf.createEntityManager();
                     ProdekanService service = new ProdekanService(em);
                     JFrame prodekanFrame = new JFrame("Prodekan Panel");
                     prodekanFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -33,14 +37,19 @@ public class LoginController {
                     break;
 
                 case "nastavnik":
-                    JFrame nastavnikFrame = new JFrame("Nastavnik Panel");
+                    //EntityManagerFactory emf = Persistence.createEntityManagerFactory("mojaPU");
+                    //EntityManager em = emf.createEntityManager();
+
+                    Nastavnik nastavnikUser = (Nastavnik) korisnik;
+                    NastavnikService nastavnikService = new NastavnikService(em, nastavnikUser);
+
+                    JFrame nastavnikFrame = new JFrame("Panel nastavnika");
                     nastavnikFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                    nastavnikFrame.setSize(1000, 800);
+                    nastavnikFrame.setSize(900, 700);
                     nastavnikFrame.setLocationRelativeTo(null);
-                    nastavnikFrame.setContentPane(new NastavnikPanel((Nastavnik) korisnik));
+                    nastavnikFrame.add(new NastavnikPanel(nastavnikUser, nastavnikService));
                     nastavnikFrame.setVisible(true);
                     break;
-
                 case "student":
                     JFrame studentFrame = new JFrame("Student Panel");
                     studentFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

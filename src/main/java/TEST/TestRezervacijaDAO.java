@@ -49,7 +49,7 @@ public class TestRezervacijaDAO {
             if (ucitana != null) {
                 System.out.println("✔ Pronađena rezervacija: " + ucitana);
             }
-
+            /*
             // TEST FIND BY NASTAVNIK
             List<Rezervacija> rezervacijeZaNastavnika = rezervacijaDAO.findByNastavnikId(nastavnik.getID());
             System.out.println("✔ Rezervacije za nastavnika: " + rezervacijeZaNastavnika.size());
@@ -60,7 +60,7 @@ public class TestRezervacijaDAO {
             if (azurirana.getSvrha().equals("Izmijenjena svrha")) {
                 System.out.println("✔ Ažurirana rezervacija.");
             }
-
+            */
             // TEST DELETE
             //rezervacijaDAO.deleteById(r.getId());
             //System.out.println("✔ Rezervacija obrisana.");

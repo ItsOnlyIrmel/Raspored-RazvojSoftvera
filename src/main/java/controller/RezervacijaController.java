@@ -6,7 +6,7 @@ import service.NastavnikService;
 import util.JPAUtil;
 
 import java.util.List;
-
+/*
 public class RezervacijaController {
     private final NastavnikService service;
 
@@ -32,4 +32,7 @@ public class RezervacijaController {
     public void obrisiRezervaciju(int id) {
         service.obrisiRezervaciju(id);
     }
+
+
 }
+*/
