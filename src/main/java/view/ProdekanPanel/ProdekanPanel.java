@@ -1,4 +1,4 @@
-package view;
+package view.ProdekanPanel;
 
 import javax.swing.*;
 import javax.swing.border.LineBorder;
@@ -8,11 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
-import main.java.view.ZgradeISalePanel;
-import main.java.view.PredmetiPanel;
-import main.java.view.TerminiIGrupePanel;
-import main.java.view.TerminiPanel;
-import main.java.view.AkademskeGodineSemestriPanel;
+import view.ProdekanPanel.ZgradeISalePanel;
+import view.ProdekanPanel.PredmetiPanel;
+import view.ProdekanPanel.TerminiIGrupePanel;
+import view.ProdekanPanel.TerminiPanel;
+import view.LoginFrame;
+import view.ProdekanPanel.AkademskeGodineSemestriPanel;
 import model.Raspored;
 import service.ProdekanService;
 
@@ -31,16 +32,13 @@ public class ProdekanPanel extends JPanel {
         this.service = service;
         setLayout(new BorderLayout());
 
-        // 1️⃣ SchedulePanel koji se može refreshati
         schedulePanel = new SchedulePanel();
         schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Trenutni raspored"));
 
-        // Panel za dugmad ispod rasporeda
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton isprazniBtn = new JButton("🗑️ Isprazni raspored");
         buttonPanel.add(isprazniBtn);
 
-        // Akcija na klik dugmeta
         isprazniBtn.addActionListener(e -> {
             int potvrda = JOptionPane.showConfirmDialog(
                     this,
@@ -61,14 +59,26 @@ public class ProdekanPanel extends JPanel {
             }
         });
 
-        // Glavni gornji panel sa rasporedom i dugmetom
+        JButton logoutBtn = new JButton("🔒 Odjavi se");
+        buttonPanel.add(logoutBtn);
+
+        logoutBtn.addActionListener(e -> {
+           JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+           if (parentFrame != null) {
+               parentFrame.dispose();
+
+           SwingUtilities.invokeLater(() -> new LoginFrame());
+         }
+        });
+
+    
         JPanel topPanel = new JPanel(new BorderLayout());
         topPanel.add(schedulePanel, BorderLayout.CENTER);
         topPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         add(topPanel, BorderLayout.NORTH);
 
-        // 2️⃣ Kreiraj instance panela i dodaj ih u tabove
+
         zgradePanel = new ZgradeISalePanel(service);
         predmetiPanel = new PredmetiPanel(service);
         grupePanel = new TerminiIGrupePanel(service);
@@ -77,11 +87,11 @@ public class ProdekanPanel extends JPanel {
 
         JTabbedPane tabbedPane = new JTabbedPane();
 
-        tabbedPane.addTab("📦 Zgrade i sale", zgradePanel);
-        tabbedPane.addTab("📚 Predmeti i usmjerenja", new JScrollPane(predmetiPanel));
-        tabbedPane.addTab("🗓️ Akademske godine i semestri", new JScrollPane(akademskePanel)); // sad je ovde
-        tabbedPane.addTab("👥 Grupe", new JScrollPane(grupePanel)); // promenjen naziv
-        tabbedPane.addTab("➕ Unos termina", new JScrollPane(terminiPanel));
+        tabbedPane.addTab("Zgrade i sale", zgradePanel);
+        tabbedPane.addTab("Predmeti i usmjerenja", new JScrollPane(predmetiPanel));
+        tabbedPane.addTab("Akademske godine i semestri", new JScrollPane(akademskePanel)); // sad je ovde
+        tabbedPane.addTab("Grupe", new JScrollPane(grupePanel)); // promenjen naziv
+        tabbedPane.addTab("Unos termina", new JScrollPane(terminiPanel));
 
 
         tabbedPane.addChangeListener(e -> {
@@ -89,18 +99,15 @@ public class ProdekanPanel extends JPanel {
             String selectedTitle = tabbedPane.getTitleAt(selectedIndex);
         
             switch (selectedTitle) {
-                case "📦 Zgrade i sale" -> zgradePanel.refresh();
-                case "📚 Predmeti i usmjerenja" -> predmetiPanel.refresh();
-                case "🗓️ Akademske godine i semestri" -> akademskePanel.refresh();
-                case "👥 Grupe" -> grupePanel.refresh();
-                case "➕ Unos termina" -> terminiPanel.refreshComboBoxes();
+                case "Zgrade i sale" -> zgradePanel.refresh();
+                case "Predmeti i usmjerenja" -> predmetiPanel.refresh();
+                case "Akademske godine i semestri" -> akademskePanel.refresh();
+                case "Grupe" -> grupePanel.refresh();
+                case "Unos termina" -> terminiPanel.refreshComboBoxes();
             }
         });
         
-        // 4️⃣ Dodaj tabove u glavni panel (centar)
         add(tabbedPane, BorderLayout.CENTER);
-
-        // 5️⃣ Prvi refresh rasporeda iz baze
         schedulePanel.refreshSchedule(service);
     }
 
@@ -134,12 +141,10 @@ public class ProdekanPanel extends JPanel {
             removeAll();
             cellMap.clear();
     
-            // Gornja lijeva prazna ćelija
             gbc.gridx = 0;
             gbc.gridy = 0;
             add(new JLabel(""), gbc);
     
-            // Dani (naslovi kolona)
             for (int i = 0; i < dani.length; i++) {
                 gbc.gridx = i + 1;
                 gbc.gridy = 0;
@@ -151,11 +156,8 @@ public class ProdekanPanel extends JPanel {
                 add(danLabel, gbc);
             }
     
-            // Satnice i prazne ćelije
             for (int i = 0; i < vremenskiSlotovi.length; i++) {
                 gbc.gridy = i + 1;
-    
-                // Satnica (lijeva kolona)
                 gbc.gridx = 0;
                 JLabel slotLabel = new JLabel(
                         "<html><div style='text-align:center;'>" +
@@ -167,7 +169,6 @@ public class ProdekanPanel extends JPanel {
                 slotLabel.setPreferredSize(new Dimension(80, 60));
                 add(slotLabel, gbc);
     
-                // Prazne ćelije
                 for (int j = 0; j < dani.length; j++) {
                     gbc.gridx = j + 1;
     
