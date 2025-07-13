@@ -1,4 +1,4 @@
-package main.java.view;
+package view.ProdekanPanel;
 
 import model.Predmet;
 import model.Usmjerenje;
@@ -80,14 +80,52 @@ public class PredmetiPanel extends JPanel {
             }
         });
 
+        JButton izmijeniPredmetBtn = new JButton("✏️ Izmijeni predmet");
+        izmijeniPredmetBtn.addActionListener(e -> {
+            Predmet selected = predmetiList.getSelectedValue();
+            if (selected == null) {
+                poruka("Odaberite predmet koji želite izmijeniti.");
+                return;
+            }
+
+            JTextField nazivPolje = new JTextField(selected.getNaziv());
+            JComboBox<Integer> semestarBox = new JComboBox<>();
+            for (int i = 1; i <= 10; i++) semestarBox.addItem(i);
+            semestarBox.setSelectedItem(selected.getSemestar());
+
+            JPanel popup = new JPanel(new GridLayout(0, 1));
+            popup.add(new JLabel("Novi naziv:"));
+            popup.add(nazivPolje);
+            popup.add(new JLabel("Novi semestar:"));
+            popup.add(semestarBox);
+
+            int opcija = JOptionPane.showConfirmDialog(this, popup, "Izmijeni predmet", JOptionPane.OK_CANCEL_OPTION);
+            if (opcija == JOptionPane.OK_OPTION) {
+                String noviNaziv = nazivPolje.getText().trim();
+                Integer noviSemestar = (Integer) semestarBox.getSelectedItem();
+
+                if (noviNaziv.isEmpty()) {
+                    poruka("Naziv ne može biti prazan.");
+                    return;
+                }
+
+                service.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
+                ucitajSvePredmete();
+            }
+        });
+
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        btnPanel.add(obrisiPredmetBtn);
+        btnPanel.add(izmijeniPredmetBtn);
+
+        panel.add(predmetiScrollPane, BorderLayout.CENTER);
+        panel.add(btnPanel, BorderLayout.SOUTH);
+
         predmetiList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 updateCheckboxesZaPredmet();
             }
         });
-
-        panel.add(predmetiScrollPane, BorderLayout.CENTER);
-        panel.add(obrisiPredmetBtn, BorderLayout.SOUTH);
 
         return panel;
     }
@@ -248,6 +286,5 @@ public class PredmetiPanel extends JPanel {
         ucitajSvaUsmjerenja();
         clearCheckboxes();
     }
-    
 }
 
