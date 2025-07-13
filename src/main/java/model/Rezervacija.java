@@ -12,8 +12,10 @@ public class Rezervacija {
     private Integer id;
 
     private LocalDate datum;
-    private LocalTime vrijeme_pocetka;
-    private LocalTime vrijeme_kraja;
+    @Column(name="vrijeme_pocetka", nullable=false)
+    private LocalTime vrijemePocetka;
+    @Column(name="vrijeme_kraja", nullable=false)
+    private LocalTime vrijemeKraja;
     private String svrha;
 
     @ManyToOne
@@ -25,21 +27,21 @@ public class Rezervacija {
     // Getteri i setteri...
     public Integer getId() { return id; }
     public void setDatum(LocalDate datum) { this.datum = datum; }
-    public void setVrijemePocetka(LocalTime vrijeme_pocetka) { this.vrijeme_pocetka = vrijeme_pocetka; }
-    public void setVrijemeKraja(LocalTime vrijemeKraja) { this.vrijeme_kraja = vrijemeKraja; }
+    public void setVrijemePocetka(LocalTime vrijemePocetka) { this.vrijemePocetka = vrijemePocetka; }
+    public void setVrijemeKraja(LocalTime vrijemeKraja) { this.vrijemeKraja = vrijemeKraja; }
     public void setSvrha(String svrha) { this.svrha = svrha; }
     public void setSala(Sala sala) { this.sala = sala; }
     public void setNastavnik(Nastavnik nastavnik) { this.nastavnik = nastavnik; }
 
     public LocalDate getDatum() { return datum; }
-    public LocalTime getVrijemePocetka() { return vrijeme_pocetka; }
-    public LocalTime getVrijemeKraja() { return vrijeme_kraja; }
+    public LocalTime getVrijemePocetka() { return vrijemePocetka; }
+    public LocalTime getVrijemeKraja() { return vrijemeKraja; }
     public String getSvrha() { return svrha; }
     public Sala getSala() { return sala; }
     public Nastavnik getNastavnik() { return nastavnik; }
 
     @Override
     public String toString() {
-        return datum + " " + vrijeme_pocetka + "-" + vrijeme_kraja + " | " + sala.getNaziv() + " | " + svrha;
+        return datum + " " + vrijemePocetka + "-" + vrijemeKraja + " | " + sala.getNaziv() + " | " + svrha;
     }
 }

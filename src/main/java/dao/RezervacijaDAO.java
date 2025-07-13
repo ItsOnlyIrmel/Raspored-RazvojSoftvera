@@ -3,30 +3,38 @@ package dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import model.Rezervacija;
+import model.Nastavnik;
+import model.Sala;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 public class RezervacijaDAO {
-
     private final EntityManager em;
 
     public RezervacijaDAO(EntityManager em) {
         this.em = em;
     }
 
-    // CREATE
-    public void insert(Rezervacija r) {
-        em.persist(r);
+    public void insert(Rezervacija rezervacija) {
+        em.persist(rezervacija);
     }
 
-    // READ
     public Rezervacija findById(Integer id) {
         return em.find(Rezervacija.class, id);
     }
 
     public List<Rezervacija> findAll() {
-        return em.createQuery("SELECT r FROM Rezervacija r", Rezervacija.class).getResultList();
+        TypedQuery<Rezervacija> query = em.createQuery("SELECT r FROM Rezervacija r", Rezervacija.class);
+        return query.getResultList();
+    }
+
+    public List<Rezervacija> findByNastavnik(Nastavnik nastavnik) {
+        TypedQuery<Rezervacija> query = em.createQuery(
+                "SELECT r FROM Rezervacija r WHERE r.nastavnik = :nastavnik", Rezervacija.class);
+        query.setParameter("nastavnik", nastavnik);
+        return query.getResultList();
     }
 
     public List<Rezervacija> findByDatum(LocalDate datum) {
@@ -36,31 +44,28 @@ public class RezervacijaDAO {
         return query.getResultList();
     }
 
-    public List<Rezervacija> findByNastavnikId(Integer nastavnikId) {
-        TypedQuery<Rezervacija> query = em.createQuery(
-                "SELECT r FROM Rezervacija r WHERE r.nastavnik.id = :nastavnikId", Rezervacija.class);
-        query.setParameter("nastavnikId", nastavnikId);
-        return query.getResultList();
+    public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Sala sala) {
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum AND r.sala = :sala AND " +
+                        "(r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak)",
+                Long.class);
+        query.setParameter("datum", datum);
+        query.setParameter("sala", sala);
+        query.setParameter("pocetak", pocetak);
+        query.setParameter("kraj", kraj);
+        return query.getSingleResult() > 0;
     }
 
-    // UPDATE
-    public void updateById(Integer id, String novaSvrha) {
-        Rezervacija r = findById(id);
-        if (r != null) {
-            if (novaSvrha != null && !novaSvrha.isBlank()) {
-                r.setSvrha(novaSvrha);
-            }
-            em.merge(r);
-        } else {
-            System.out.println("Rezervacija s ID " + id + " nije pronađena.");
-        }
-    }
-
-    // DELETE
     public void deleteById(Integer id) {
         Rezervacija r = findById(id);
         if (r != null) {
             em.remove(r);
         }
     }
+
+    public void merge(Rezervacija r) {
+        em.merge(r);
+    }
+
+    public void delete(Rezervacija r) {em.remove(r);}
 }

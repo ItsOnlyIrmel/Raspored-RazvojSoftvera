@@ -114,7 +114,7 @@ public class NastavnikPanel extends JFrame {
                 LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
                 //za generisanje rasporeda
 
-               List<Raspored> rasporedi = service.getMojRasporedZaPeriod(start, end);
+                List<Raspored> rasporedi = service.getMojRasporedZaPeriod(start, end);
                 List<Rezervacija> rezervacije = service.getMojeRezervacije().stream()
                         .filter(r -> !r.getDatum().isBefore(start) && !r.getDatum().isAfter(end))
                         .toList();

@@ -5,7 +5,6 @@ import model.*;
 import service.ProdekanService;
 import view.NastavnikPanel;
 import view.StudentPanel;
-import view.ProdekanPanel.*;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityManager;

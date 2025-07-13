@@ -1,14 +1,11 @@
 package view.ProdekanPanel;
 
 import javax.swing.*;
-import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
-
-import view.ProdekanPanel.*;
 
 import model.Raspored;
 import service.ProdekanService;
