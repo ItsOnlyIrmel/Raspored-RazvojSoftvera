@@ -93,6 +93,24 @@ public class ZgradeISalePanel extends JPanel {
             }
         });
 
+        JButton izmijeniSaluBtn = new JButton("✏️ Izmijeni salu");
+        izmijeniSaluBtn.addActionListener(e -> {
+        String selectedSala = saleList.getSelectedValue();
+        String selectedZgrada = zgradeList.getSelectedValue();
+
+        if (selectedZgrada == null || selectedSala == null) {
+         JOptionPane.showMessageDialog(this, "Odaberite salu i odgovarajuću zgradu.");
+        return;
+        }
+
+        String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za salu:", selectedSala);
+        if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedSala)) {
+        service.izmijeniSalu(selectedSala, noviNaziv);
+        refreshSale(selectedZgrada);
+      }
+     });
+
+
         zgradeList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 String selected = zgradeList.getSelectedValue();
@@ -117,6 +135,7 @@ public class ZgradeISalePanel extends JPanel {
         JPanel saleBtnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         saleBtnPanel.add(dodajSaluBtn);
         saleBtnPanel.add(obrisiSaluBtn);
+        saleBtnPanel.add(izmijeniSaluBtn);
 
         JPanel salePanel = new JPanel(new BorderLayout(5, 5));
         salePanel.setBorder(new TitledBorder("Sale u zgradi"));
