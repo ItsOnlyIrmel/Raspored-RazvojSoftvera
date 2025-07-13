@@ -25,6 +25,7 @@ public class Grupa {
     @JoinColumn(name = "nastavnik_id")
     private Nastavnik nastavnik;
 
+
     public void setOznaka(String oznaka) {this.oznaka = oznaka;}
 
     public void setTip(TipGrupe tip) {this.tip = tip;}
@@ -50,4 +51,20 @@ public class Grupa {
      return oznaka + " [" + tip + "]";
     }
 
+
+    public TipGrupe getTip() {
+        return tip;
+    }
+
+    public Predmet getPredmet() {
+        return predmet;
+    }
+
+    public Semestar getSemestar() {
+        return semestar;
+    }
+
+    public Nastavnik getNastavnik() {
+        return nastavnik;
+    }
 }

@@ -112,8 +112,9 @@ public class NastavnikPanel extends JFrame {
                 int month = cmbMjeseci.getSelectedIndex() + 1;
                 LocalDate start = LocalDate.of(year, month, 1);
                 LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
+                //za generisanje rasporeda
 
-                List<Raspored> rasporedi = service.getMojRasporedZaPeriod(start, end);
+               List<Raspored> rasporedi = service.getMojRasporedZaPeriod(start, end);
                 List<Rezervacija> rezervacije = service.getMojeRezervacije().stream()
                         .filter(r -> !r.getDatum().isBefore(start) && !r.getDatum().isAfter(end))
                         .toList();
@@ -143,7 +144,7 @@ public class NastavnikPanel extends JFrame {
                             r.getGrupa() != null ? r.getGrupa().getOznaka() : "",
                             "", ""));
                 }
-                /*
+
                 for (Rezervacija r : rezervacije) {
                     sb.append(String.format("%-30s %-15s %-30s %-15s %-10s %-10s\n",
                             r.getSvrha(),
@@ -151,7 +152,7 @@ public class NastavnikPanel extends JFrame {
                             r.getSala().getNaziv() + " " + r.getVrijemePocetka() + "-" + r.getVrijemeKraja(),
                             "-", "", ""));
                 }
-                */
+
                 sb.append("\n\nBroj časova po predmetima:\n");
                 for (Map.Entry<Predmet, Map<String, Long>> entry : brojCasova.entrySet()) {
                     Predmet predmet = entry.getKey();

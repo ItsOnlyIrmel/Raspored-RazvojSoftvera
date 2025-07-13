@@ -106,7 +106,9 @@ public class NastavnikService {
             };
         }
 
-        public boolean obrisiRezervaciju(Integer id) {
+
+
+    public boolean obrisiRezervaciju(Integer id) {
             Rezervacija r = em.find(Rezervacija.class, id);
             if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
                 em.getTransaction().begin();

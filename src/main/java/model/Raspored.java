@@ -5,6 +5,7 @@ import java.net.ProtocolFamily;
 import java.time.LocalTime;
 
 @Entity
+@Table(name = "raspored")
 public class Raspored {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
