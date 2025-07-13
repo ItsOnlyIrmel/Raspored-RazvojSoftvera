@@ -23,6 +23,7 @@ public class Usmjerenje {
 
     public String getNaziv() {return this.naziv;}
 
+    public void setId(Integer id) {this.id = id;}
     public int getId() {
         return id;
     }

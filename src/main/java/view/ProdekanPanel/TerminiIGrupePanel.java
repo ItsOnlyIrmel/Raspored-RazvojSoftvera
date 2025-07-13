@@ -116,7 +116,7 @@ public class TerminiIGrupePanel extends JPanel {
 
     private void ucitajSemestre() {
         semestarComboBox.removeAllItems();
-        List<Semestar> semestri = service.getAllSemestri();
+        List<Semestar> semestri = service.getSviSemestri();
         for (Semestar s : semestri) {
             semestarComboBox.addItem(s);
         }
@@ -124,7 +124,7 @@ public class TerminiIGrupePanel extends JPanel {
 
     private void ucitajNastavnike() {
         nastavnikComboBox.removeAllItems();
-        List<Nastavnik> nastavnici = service.getAllNastavnici();
+        List<Nastavnik> nastavnici = service.getSviNastavnici();
         for (Nastavnik n : nastavnici) {
             nastavnikComboBox.addItem(n);
         }

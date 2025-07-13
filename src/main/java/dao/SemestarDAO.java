@@ -47,4 +47,9 @@ public class SemestarDAO {
             em.remove(s);
         }
     }
+
+    public void delete(Semestar semestar) {em.remove(semestar);}
+
+
+    public void update(Semestar postojeci) {em.merge(postojeci);}
 }

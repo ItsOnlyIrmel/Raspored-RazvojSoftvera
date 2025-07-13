@@ -1,12 +1,17 @@
 package view;
 
+import controller.RezervacijaController;
+import dto.RezervacijaDTO;
+import jakarta.persistence.EntityManager;
 import model.*;
 import service.IzvjestajGenerator;
 import service.NastavnikService;
+import util.JPAUtil;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.text.html.parser.Entity;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,7 +25,7 @@ import java.util.Random;
 public class NastavnikPanel extends JPanel {
     private Nastavnik nastavnik;  // The logged-in nastavnik
     private NastavnikService nastavnikService;
-
+    private RezervacijaController rezervacijaController;
     private CardLayout cardLayout;
     private JPanel cardsPanel;
     private JPanel rasporedView;
@@ -47,7 +52,7 @@ public class NastavnikPanel extends JPanel {
     public NastavnikPanel(Nastavnik nastavnik, NastavnikService nastavnikService) {
         this.nastavnik = nastavnik;
         this.nastavnikService = nastavnikService;
-
+        this.rezervacijaController = new RezervacijaController(nastavnikService);
         setLayout(new BorderLayout());
 
         // ==== Top Buttons ====
@@ -372,7 +377,13 @@ public class NastavnikPanel extends JPanel {
         LocalTime pocetak = termin.toLocalTime();
         LocalTime kraj = pocetak.plusHours(1); // assuming 1-hour reservation; adjust if you want user to input end time separately
 
-        boolean success = nastavnikService.dodajRezervaciju(datum, pocetak, kraj, svrha, sala);
+        RezervacijaDTO dto = new RezervacijaDTO();
+        dto.setDatum(datum);
+        dto.setVrijemePocetka(pocetak);
+        dto.setVrijemeKraja(kraj);
+        dto.setSvrha(svrha);
+        dto.setSalaId(sala.getId());
+        boolean success = rezervacijaController.dodajRezervaciju(dto);
         if (success) {
             JOptionPane.showMessageDialog(this, "Rezervacija uspješno kreirana.");
             clearFormFields();
@@ -492,7 +503,13 @@ public class NastavnikPanel extends JPanel {
         LocalTime pocetak = termin.toLocalTime();
         LocalTime kraj = pocetak.plusHours(1); // or handle separately
 
-        boolean success = nastavnikService.izmijeniRezervaciju(editingReservationId, datum, pocetak, kraj, svrha);
+        RezervacijaDTO dto = new RezervacijaDTO();
+        dto.setId(editingReservationId);
+        dto.setDatum(datum);
+        dto.setVrijemePocetka(pocetak);
+        dto.setVrijemeKraja(kraj);
+        dto.setSvrha(svrha);
+        boolean success = rezervacijaController.izmijeniRezervaciju(dto);
         if (success) {
             JOptionPane.showMessageDialog(this, "Rezervacija uspješno izmijenjena.");
             clearFormFields();
@@ -545,7 +562,7 @@ public class NastavnikPanel extends JPanel {
 
     private void loadAllReservations() {
         scheduleModel.setRowCount(0); // clear current rows
-        List<Rezervacija> rezervacije = nastavnikService.getAllRezervacije();
+        List<Rezervacija> rezervacije = nastavnikService.getSveRezervacije();
         for (Rezervacija rez : rezervacije) {
             scheduleModel.addRow(new Object[]{
                     rez.getId(),

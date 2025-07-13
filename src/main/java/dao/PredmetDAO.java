@@ -18,8 +18,11 @@ public class PredmetDAO {
     }
 
     //READ
-    public Predmet findId(Integer id) {
-        return em.find(Predmet.class, id);
+    public Predmet findId(int id) {
+        return em.createQuery(
+                        "SELECT p FROM Predmet p LEFT JOIN FETCH p.usmjerenja WHERE p.id = :id", Predmet.class
+                ).setParameter("id", id)
+                .getSingleResult();
     }
 
     public void merge(Predmet predmet) {em.merge(predmet);}
@@ -35,8 +38,9 @@ public class PredmetDAO {
         return query.getResultStream().findFirst().orElse(null);
     }
     public List<Predmet> findAll() {
-        TypedQuery<Predmet> query = em.createQuery("SELECT p FROM Predmet p", Predmet.class);
-        return query.getResultList();
+        return em.createQuery(
+                "SELECT DISTINCT p FROM Predmet p LEFT JOIN FETCH p.usmjerenja", Predmet.class
+        ).getResultList();
     }
 
     //UPDATE

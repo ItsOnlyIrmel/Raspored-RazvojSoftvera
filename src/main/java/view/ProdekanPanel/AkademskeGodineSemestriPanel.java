@@ -81,25 +81,25 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         dodajButton.addActionListener(e -> {
             String godina = akademskaGodinaField.getText().trim();
             String tip = (String) semestarComboBox.getSelectedItem();
-        
+
             if (godina.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Unesite akademsku godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-        
+
             Semestar noviSemestar = new Semestar();
             noviSemestar.setNaziv(tip);
             noviSemestar.setAkademskaGodina(godina);
             int broj = tip.equals("Zimski") ? 1 : 2;
             noviSemestar.setBroj(broj);
-        
+
             // 🆕 Postavi broj semestra na osnovu tipa
             if ("Zimski".equalsIgnoreCase(tip)) {
                 noviSemestar.setBroj(1);
             } else if ("Ljetni".equalsIgnoreCase(tip)) {
                 noviSemestar.setBroj(2);
             }
-        
+
             try {
                 service.dodajSemestar(noviSemestar);
                 akademskaGodinaField.setText("");
@@ -110,7 +110,7 @@ public class AkademskeGodineSemestriPanel extends JPanel {
                         "Greška", JOptionPane.ERROR_MESSAGE);
             }
         });
-        
+
 
         // Akcija za brisanje
         obrisiButton.addActionListener(e -> {
@@ -127,7 +127,7 @@ public class AkademskeGodineSemestriPanel extends JPanel {
 
             if (potvrda == JOptionPane.YES_OPTION) {
                 try {
-                    service.izbrisiSemestar(selektovani.getId());
+                    service.obrisiSemestar(selektovani.getId());
                     refreshSemestriLista();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Greška prilikom brisanja: " + ex.getMessage(),
@@ -139,7 +139,7 @@ public class AkademskeGodineSemestriPanel extends JPanel {
 
     private void refreshSemestriLista() {
         listaModel.clear();
-        List<Semestar> semestri = service.getAllSemestri();
+        List<Semestar> semestri = service.getSviSemestri();
         for (Semestar s : semestri) {
             listaModel.addElement(s);
         }
@@ -148,5 +148,5 @@ public class AkademskeGodineSemestriPanel extends JPanel {
     public void refresh() {
         refreshSemestriLista();
     }
-    
+
 }

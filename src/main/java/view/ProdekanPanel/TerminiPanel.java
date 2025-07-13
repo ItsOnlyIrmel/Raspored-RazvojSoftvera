@@ -108,17 +108,17 @@ public class TerminiPanel extends JPanel {
         }
 
         salaBox.removeAllItems();
-        for (Sala s : service.getAllSale()) {
+        for (Sala s : service.getSveSale()) {
             salaBox.addItem(s);
         }
 
         grupaBox.removeAllItems();
-        for (Grupa g : service.getAllGrupe()) {
+        for (Grupa g : service.getSveGrupe()) {
             grupaBox.addItem(g);
         }
 
         nastavnikBox.removeAllItems();
-        for (Nastavnik n : service.getAllNastavnici()) {
+        for (Nastavnik n : service.getSviNastavnici()) {
             nastavnikBox.addItem(n);
         }
     }

@@ -27,12 +27,12 @@ public class LoginController {
 
                 case "prodekan":
                     //EntityManager em = emf.createEntityManager();
-                    ProdekanService service = new ProdekanService(em);
+                    ProdekanService service = new ProdekanService();
                     JFrame prodekanFrame = new JFrame("Prodekan Panel");
                     prodekanFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
                     prodekanFrame.setSize(1200, 900);
                     prodekanFrame.setLocationRelativeTo(null);
-                    prodekanFrame.setContentPane(new ProdekanPanel(service));
+                    prodekanFrame.setContentPane(new ProdekanPanel((Prodekan) korisnik));
                     prodekanFrame.setVisible(true);
                     break;
 

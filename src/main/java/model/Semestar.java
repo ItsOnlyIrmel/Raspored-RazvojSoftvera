@@ -46,4 +46,6 @@ public class Semestar {
     public void setBroj(Integer broj) {
         this.broj = broj;
     }
+
+    public void setId(Integer id) {this.id = id;}
 }

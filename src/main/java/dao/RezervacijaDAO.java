@@ -47,7 +47,7 @@ public class RezervacijaDAO {
     public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Sala sala) {
         TypedQuery<Long> query = em.createQuery(
                 "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum AND r.sala = :sala AND " +
-                        "(r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak)",
+                        "(r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak)",
                 Long.class);
         query.setParameter("datum", datum);
         query.setParameter("sala", sala);

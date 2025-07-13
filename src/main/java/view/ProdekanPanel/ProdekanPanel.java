@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
+import controller.PredmetController;
+import jakarta.persistence.EntityManager;
+import model.Prodekan;
+import util.JPAUtil;
 import view.ProdekanPanel.ZgradeISalePanel;
 import view.ProdekanPanel.PredmetiPanel;
 import view.ProdekanPanel.TerminiIGrupePanel;
@@ -18,6 +22,7 @@ import model.Raspored;
 import service.ProdekanService;
 
 public class ProdekanPanel extends JPanel {
+    private final Prodekan prodekan;
     private final ProdekanService service;
 
     // Reference na panele (da možemo pozivati refresh)
@@ -28,8 +33,14 @@ public class ProdekanPanel extends JPanel {
     private TerminiPanel terminiPanel;
     private SchedulePanel schedulePanel;
 
-    public ProdekanPanel(ProdekanService service) {
-        this.service = service;
+    private final PredmetController predmetController;
+
+    public ProdekanPanel(Prodekan prodekan) {
+        this.prodekan = prodekan;
+
+        EntityManager em = JPAUtil.getEntityManager();
+        this.service = new ProdekanService();
+        this.predmetController = new PredmetController(service);
         setLayout(new BorderLayout());
 
         schedulePanel = new SchedulePanel();
@@ -80,7 +91,7 @@ public class ProdekanPanel extends JPanel {
 
 
         zgradePanel = new ZgradeISalePanel(service);
-        predmetiPanel = new PredmetiPanel(service);
+        predmetiPanel = new PredmetiPanel(predmetController);
         grupePanel = new TerminiIGrupePanel(service);
         akademskePanel = new AkademskeGodineSemestriPanel(service);
         terminiPanel = new TerminiPanel(service, () -> schedulePanel.refreshSchedule(service));
@@ -234,4 +245,4 @@ public class ProdekanPanel extends JPanel {
         }
     }
 }
-    
+

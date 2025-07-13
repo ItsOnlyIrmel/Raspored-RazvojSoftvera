@@ -23,13 +23,12 @@ public class PredmetMapper {
         );
     }
 
-    // Mapiranje iz DTO u entitet (bez usmjerenja, jer se ono ručno dodaje kasnije)
+    // Mapiranje iz DTO u entitet
     public static Predmet fromDTO(PredmetDTO dto) {
         Predmet p = new Predmet();
         p.setId(dto.getId());
         p.setNaziv(dto.getNaziv());
         p.setSemestar(dto.getSemestar());
-        // p.setUsmjerenja(...) ne postavljamo ovdje jer se to rješava u service sloju
         return p;
     }
 }

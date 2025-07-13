@@ -1,11 +1,16 @@
 package service;
 
+import dao.RezervacijaDAO;
+import dao.SalaDAO;
+import dto.RezervacijaDTO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import mapper.RezervacijaMapper;
 import model.Nastavnik;
 import model.Raspored;
 import model.Rezervacija;
 import model.Sala;
+import util.JPAUtil;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -19,38 +24,36 @@ import java.util.stream.Collectors;
 public class NastavnikService {
     private final EntityManager em;
     private final Nastavnik nastavnik;
+    private final RezervacijaDAO rezervacijaDAO;
+    private final SalaDAO salaDAO;
 
     public NastavnikService(EntityManager em, Nastavnik nastavnik) {
         this.em = em;
         this.nastavnik = nastavnik;
+        this.rezervacijaDAO = new RezervacijaDAO(em);
+        this.salaDAO = new SalaDAO(em);
     }
 
-    public boolean dodajRezervaciju(LocalDate datum, LocalTime pocetak, LocalTime kraj, String svrha, Sala sala) {
-        TypedQuery<Rezervacija> query = em.createQuery("""
-                SELECT r FROM Rezervacija r
-                WHERE r.datum = :datum
-                AND r.sala = :sala
-                AND r.vrijeme_pocetka < :kraj
-                AND r.vrijeme_kraja > :pocetak
-                """, Rezervacija.class);
-        query.setParameter("datum", datum);
-        query.setParameter("sala", sala);
-        query.setParameter("pocetak", pocetak);
-        query.setParameter("kraj", kraj);
+    public boolean dodajRezervaciju(dto.RezervacijaDTO dto) {
+        EntityManager em = JPAUtil.getEntityManager();
+        Sala sala = salaDAO.findById(dto.getSalaId());
+        if (sala == null) return false;
 
-        if (!query.getResultList().isEmpty()) return false;
+        if (rezervacijaDAO.postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala)) {
+            return false;
+        }
 
-        Rezervacija r = new Rezervacija();
-        r.setDatum(datum);
-        r.setVrijemePocetka(pocetak);
-        r.setVrijemeKraja(kraj);
-        r.setSvrha(svrha);
-        r.setSala(sala);
-        r.setNastavnik(nastavnik);
+        Rezervacija r = RezervacijaMapper.fromDTO(dto, nastavnik, sala);
+        System.out.println(">>> DTO: " + dto.getDatum() + " " + dto.getVrijemePocetka() + " " + dto.getVrijemeKraja() + " " + dto.getSvrha() + " salaId=" + dto.getSalaId());
+        try {
+            em.getTransaction().begin();
+            rezervacijaDAO.insert(r);
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        }
 
-        em.getTransaction().begin();
-        em.persist(r);
-        em.getTransaction().commit();
         return true;
     }
 
@@ -58,6 +61,7 @@ public class NastavnikService {
 
 
     public List<Raspored> getRasporedZaNastavnika(int nastavnikId) {
+        EntityManager em = JPAUtil.getEntityManager();
         List<Raspored> result = em.createNativeQuery(
                         "SELECT * FROM raspored WHERE nastavnik_id = ?", Raspored.class)
                 .setParameter(1, nastavnikId)
@@ -68,6 +72,7 @@ public class NastavnikService {
     }
 
     public List<Rezervacija> getMojeRezervacije() {
+        EntityManager em = JPAUtil.getEntityManager();
         return em.createQuery("""
                 SELECT r FROM Rezervacija r
                 WHERE r.nastavnik = :nastavnik
@@ -78,7 +83,8 @@ public class NastavnikService {
     }
 
 
-    public List<Rezervacija> getAllRezervacije() {
+    public List<Rezervacija> getSveRezervacije() {
+        EntityManager em = JPAUtil.getEntityManager();
         return em.createQuery("""
                 SELECT r FROM Rezervacija r
                 """, Rezervacija.class)
@@ -86,13 +92,15 @@ public class NastavnikService {
     }
 
     public Rezervacija findRezervacijaById(Integer id) {
+        EntityManager em = JPAUtil.getEntityManager();
         return em.find(Rezervacija.class, id);
     }
 
     public List<Raspored> getMojRasporedZaPeriod(LocalDate start, LocalDate end) {
+        EntityManager em = JPAUtil.getEntityManager();
         List<String> dani = start.datesUntil(end.plusDays(1))
                 .map(LocalDate::getDayOfWeek)
-                .map(this::mapirajDan)  // this returns strings like "Ponedjeljak"
+                .map(this::mapirajDan)
                 .distinct()
                 .toList();
 
@@ -107,6 +115,7 @@ public class NastavnikService {
 
 
     public Set<String> getDayNamesForMonth(int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
         YearMonth ym = YearMonth.of(godina, mjesec);
         return ym.atDay(1).datesUntil(ym.atEndOfMonth().plusDays(1))
                 .map(LocalDate::getDayOfWeek)
@@ -115,6 +124,7 @@ public class NastavnikService {
     }
 
     public List<Raspored> getRasporedZaMjesec(int nastavnikId, int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
         Set<String> daniUMjesecu = getDayNamesForMonth(mjesec, godina);
 
         return em.createQuery("""
@@ -128,6 +138,7 @@ public class NastavnikService {
     }
 
     public List<Rezervacija> getRezervacijeZaMjesec(int nastavnikId, int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
         YearMonth ym = YearMonth.of(godina, mjesec);
         LocalDate start = ym.atDay(1);
         LocalDate end = ym.atEndOfMonth();
@@ -136,7 +147,7 @@ public class NastavnikService {
             SELECT r FROM Rezervacija r
             WHERE r.nastavnik.id = :nastavnikId
             AND r.datum >= :start AND r.datum <= :end
-            ORDER BY r.datum, r.vrijemePocetka
+            ORDER BY r.datum, r.vrijeme_pocetka
             """, Rezervacija.class)
                 .setParameter("nastavnikId", nastavnikId)
                 .setParameter("start", start)
@@ -146,6 +157,7 @@ public class NastavnikService {
 
 
     private String mapirajDan(DayOfWeek dan) {
+        EntityManager em = JPAUtil.getEntityManager();
         return switch (dan) {
             case MONDAY -> "Ponedjeljak";
             case TUESDAY -> "Utorak";
@@ -159,28 +171,26 @@ public class NastavnikService {
 
 
     public boolean obrisiRezervaciju(Integer id) {
-        Rezervacija r = em.find(Rezervacija.class, id);
+        EntityManager em = JPAUtil.getEntityManager();
+        Rezervacija r = rezervacijaDAO.findById(id);
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
-            em.refresh(r);
             em.getTransaction().begin();
-            em.remove(r);
+            rezervacijaDAO.delete(r);
             em.getTransaction().commit();
             return true;
         }
         return false;
     }
 
-
-
-
-    public boolean izmijeniRezervaciju(Integer id, LocalDate datum, LocalTime pocetak, LocalTime kraj, String svrha) {
-        Rezervacija r = em.find(Rezervacija.class, id);
+    public boolean izmijeniRezervaciju(RezervacijaDTO dto) {
+        EntityManager em = JPAUtil.getEntityManager();
+        Rezervacija r = rezervacijaDAO.findById(dto.getId());
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
             em.getTransaction().begin();
-            r.setDatum(datum);
-            r.setVrijemePocetka(pocetak);
-            r.setVrijemeKraja(kraj);
-            r.setSvrha(svrha);
+            r.setDatum(dto.getDatum());
+            r.setVrijemePocetka(dto.getVrijemePocetka());
+            r.setVrijemeKraja(dto.getVrijemeKraja());
+            r.setSvrha(dto.getSvrha());
             em.getTransaction().commit();
             return true;
         }
@@ -188,6 +198,7 @@ public class NastavnikService {
     }
 
     public List<Sala> getSveSale() {
+        EntityManager em = JPAUtil.getEntityManager();
         return em.createQuery("SELECT s FROM Sala s", Sala.class).getResultList();
     }
 }

@@ -1,8 +1,12 @@
 package view.ProdekanPanel;
 
+import dao.SalaDAO;
+import dao.ZgradaDAO;
+import jakarta.persistence.EntityManager;
 import service.ProdekanService;
 import model.Zgrada;
 import model.Sala;
+import util.JPAUtil;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
@@ -173,7 +177,6 @@ public class ZgradeISalePanel extends JPanel {
 
         saleModel.clear();
     }
-
 }
 
 

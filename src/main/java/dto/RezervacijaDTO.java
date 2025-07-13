@@ -6,8 +6,8 @@ import java.time.LocalTime;
 public class RezervacijaDTO {
     private Integer id;
     private LocalDate datum;
-    private LocalTime vrijemePocetka;
-    private LocalTime vrijemeKraja;
+    private LocalTime vrijeme_pocetka;
+    private LocalTime vrijeme_kraja;
     private String svrha;
     private Integer nastavnikId;
     private Integer salaId;
@@ -20,11 +20,11 @@ public class RezervacijaDTO {
     public LocalDate getDatum() { return datum; }
     public void setDatum(LocalDate datum) { this.datum = datum; }
 
-    public LocalTime getVrijemePocetka() { return vrijemePocetka; }
-    public void setVrijemePocetka(LocalTime vrijemePocetka) { this.vrijemePocetka = vrijemePocetka; }
+    public LocalTime getVrijemePocetka() { return vrijeme_pocetka; }
+    public void setVrijemePocetka(LocalTime vrijemePocetka) { this.vrijeme_pocetka = vrijemePocetka; }
 
-    public LocalTime getVrijemeKraja() { return vrijemeKraja; }
-    public void setVrijemeKraja(LocalTime vrijemeKraja) { this.vrijemeKraja = vrijemeKraja; }
+    public LocalTime getVrijemeKraja() { return vrijeme_kraja; }
+    public void setVrijemeKraja(LocalTime vrijemeKraja) { this.vrijeme_kraja = vrijemeKraja; }
 
     public String getSvrha() { return svrha; }
     public void setSvrha(String svrha) { this.svrha = svrha; }
@@ -37,7 +37,7 @@ public class RezervacijaDTO {
 
     @Override
     public String toString() {
-        return datum + " " + vrijemePocetka + "-" + vrijemeKraja + " | " + svrha + " (sala: " + salaId + ")";
+        return datum + " " + vrijeme_pocetka + "-" + vrijeme_kraja + " | " + svrha + " (sala: " + salaId + ")";
     }
 
 }

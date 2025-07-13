@@ -1,12 +1,10 @@
 package controller;
 
 import dto.RezervacijaDTO;
-import jakarta.persistence.EntityManager;
+import model.Rezervacija;
 import service.NastavnikService;
-import util.JPAUtil;
 
 import java.util.List;
-/*
 public class RezervacijaController {
     private final NastavnikService service;
 
@@ -14,18 +12,18 @@ public class RezervacijaController {
         this.service = service;
     }
 
-    public void dodajRezervaciju(RezervacijaDTO dto) {
-        service.dodajRezervaciju(dto);
+    public boolean dodajRezervaciju(RezervacijaDTO dto) {
+        return service.dodajRezervaciju(dto);
     }
 
-    public void updateRezervacija(RezervacijaDTO dto){
-        service.izmijeniRezervaciju(dto);
+    public boolean izmijeniRezervaciju(RezervacijaDTO dto){
+        return service.izmijeniRezervaciju(dto);
     }
-    public List<RezervacijaDTO> getSveRezervacije() {
+    public List<Rezervacija> getSveRezervacije() {
         return service.getSveRezervacije();
     }
 
-    public List<RezervacijaDTO> getMojeRezervacije() {
+    public List<Rezervacija> getMojeRezervacije() {
         return service.getMojeRezervacije();
     }
 
@@ -35,4 +33,3 @@ public class RezervacijaController {
 
 
 }
-*/
