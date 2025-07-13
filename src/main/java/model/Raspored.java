@@ -48,17 +48,31 @@ public class Raspored {
 
     public void setTipCasa(TipGrupe tipCasa) {this.tipCasa = tipCasa;}
 
+    public Integer getId() {
+        return id;
+    }
+
     public String getDan() {
         return dan;
+    }
+
+    public TipGrupe getTipCasa() {
+        return tipCasa;
     }
 
     public Predmet getPredmet() {
         return predmet;
     }
 
+
+    public Grupa getGrupa() {
+        return grupa;
+    }
+
     public Sala getSala() {
         return sala;
     }
+
 
     public LocalTime getVrijemePocetka() {
         return vrijemePocetka;

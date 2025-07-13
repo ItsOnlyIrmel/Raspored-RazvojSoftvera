@@ -34,4 +34,8 @@ public class Grupa {
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
 
     public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
+
+    public String getOznaka() {
+        return oznaka;
+    }
 }
