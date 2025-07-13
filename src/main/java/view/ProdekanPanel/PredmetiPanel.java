@@ -207,6 +207,30 @@ public class PredmetiPanel extends JPanel {
         panel.add(dodajUsmjerenjeBtn);
         panel.add(obrisiUsmjerenjeBtn);
 
+        JButton izmijeniUsmjerenjeBtn = new JButton("✏️ Izmijeni usmjerenje");
+        izmijeniUsmjerenjeBtn.addActionListener(e -> {
+        List<Usmjerenje> selektovana = service.getAllUsmjerenja().stream()
+            .filter(u -> {
+                JCheckBox cb = usmjerenjaCheckboxes.get(u.getId());
+                return cb != null && cb.isSelected();
+            })
+            .toList();
+
+        if (selektovana.size() != 1) {
+          poruka("Odaberite tačno jedno usmjerenje za izmjenu.");
+        return;
+        }
+
+        Usmjerenje odabrano = selektovana.get(0);
+        String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za usmjerenje:", odabrano.getNaziv());
+        if (noviNaziv != null && !noviNaziv.trim().isEmpty()) {
+         service.izmijeniUsmjerenje(odabrano.getNaziv(), noviNaziv.trim());
+         ucitajSvaUsmjerenja();
+         clearCheckboxes();
+       }
+    });
+        panel.add(izmijeniUsmjerenjeBtn);
+
         return panel;
     }
 
