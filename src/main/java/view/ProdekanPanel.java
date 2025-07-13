@@ -114,7 +114,7 @@ public class ProdekanPanel extends JFrame {
         add(new JLabel("Naziv usmjerenja:")); add(txtUsmjerenje);
         add(btnUsmjerenje);
 
-        // ✔ Povezivanje
+ //        ✔ Povezivanje
         JTextField txtPredmetId = new JTextField();
         JTextField txtUsmjerenjeId = new JTextField();
         JButton btnPovezi = new JButton("Poveži predmet i usmjerenje");

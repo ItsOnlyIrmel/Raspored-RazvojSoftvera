@@ -12,7 +12,9 @@ public class Rezervacija {
     private Integer id;
 
     private LocalDate datum;
+    @Column(name="vrijeme_pocetka", nullable=false)
     private LocalTime vrijemePocetka;
+    @Column(name="vrijeme_kraja", nullable=false)
     private LocalTime vrijemeKraja;
     private String svrha;
 

@@ -31,7 +31,7 @@ public class Predmet {
 
 
 
-    // Getteri i setteri
+//    // Getteri i setteri
 
     public Integer getId() {
         return id;

@@ -1,7 +1,11 @@
 package service;
 
+import dao.RezervacijaDAO;
+import dao.SalaDAO;
+import dto.RezervacijaDTO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import mapper.RezervacijaMapper;
 import model.Nastavnik;
 import model.Rezervacija;
 import model.Sala;
@@ -11,86 +15,80 @@ import java.time.LocalTime;
 import java.util.List;
 
 public class NastavnikService {
-
     private final EntityManager em;
     private final Nastavnik nastavnik;
+    private final RezervacijaDAO rezervacijaDAO;
+    private final SalaDAO salaDAO;
 
     public NastavnikService(EntityManager em, Nastavnik nastavnik) {
         this.em = em;
         this.nastavnik = nastavnik;
+        this.rezervacijaDAO = new RezervacijaDAO(em);
+        this.salaDAO = new SalaDAO(em);
     }
 
-    // Dodavanje rezervacije (sa konflikt provjerom)
-    public boolean dodajRezervaciju(LocalDate datum, LocalTime pocetak, LocalTime kraj, String svrha, Sala sala) {
-        // Provjera konflikta sa postojećim rezervacijama
-        TypedQuery<Rezervacija> query = em.createQuery("""
-                SELECT r FROM Rezervacija r
-                WHERE r.datum = :datum
-                AND r.sala = :sala
-                AND r.vrijemePocetka < :kraj
-                AND r.vrijemeKraja > :pocetak
-                """, Rezervacija.class);
-        query.setParameter("datum", datum);
-        query.setParameter("sala", sala);
-        query.setParameter("pocetak", pocetak);
-        query.setParameter("kraj", kraj);
+    public boolean dodajRezervaciju(dto.RezervacijaDTO dto) {
+        Sala sala = salaDAO.findById(dto.getSalaId());
+        if (sala == null) return false;
 
-        if (!query.getResultList().isEmpty()) return false;
+        if (rezervacijaDAO.postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala)) {
+            return false;
+        }
 
-        Rezervacija r = new Rezervacija();
-        r.setDatum(datum);
-        r.setVrijemePocetka(pocetak);
-        r.setVrijemeKraja(kraj);
-        r.setSvrha(svrha);
-        r.setSala(sala);
-        r.setNastavnik(nastavnik);
+        Rezervacija r = RezervacijaMapper.fromDTO(dto, nastavnik, sala);
+        System.out.println(">>> DTO: " + dto.getDatum() + " " + dto.getVrijemePocetka() + " " + dto.getVrijemeKraja() + " " + dto.getSvrha() + " salaId=" + dto.getSalaId());
+        try {
+            em.getTransaction().begin();
+            rezervacijaDAO.insert(r);
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace(); // ← OVDE vidiš šta ne valja
+        }
 
-        em.getTransaction().begin();
-        em.persist(r);
-        em.getTransaction().commit();
         return true;
     }
 
-    // Dohvati sve moje rezervacije
-    public List<Rezervacija> getMojeRezervacije() {
-        return em.createQuery("""
-                SELECT r FROM Rezervacija r
-                WHERE r.nastavnik = :nastavnik
-                ORDER BY r.datum, r.vrijemePocetka
-                """, Rezervacija.class)
-                .setParameter("nastavnik", nastavnik)
-                .getResultList();
-    }
-
-    // Brisanje rezervacije (samo ako je njegova)
-    public boolean obrisiRezervaciju(Integer rezervacijaId) {
-        Rezervacija r = em.find(Rezervacija.class, rezervacijaId);
+    public boolean obrisiRezervaciju(Integer id) {
+        Rezervacija r = rezervacijaDAO.findById(id);
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
             em.getTransaction().begin();
-            em.remove(r);
+            rezervacijaDAO.delete(r);
             em.getTransaction().commit();
             return true;
         }
         return false;
     }
 
-    // Izmjena rezervacije (samo ako je njegova)
-    public boolean izmijeniRezervaciju(Integer id, LocalDate datum, LocalTime pocetak, LocalTime kraj, String svrha) {
-        Rezervacija r = em.find(Rezervacija.class, id);
+    public boolean izmijeniRezervaciju(RezervacijaDTO dto) {
+        Rezervacija r = rezervacijaDAO.findById(dto.getId());
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
             em.getTransaction().begin();
-            r.setDatum(datum);
-            r.setVrijemePocetka(pocetak);
-            r.setVrijemeKraja(kraj);
-            r.setSvrha(svrha);
+            r.setDatum(dto.getDatum());
+            r.setVrijemePocetka(dto.getVrijemePocetka());
+            r.setVrijemeKraja(dto.getVrijemeKraja());
+            r.setSvrha(dto.getSvrha());
             em.getTransaction().commit();
             return true;
         }
         return false;
     }
 
-    // Sve sale (za biranje u GUI-ju)
+    public List<RezervacijaDTO> getMojeRezervacije() {
+        return rezervacijaDAO.findByNastavnik(nastavnik)
+                .stream()
+                .map(RezervacijaMapper::toDTO)
+                .toList();
+    }
+
+    public List<RezervacijaDTO> getSveRezervacije(){
+        return rezervacijaDAO.findAll()
+                .stream()
+                .map(RezervacijaMapper::toDTO)
+                .toList();
+    }
+
     public List<Sala> getSveSale() {
-        return em.createQuery("SELECT s FROM Sala s", Sala.class).getResultList();
+        return salaDAO.findAll();
     }
 }
