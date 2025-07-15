@@ -14,6 +14,8 @@ public class GrupaDTO {
     private Semestar semestar;
     private Nastavnik nastavnik;
 
+    public void setId(Integer id){this.id = id;}
+
     public void setOznaka(String oznaka) {this.oznaka = oznaka;}
 
     public void setTip(TipGrupe tip) {this.tip = tip;}

@@ -1,5 +1,6 @@
 package service;
 
+import dto.GrupaDTO;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
 import jakarta.persistence.EntityManager;
@@ -48,7 +49,6 @@ public class ProdekanService {
             em.close();
         }
     }
-
 
 
     public List<UsmjerenjeDTO> getUsmjerenjaZaPredmet(Integer predmetId) {
@@ -392,11 +392,16 @@ public class ProdekanService {
         ).getResultList();
     }
 
-    public void kreirajGrupu(String oznaka, TipGrupe tip, Integer predmetId, Integer semestarId, Integer nastavnikId) {
+    public void dodajGrupu(String oznaka, TipGrupe tip, Integer predmetId, Integer semestarId, Integer nastavnikId) {
         EntityManager em = JPAUtil.getEntityManager();
-        Predmet predmet = em.find(Predmet.class, predmetId);
-        Semestar semestar = em.find(Semestar.class, semestarId);
-        Nastavnik nastavnik = em.find(Nastavnik.class, nastavnikId);
+        GrupaDAO grupaDAO = new GrupaDAO(em);
+        PredmetDAO predmetDAO = new PredmetDAO(em);
+        SemestarDAO semestarDAO = new SemestarDAO(em);
+        NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
+
+        Predmet predmet = predmetDAO.findId(predmetId);
+        Semestar semestar = semestarDAO.findById(semestarId);
+        Nastavnik nastavnik = nastavnikDAO.findById(nastavnikId);
 
         if (predmet != null && semestar != null && nastavnik != null) {
             Grupa g = new Grupa();
@@ -407,8 +412,15 @@ public class ProdekanService {
             g.setNastavnik(nastavnik);
 
             em.getTransaction().begin();
-            em.persist(g);
-            em.getTransaction().commit();
+            try {
+                grupaDAO.insert(g);
+                em.getTransaction().commit();
+            } catch (Exception e) {
+                em.getTransaction().rollback();
+                e.printStackTrace();
+            } finally {
+                em.close();
+            }
         }
     }
 
@@ -420,7 +432,6 @@ public class ProdekanService {
         try {
             grupaDAO.deleteById(grupaId);
             em.getTransaction().commit();
-            System.out.println("✔ Grupa obrisana.");
         } catch (Exception e) {
             em.getTransaction().rollback();
             e.printStackTrace();
@@ -429,6 +440,37 @@ public class ProdekanService {
         }
     }
 
+    public void izmijeniGrupu(Grupa grupa) {
+        if (grupa.getId() == null) {
+            throw new IllegalArgumentException("ID grupe mora biti postavljen za ažuriranje.");
+        }
+        EntityManager em = JPAUtil.getEntityManager();
+        GrupaDAO dao = new GrupaDAO(em);
+
+        em.getTransaction().begin();
+        try {
+            Grupa postojeca = dao.findById(grupa.getId());
+            if (postojeca == null) {
+                System.out.println("Grupa nije pronađena.");
+                em.getTransaction().rollback();
+                return;
+            }
+            postojeca.setOznaka(grupa.getOznaka());
+            postojeca.setTip(grupa.getTip());
+            postojeca.setPredmet(grupa.getPredmet());
+            postojeca.setNastavnik(grupa.getNastavnik());
+            postojeca.setSemestar(grupa.getSemestar());
+
+            dao.update(postojeca);
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
     public List<Nastavnik> getSviNastavnici() {
         EntityManager em = JPAUtil.getEntityManager();
         NastavnikDAO dao = new NastavnikDAO(em);
@@ -541,6 +583,7 @@ public class ProdekanService {
             em.close();
         }
     }
+
     public void izbrisiZgradu(String nazivZgrade) {
         EntityManager em = JPAUtil.getEntityManager();
         ZgradaDAO zgradaDAO = new ZgradaDAO(em);
@@ -597,7 +640,7 @@ public class ProdekanService {
         try {
             Zgrada zgrada;
             zgrada = zgradaDAO.findByNaziv(nazivZgrade);
-            if (zgrada == null){
+            if (zgrada == null) {
                 // Ako ne postoji u bazi
                 zgrada = new Zgrada();
                 zgrada.setNaziv(nazivZgrade);
@@ -696,7 +739,6 @@ public class ProdekanService {
             em.close();
         }
     }
-
 
 
 }

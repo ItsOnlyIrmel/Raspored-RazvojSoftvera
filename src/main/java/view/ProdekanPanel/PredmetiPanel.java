@@ -23,10 +23,10 @@ public class PredmetiPanel extends JPanel {
     private final JComboBox<Integer> semestarComboBox = new JComboBox<>();
     private final JComboBox<UsmjerenjeDTO> usmjerenjeComboBox = new JComboBox<>();
 
-    private final PredmetController controller;
+    private final PredmetController predmetController;
 
     public PredmetiPanel(PredmetController controller) {
-        this.controller = controller;
+        this.predmetController = controller;
 
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -53,7 +53,7 @@ public class PredmetiPanel extends JPanel {
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
                 Component c = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value instanceof PredmetDTO p) {
-                    List<UsmjerenjeDTO> usmjerenja = controller.getUsmjerenjaZaPredmet(p.getId());
+                    List<UsmjerenjeDTO> usmjerenja = predmetController.getUsmjerenjaZaPredmet(p.getId());
                     String usmjerenjaStr = usmjerenja.isEmpty() ? "" :
                             " -> " + usmjerenja.stream().map(UsmjerenjeDTO::getNaziv).sorted().collect(Collectors.joining(", "));
                     setText(p.getNaziv() + " (Semestar: " + p.getSemestar() + ")" + usmjerenjaStr);
@@ -69,7 +69,7 @@ public class PredmetiPanel extends JPanel {
         obrisiPredmetBtn.addActionListener(e -> {
             PredmetDTO selected = predmetiList.getSelectedValue();
             if (selected != null && potvrda("Da li želite obrisati predmet: " + selected.getNaziv() + "?")) {
-                controller.izbrisiPredmet(selected.getNaziv(), selected.getSemestar());
+                predmetController.izbrisiPredmet(selected.getNaziv(), selected.getSemestar());
                 ucitajSvePredmete();
                 clearCheckboxes();
             }
@@ -104,7 +104,7 @@ public class PredmetiPanel extends JPanel {
                     return;
                 }
 
-                controller.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
+                predmetController.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
                 ucitajSvePredmete();
             }
         });
@@ -157,7 +157,7 @@ public class PredmetiPanel extends JPanel {
                 return;
             }
 
-            controller.dodajPredmet(naziv, semestar, usmjerenje.getNaziv());
+            predmetController.dodajPredmet(naziv, semestar, usmjerenje.getNaziv());
             ucitajSvePredmete();
             nazivField.setText("");
         });
@@ -179,7 +179,7 @@ public class PredmetiPanel extends JPanel {
 
     private void ucitajSvePredmete() {
         predmetiModel.clear();
-        controller.getAllPredmeti().forEach(predmetiModel::addElement);
+        predmetController.getAllPredmeti().forEach(predmetiModel::addElement);
     }
 
     private void ucitajSvaUsmjerenja() {
@@ -187,7 +187,7 @@ public class PredmetiPanel extends JPanel {
         usmjerenjeComboBox.removeAllItems();
         usmjerenjaCheckboxPanel.removeAll();
 
-        for (UsmjerenjeDTO u : controller.getAllUsmjerenja()) {
+        for (UsmjerenjeDTO u : predmetController.getAllUsmjerenja()) {
             JCheckBox cb = new JCheckBox(u.getNaziv());
             cb.setName(String.valueOf(u.getId()));
             usmjerenjaCheckboxes.put(u.getId(), cb);
@@ -201,9 +201,9 @@ public class PredmetiPanel extends JPanel {
                     return;
                 }
                 if (cb.isSelected()) {
-                    controller.poveziPredmetIUsmjerenje(selected.getId(), u.getId());
+                    predmetController.poveziPredmetIUsmjerenje(selected.getId(), u.getId());
                 } else {
-                    controller.ukloniPovezanostPredmetUsmjerenje(selected.getId(), u.getId());
+                    predmetController.ukloniPovezanostPredmetUsmjerenje(selected.getId(), u.getId());
                 }
                 predmetiList.repaint();
             });
@@ -219,7 +219,7 @@ public class PredmetiPanel extends JPanel {
         PredmetDTO p = predmetiList.getSelectedValue();
         if (p == null) return;
 
-        Set<Integer> ids = controller.getUsmjerenjaZaPredmet(p.getId()).stream()
+        Set<Integer> ids = predmetController.getUsmjerenjaZaPredmet(p.getId()).stream()
                 .map(UsmjerenjeDTO::getId)
                 .collect(Collectors.toSet());
         usmjerenjaCheckboxes.forEach((id, cb) -> cb.setSelected(ids.contains(id)));
@@ -230,7 +230,7 @@ public class PredmetiPanel extends JPanel {
     }
 
     private boolean predmetPostoji(String naziv, int semestar) {
-        return controller.getAllPredmeti().stream()
+        return predmetController.getAllPredmeti().stream()
                 .anyMatch(p -> p.getNaziv().equalsIgnoreCase(naziv) && p.getSemestar() == semestar);
     }
 

@@ -32,13 +32,7 @@ public class GrupaDAO {
         return query.getResultList();
     }
 
-    public void update(Integer id, String novaOznaka) {
-        Grupa grupa = findById(id);
-        if (grupa != null) {
-            grupa.setOznaka(novaOznaka);
-            em.merge(grupa);
-        }
-    }
+    public void update(Grupa grupa) {em.merge(grupa);}
 
     public void deleteById(Integer id) {
         Grupa grupa = findById(id);

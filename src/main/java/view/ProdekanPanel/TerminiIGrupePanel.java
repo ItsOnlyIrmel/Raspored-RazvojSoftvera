@@ -1,7 +1,15 @@
 package view.ProdekanPanel;
 
+import controller.GrupaController;
+import dto.GrupaDTO;
+import dto.PredmetDTO;
+import dto.SemestarDTO;
+import mapper.GrupaMapper;
+import mapper.PredmetMapper;
+import mapper.SemestarMapper;
 import model.*;
 import service.ProdekanService;
+import util.JPAUtil;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
@@ -11,7 +19,7 @@ import java.util.List;
 
 public class TerminiIGrupePanel extends JPanel {
     private final ProdekanService service;
-
+    private final GrupaController grupaController;
     private final JComboBox<Predmet> predmetComboBox = new JComboBox<>();
     private final JComboBox<Semestar> semestarComboBox = new JComboBox<>();
     private final JComboBox<TipGrupe> tipGrupeComboBox = new JComboBox<>(TipGrupe.values());
@@ -23,8 +31,10 @@ public class TerminiIGrupePanel extends JPanel {
     private final DefaultListModel<Grupa> grupeModel = new DefaultListModel<>();
     private final JList<Grupa> grupeList = new JList<>(grupeModel);
 
-    public TerminiIGrupePanel(ProdekanService service) {
-        this.service = service;
+    public TerminiIGrupePanel(GrupaController grupaController) {
+
+        this.grupaController = grupaController;
+        this.service = new ProdekanService();
         setLayout(new BorderLayout(15, 15));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
@@ -108,7 +118,7 @@ public class TerminiIGrupePanel extends JPanel {
 
     private void ucitajPredmete() {
         predmetComboBox.removeAllItems();
-        List<Predmet> predmeti = service.getAllPredmeti();
+        List<Predmet> predmeti = grupaController.getAllPredmeti();
         for (Predmet p : predmeti) {
             predmetComboBox.addItem(p);
         }
@@ -116,7 +126,7 @@ public class TerminiIGrupePanel extends JPanel {
 
     private void ucitajSemestre() {
         semestarComboBox.removeAllItems();
-        List<Semestar> semestri = service.getSviSemestri();
+        List<Semestar> semestri = grupaController.getSviSemestri();
         for (Semestar s : semestri) {
             semestarComboBox.addItem(s);
         }
@@ -124,7 +134,7 @@ public class TerminiIGrupePanel extends JPanel {
 
     private void ucitajNastavnike() {
         nastavnikComboBox.removeAllItems();
-        List<Nastavnik> nastavnici = service.getSviNastavnici();
+        List<Nastavnik> nastavnici = grupaController.getSviNastavnici();
         for (Nastavnik n : nastavnici) {
             nastavnikComboBox.addItem(n);
         }
@@ -136,7 +146,10 @@ public class TerminiIGrupePanel extends JPanel {
         Semestar semestar = (Semestar) semestarComboBox.getSelectedItem();
         if (predmet == null || semestar == null) return;
 
-        List<Grupa> grupeZaPredmetISemestar = service.getGrupeZaPredmetISemestar(predmet.getId(), semestar.getId());
+        PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
+        SemestarDTO semestarDTO = SemestarMapper.toDTO(semestar);
+
+        List<Grupa> grupeZaPredmetISemestar = grupaController.getGrupeZaPredmetISemestar(predmetDTO.getId(), semestarDTO.getId());
 
         for (Grupa g : grupeZaPredmetISemestar) {
             grupeModel.addElement(g);
@@ -154,9 +167,15 @@ public class TerminiIGrupePanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Popunite sva polja.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
+        GrupaDTO dto = new GrupaDTO();
+        dto.setPredmet(predmet);
+        dto.setSemestar(semestar);
+        dto.setTip(tip);
+        dto.setOznaka(oznaka);
+        dto.setNastavnik(nastavnik);
 
         try {
-            service.kreirajGrupu(oznaka, tip, predmet.getId(), semestar.getId(), nastavnik.getId());
+            grupaController.dodajGrupu(dto);
             JOptionPane.showMessageDialog(this, "Grupa uspješno dodana.", "Informacija", JOptionPane.INFORMATION_MESSAGE);
             oznakaGrupeField.setText("");
             ucitajGrupe();
@@ -176,10 +195,10 @@ public class TerminiIGrupePanel extends JPanel {
                 "Da li ste sigurni da želite obrisati grupu: " + selektovana + "?",
                 "Potvrda brisanja",
                 JOptionPane.YES_NO_OPTION);
-
+        GrupaDTO dto = GrupaMapper.toDTO(selektovana);
         if (potvrda == JOptionPane.YES_OPTION) {
             try {
-                service.obrisiGrupu(selektovana.getId());
+                grupaController.obrisiGrupu(dto.getId());
                 JOptionPane.showMessageDialog(this, "Grupa obrisana.", "Informacija", JOptionPane.INFORMATION_MESSAGE);
                 ucitajGrupe();
             } catch (Exception ex) {

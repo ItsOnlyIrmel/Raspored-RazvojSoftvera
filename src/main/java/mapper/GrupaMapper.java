@@ -8,6 +8,7 @@ public class GrupaMapper {
     // Mapiranje iz entiteta u DTO
     public static GrupaDTO toDTO(Grupa g) {
         GrupaDTO dto = new GrupaDTO();
+        dto.setId(g.getId());
         dto.setOznaka(g.getOznaka());
         dto.setTip(g.getTip());
         dto.setPredmet(g.getPredmet());

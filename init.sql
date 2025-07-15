@@ -66,7 +66,9 @@ CREATE TABLE predmet_usmjerenje (
 -- 10. Semestri
 CREATE TABLE semestri (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    broj INT NOT NULL UNIQUE
+    broj INT NOT NULL UNIQUE,
+    akademska_godina INT NOT NULL,
+    naziv VARCHAR(100) NOT NULL
 );
 -- 11. Grupe
 CREATE TABLE grupe (
@@ -110,3 +112,5 @@ CREATE TABLE rezervacije (
     FOREIGN KEY (nastavnik_id) REFERENCES nastavnici(id) ON DELETE CASCADE,
     FOREIGN KEY (sala_id) REFERENCES sale(id) ON DELETE CASCADE
 );
+SELECT * FROM semestri;
+ALTER TABLE semestri ADD column akademska_godina INT NOT NULL;

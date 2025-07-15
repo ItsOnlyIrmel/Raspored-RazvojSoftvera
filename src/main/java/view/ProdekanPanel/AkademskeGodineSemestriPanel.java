@@ -1,7 +1,12 @@
 package view.ProdekanPanel;
 
+import controller.SemestarController;
+import dto.SemestarDTO;
+import jakarta.persistence.EntityManager;
+import mapper.SemestarMapper;
 import service.ProdekanService;
 import model.Semestar;
+import util.JPAUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,9 +23,11 @@ public class AkademskeGodineSemestriPanel extends JPanel {
     private JComboBox<String> semestarComboBox;
     private JButton dodajButton;
     private JButton obrisiButton;
+    private SemestarController semestarController;
+    public AkademskeGodineSemestriPanel(SemestarController semestarController) {
+        this.service = new ProdekanService();
+        this.semestarController = semestarController;
 
-    public AkademskeGodineSemestriPanel(ProdekanService service) {
-        this.service = service;
         setLayout(new BorderLayout(10, 10));
 
         // Lijevi dio - lista semestara
@@ -100,8 +107,9 @@ public class AkademskeGodineSemestriPanel extends JPanel {
                 noviSemestar.setBroj(2);
             }
 
+            SemestarDTO dto = SemestarMapper.toDTO(noviSemestar);
             try {
-                service.dodajSemestar(noviSemestar);
+                semestarController.dodajSemestar(dto);
                 akademskaGodinaField.setText("");
                 semestarComboBox.setSelectedIndex(0);
                 refreshSemestriLista();
@@ -127,7 +135,8 @@ public class AkademskeGodineSemestriPanel extends JPanel {
 
             if (potvrda == JOptionPane.YES_OPTION) {
                 try {
-                    service.obrisiSemestar(selektovani.getId());
+                    SemestarDTO dto = SemestarMapper.toDTO(selektovani);
+                    semestarController.obrisiSemestar(dto.getId());
                     refreshSemestriLista();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Greška prilikom brisanja: " + ex.getMessage(),

@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
+import controller.GrupaController;
 import controller.PredmetController;
+import controller.SemestarController;
 import jakarta.persistence.EntityManager;
 import model.Prodekan;
 import util.JPAUtil;
@@ -34,13 +36,16 @@ public class ProdekanPanel extends JPanel {
     private SchedulePanel schedulePanel;
 
     private final PredmetController predmetController;
-
+    private final SemestarController semestarController;
+    private final GrupaController grupaController;
     public ProdekanPanel(Prodekan prodekan) {
         this.prodekan = prodekan;
 
         EntityManager em = JPAUtil.getEntityManager();
         this.service = new ProdekanService();
         this.predmetController = new PredmetController(service);
+        this.semestarController = new SemestarController(service);
+        this.grupaController = new GrupaController(service);
         setLayout(new BorderLayout());
 
         schedulePanel = new SchedulePanel();
@@ -92,8 +97,8 @@ public class ProdekanPanel extends JPanel {
 
         zgradePanel = new ZgradeISalePanel(service);
         predmetiPanel = new PredmetiPanel(predmetController);
-        grupePanel = new TerminiIGrupePanel(service);
-        akademskePanel = new AkademskeGodineSemestriPanel(service);
+        grupePanel = new TerminiIGrupePanel(grupaController);
+        akademskePanel = new AkademskeGodineSemestriPanel(semestarController);
         terminiPanel = new TerminiPanel(service, () -> schedulePanel.refreshSchedule(service));
 
         JTabbedPane tabbedPane = new JTabbedPane();
