@@ -80,4 +80,5 @@ public class Raspored {
 
     public Nastavnik getNastavnik() { return nastavnik; }
 
+    public Integer getId() {return this.id;}
 }

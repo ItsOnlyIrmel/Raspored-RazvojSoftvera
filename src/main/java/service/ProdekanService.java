@@ -509,6 +509,11 @@ public class ProdekanService {
     public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
                                      String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa) {
         EntityManager em = JPAUtil.getEntityManager();
+        RasporedDAO dao = new RasporedDAO(em);
+        PredmetDAO predmetDAO = new PredmetDAO(em);
+        SalaDAO salaDAO = new SalaDAO(em);
+        GrupaDAO grupaDAO = new GrupaDAO(em);
+        NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
         try {
             em.getTransaction().begin();
 
@@ -538,12 +543,12 @@ public class ProdekanService {
             r.setVrijemePocetka(pocetak);
             r.setVrijemeKraja(kraj);
             r.setTipCasa(tipCasa);
-            r.setPredmet(em.find(Predmet.class, predmetId));
-            r.setSala(em.find(Sala.class, salaId));
-            r.setGrupa(em.find(Grupa.class, grupaId));
-            r.setNastavnik(em.find(Nastavnik.class, nastavnikId));
+            r.setPredmet(predmetDAO.findId(predmetId));
+            r.setSala(salaDAO.findById(salaId));
+            r.setGrupa(grupaDAO.findById(grupaId));
+            r.setNastavnik(nastavnikDAO.findById(nastavnikId));
 
-            em.persist(r);
+            dao.insert(r);
             em.getTransaction().commit();
 
         } catch (RuntimeException e) {
