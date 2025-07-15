@@ -1,7 +1,11 @@
 package view.ProdekanPanel;
 
+import controller.SalaController;
+import controller.ZgradaController;
 import dao.SalaDAO;
 import dao.ZgradaDAO;
+import dto.SalaDTO;
+import dto.ZgradaDTO;
 import jakarta.persistence.EntityManager;
 import service.ProdekanService;
 import model.Zgrada;
@@ -22,10 +26,13 @@ public class ZgradeISalePanel extends JPanel {
     private final JList<String> saleList = new JList<>(saleModel);
 
     private final ProdekanService service;
+    private final ZgradaController zgradaController;
+    private final SalaController salaController;
 
-    public ZgradeISalePanel(ProdekanService service) {
-        this.service = service;
-
+    public ZgradeISalePanel(ZgradaController zgradaController, SalaController salaController) {
+        this.service = new ProdekanService();
+        this.zgradaController = zgradaController;
+        this.salaController = salaController;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -35,8 +42,10 @@ public class ZgradeISalePanel extends JPanel {
         JButton dodajZgraduBtn = new JButton("➕ Dodaj zgradu");
         dodajZgraduBtn.addActionListener(e -> {
             String naziv = JOptionPane.showInputDialog(this, "Unesite naziv nove zgrade:");
+            ZgradaDTO dto = new ZgradaDTO();
+            dto.setNaziv(naziv);
             if (naziv != null && !naziv.isBlank()) {
-                service.dodajZgradu(naziv);
+                zgradaController.dodajZgradu(dto);
                 refreshZgrade();
             }
         });
@@ -46,8 +55,10 @@ public class ZgradeISalePanel extends JPanel {
             String selected = zgradeList.getSelectedValue();
             if (selected != null) {
                 int potvrda = JOptionPane.showConfirmDialog(this, "Obrisati zgradu: " + selected + "?");
+                ZgradaDTO dto = new ZgradaDTO();
+                dto.setNaziv(selected);
                 if (potvrda == JOptionPane.YES_OPTION) {
-                    service.izbrisiZgradu(selected);
+                    zgradaController.izbrisiZgradu(dto);
                     refreshZgrade();
                     saleModel.clear();
                 }
@@ -64,7 +75,7 @@ public class ZgradeISalePanel extends JPanel {
 
             String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za zgradu:", selectedZgrada);
             if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedZgrada)) {
-                service.izmijeniZgradu(selectedZgrada, noviNaziv);
+                zgradaController.izmijeniZgradu(selectedZgrada, noviNaziv);
                 refreshZgrade();
                 saleModel.clear();
             }
@@ -80,7 +91,7 @@ public class ZgradeISalePanel extends JPanel {
             }
             String nazivSale = JOptionPane.showInputDialog(this, "Unesite naziv nove sale:");
             if (nazivSale != null && !nazivSale.isBlank()) {
-                service.dodajZgraduISalu(selectedZgrada, nazivSale);
+                salaController.dodajZgraduISalu(selectedZgrada, nazivSale);
                 refreshSale(selectedZgrada);
             }
         });
@@ -88,8 +99,10 @@ public class ZgradeISalePanel extends JPanel {
         JButton obrisiSaluBtn = new JButton("🗑️ Obriši salu");
         obrisiSaluBtn.addActionListener(e -> {
             String selectedSala = saleList.getSelectedValue();
+            SalaDTO dto = new SalaDTO();
+            dto.setNaziv(selectedSala);
             if (selectedSala != null) {
-                service.izbrisiSalu(selectedSala);
+                salaController.izbrisiSalu(dto);
                 String selectedZgrada = zgradeList.getSelectedValue();
                 if (selectedZgrada != null) {
                     refreshSale(selectedZgrada);
@@ -109,7 +122,7 @@ public class ZgradeISalePanel extends JPanel {
 
             String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za salu:", selectedSala);
             if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedSala)) {
-                service.izmijeniSalu(selectedSala, noviNaziv);
+                salaController.izmijeniSalu(selectedSala, noviNaziv);
                 refreshSale(selectedZgrada);
             }
         });
