@@ -9,13 +9,13 @@ public class LoginFrame extends JFrame {
     private JPasswordField passField;
 
     public LoginFrame() {
-        setTitle("Prijava na sistem");
+        setTitle("Login");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(400, 250);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        JLabel titleLabel = new JLabel("Prijava na sistem", SwingConstants.CENTER);
+        JLabel titleLabel = new JLabel("Prijava", SwingConstants.CENTER);
         titleLabel.setFont(new Font("Arial", Font.BOLD, 20));
         titleLabel.setBorder(BorderFactory.createEmptyBorder(20, 0, 10, 0));
         add(titleLabel, BorderLayout.NORTH);
@@ -24,7 +24,7 @@ public class LoginFrame extends JFrame {
         formPanel.setBorder(BorderFactory.createEmptyBorder(20, 50, 20, 50));
 
         JLabel userLabel = new JLabel("Korisničko ime:");
-        JLabel passLabel = new JLabel("Lozinka:");
+        JLabel passLabel = new JLabel("Šifra:");
         userField = new JTextField();
         passField = new JPasswordField();
 
@@ -34,7 +34,7 @@ public class LoginFrame extends JFrame {
         formPanel.add(passField);
         add(formPanel, BorderLayout.CENTER);
 
-        JButton loginButton = new JButton("Prijavi se");
+        JButton loginButton = new JButton("Login");
         loginButton.addActionListener(e -> {
             String username = userField.getText();
             String password = new String(passField.getPassword());
