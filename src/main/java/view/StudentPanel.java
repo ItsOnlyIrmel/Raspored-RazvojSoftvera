@@ -265,12 +265,9 @@ public class StudentPanel extends JPanel {
                         JPanel terminPanel = new JPanel(new GridLayout(4, 1));
                         terminPanel.setOpaque(false);
 
-                        // Prikaži imena umjesto samo ID-jeva
                         String nazivPredmeta = r.getNazivPredmeta();
                         String nazivSale = r.getNazivSale();
                         String grupaOznaka = r.getOznakaGrupe();
-                        System.out.println(">>> Raspored: " + nazivPredmeta + ", " + nazivSale + ", " + grupaOznaka);
-
 
                         terminPanel.add(new JLabel(nazivPredmeta, SwingConstants.CENTER));
                         terminPanel.add(new JLabel(nazivSale, SwingConstants.CENTER));
@@ -285,6 +282,7 @@ public class StudentPanel extends JPanel {
             revalidate();
             repaint();
         }
+
 
         private int danIndex(String dan) {
             for (int i = 0; i < dani.length; i++) {

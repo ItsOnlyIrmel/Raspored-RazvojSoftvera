@@ -415,11 +415,19 @@ public class ProdekanService {
             dto.setGrupaId(r.getGrupa() != null ? r.getGrupa().getId() : null);
             dto.setNastavnikId(r.getGrupa().getNastavnik() != null ? r.getGrupa().getNastavnik().getId() : null);
 
+            // Također popuni dodatne stringove u DTO
+            dto.setNazivPredmeta(r.getGrupa().getPredmet() != null ? r.getGrupa().getPredmet().getNaziv() : null);
+            dto.setOznakaGrupe(r.getGrupa() != null ? r.getGrupa().getOznaka() : null);
+            dto.setNazivSale(r.getSala() != null ? r.getSala().getNaziv() : null);
+            dto.setUsernameNastavnika(r.getGrupa().getNastavnik() != null ? r.getGrupa().getNastavnik().getUsername() : null);
+
             dtoList.add(dto);
         }
 
+        em.close();
         return dtoList;
     }
+
 
 
     public void dodajGrupu(String oznaka, TipGrupe tip, Integer predmetId, Integer semestarId, Integer nastavnikId) {
