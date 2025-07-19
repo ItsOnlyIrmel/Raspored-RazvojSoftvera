@@ -1,8 +1,10 @@
 package service;
 
+import dao.NastavnikDAO;
 import dao.RezervacijaDAO;
 import dao.SalaDAO;
 import dto.RezervacijaDTO;
+import dao.KorisnikDAO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import mapper.RezervacijaMapper;
@@ -26,36 +28,51 @@ public class NastavnikService {
     private final Nastavnik nastavnik;
     private final RezervacijaDAO rezervacijaDAO;
     private final SalaDAO salaDAO;
+    private final NastavnikDAO nastavnikDAO;
+
 
     public NastavnikService(EntityManager em, Nastavnik nastavnik) {
         this.em = em;
         this.nastavnik = nastavnik;
         this.rezervacijaDAO = new RezervacijaDAO(em);
         this.salaDAO = new SalaDAO(em);
+        this.nastavnikDAO=new NastavnikDAO(em);
     }
 
-    public boolean dodajRezervaciju(dto.RezervacijaDTO dto) {
+    public boolean dodajRezervaciju(RezervacijaDTO dto) {
         EntityManager em = JPAUtil.getEntityManager();
+        RezervacijaDAO rezervacijaDAO = new RezervacijaDAO(em);
+        SalaDAO salaDAO = new SalaDAO(em);
+        NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
+
         Sala sala = salaDAO.findById(dto.getSalaId());
         if (sala == null) return false;
 
+        Nastavnik nastavnik = nastavnikDAO.findById(dto.getNastavnikId());
+        if (nastavnik == null) return false;
+
         if (rezervacijaDAO.postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala)) {
-            return false;
+            return false; // termin zauzet
         }
 
-        Rezervacija r = RezervacijaMapper.fromDTO(dto, nastavnik, sala);
-        System.out.println(">>> DTO: " + dto.getDatum() + " " + dto.getVrijemePocetka() + " " + dto.getVrijemeKraja() + " " + dto.getSvrha() + " salaId=" + dto.getSalaId());
+        Rezervacija rezervacija = RezervacijaMapper.fromDTO(dto, nastavnik, sala);
+
         try {
             em.getTransaction().begin();
-            rezervacijaDAO.insert(r);
+            rezervacijaDAO.insert(rezervacija);
             em.getTransaction().commit();
+            return true;
         } catch (Exception e) {
-            em.getTransaction().rollback();
             e.printStackTrace();
+            if (em.getTransaction().isActive())
+                em.getTransaction().rollback();
+            return false;
+        } finally {
+            em.close();
         }
-
-        return true;
     }
+
+
 
 
 

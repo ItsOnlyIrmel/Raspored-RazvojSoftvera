@@ -4,7 +4,12 @@ import controller.RezervacijaController;
 import dto.RezervacijaDTO;
 import jakarta.persistence.EntityManager;
 import model.*;
+import org.jdatepicker.impl.DateComponentFormatter;
+import org.jdatepicker.impl.JDatePanelImpl;
+import org.jdatepicker.impl.JDatePickerImpl;
+import org.jdatepicker.impl.UtilDateModel;
 import service.IzvjestajGenerator;
+import service.IzvjestajService;
 import service.NastavnikService;
 import util.JPAUtil;
 
@@ -16,11 +21,11 @@ import java.awt.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
+
 
 public class NastavnikPanel extends JPanel {
     private Nastavnik nastavnik;  // The logged-in nastavnik
@@ -46,12 +51,17 @@ public class NastavnikPanel extends JPanel {
     private boolean editMode = false;
     private int editingRow = -1;
     private Integer editingReservationId = null;
+    private IzvjestajService izvjestajService;
+    private JDatePickerImpl datePicker;
+    private JComboBox<String> timeComboBox;
+
 
     private final DateTimeFormatter dtFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public NastavnikPanel(Nastavnik nastavnik, NastavnikService nastavnikService) {
         this.nastavnik = nastavnik;
         this.nastavnikService = nastavnikService;
+        this.izvjestajService = new IzvjestajService(nastavnikService);
         this.rezervacijaController = new RezervacijaController(nastavnikService);
         setLayout(new BorderLayout());
 
@@ -138,7 +148,17 @@ public class NastavnikPanel extends JPanel {
         // sviRasporediBtn has no action yet
     }
 
+    //datum za Termin
+    private JDatePickerImpl createDatePicker() {
+        UtilDateModel model = new UtilDateModel();
+        Properties p = new Properties();
+        p.put("text.today", "Danas");
+        p.put("text.month", "Mjesec");
+        p.put("text.year", "Godina");
 
+        JDatePanelImpl datePanel = new JDatePanelImpl(model, p);
+        return new JDatePickerImpl(datePanel, new DateComponentFormatter());
+    }
 
     private void createRasporedView() {
         rasporedView = new JPanel(new BorderLayout(20, 20));
@@ -272,17 +292,28 @@ public class NastavnikPanel extends JPanel {
         formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
         formPanel.setBorder(BorderFactory.createTitledBorder("Nova rezervacija"));
 
-        JPanel gridPanel = new JPanel(new GridLayout(4, 2, 10, 10));
+        JPanel gridPanel = new JPanel(new GridLayout(5, 2, 10, 10));
         roomComboBox = new JComboBox<>();
-        timeField = new JTextField("YYYY-MM-DD HH:MM");
+        // Kreiraj DatePicker i ComboBox za vrijeme
+        datePicker = createDatePicker();
+
+        String[] sati = {
+                "08:00", "09:00", "10:00", "11:00", "12:00",
+                "13:00", "14:00", "15:00", "16:00", "17:00"
+        };
+        timeComboBox = new JComboBox<>(sati);
+
         typeComboBox = new JComboBox<>(new String[]{"Nadoknada", "Simpozij", "Seminar", "Odbrana rada", "Drugo"});
         professorField = new JTextField(nastavnik.getUsername());
         professorField.setEditable(false);
 
         gridPanel.add(new JLabel("Sala:"));
         gridPanel.add(roomComboBox);
-        gridPanel.add(new JLabel("Termin:"));
-        gridPanel.add(timeField);
+        gridPanel.add(new JLabel("Datum:"));
+        gridPanel.add(datePicker);
+        gridPanel.add(new JLabel("Vrijeme početka:"));
+        gridPanel.add(timeComboBox);
+
         gridPanel.add(new JLabel("Svrha:"));
         gridPanel.add(typeComboBox);
         gridPanel.add(new JLabel("Odgovorna osoba:"));
@@ -354,28 +385,23 @@ public class NastavnikPanel extends JPanel {
 
     private void createReservation() {
         Sala sala = (Sala) roomComboBox.getSelectedItem();
-        String terminText = timeField.getText().trim();
+        Date selectedDate = (Date) datePicker.getModel().getValue();
+        String selectedTime = (String) timeComboBox.getSelectedItem();
         String svrha = (String) typeComboBox.getSelectedItem();
 
         if (sala == null) {
             JOptionPane.showMessageDialog(this, "Odaberite salu.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        if (terminText.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Unesite termin.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        LocalDateTime termin;
-        try {
-            termin = LocalDateTime.parse(terminText, dtFormatter);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Neispravan format termina. Koristite yyyy-MM-dd HH:mm", "Greška", JOptionPane.ERROR_MESSAGE);
+        if (selectedDate == null || selectedTime == null) {
+            JOptionPane.showMessageDialog(this, "Molimo odaberite datum i vrijeme.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        LocalDate datum = termin.toLocalDate();
-        LocalTime pocetak = termin.toLocalTime();
-        LocalTime kraj = pocetak.plusHours(1); // assuming 1-hour reservation; adjust if you want user to input end time separately
+        // Konverzija u LocalDate i LocalTime
+        LocalDate datum = selectedDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalTime pocetak = LocalTime.parse(selectedTime);
+        LocalTime kraj = pocetak.plusHours(1); // ili koristi drugo pravilo ako želiš
 
         RezervacijaDTO dto = new RezervacijaDTO();
         dto.setDatum(datum);
@@ -383,6 +409,9 @@ public class NastavnikPanel extends JPanel {
         dto.setVrijemeKraja(kraj);
         dto.setSvrha(svrha);
         dto.setSalaId(sala.getId());
+        dto.setNastavnikId(nastavnik.getId());
+
+
         boolean success = rezervacijaController.dodajRezervaciju(dto);
         if (success) {
             JOptionPane.showMessageDialog(this, "Rezervacija uspješno kreirana.");
@@ -392,6 +421,7 @@ public class NastavnikPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Termin je zauzet ili nevažeći.", "Greška", JOptionPane.ERROR_MESSAGE);
         }
     }
+
 
 
 
@@ -465,8 +495,18 @@ public class NastavnikPanel extends JPanel {
         }
 
         roomComboBox.setSelectedItem(rez.getSala());
-        LocalDateTime termin = LocalDateTime.of(rez.getDatum(), rez.getVrijemePocetka());
-        timeField.setText(termin.format(dtFormatter));
+
+        // Postavi datum u datePicker
+        LocalDate datum = rez.getDatum();
+        Calendar cal = Calendar.getInstance();
+        cal.set(datum.getYear(), datum.getMonthValue() - 1, datum.getDayOfMonth());
+        datePicker.getModel().setDate(datum.getYear(), datum.getMonthValue() - 1, datum.getDayOfMonth());
+        datePicker.getModel().setSelected(true);
+
+        // Postavi vrijeme u timeComboBox (format HH:mm)
+        String vrijemePocetkaStr = rez.getVrijemePocetka().toString().substring(0, 5);
+        timeComboBox.setSelectedItem(vrijemePocetkaStr);
+
         professorField.setText(nastavnik.getUsername());
         typeComboBox.setSelectedItem(rez.getSvrha());
 
@@ -480,28 +520,29 @@ public class NastavnikPanel extends JPanel {
         if (editingRow == -1 || editingReservationId == null) return;
 
         Sala sala = (Sala) roomComboBox.getSelectedItem();
-        String terminText = timeField.getText().trim();
+        Date selectedDate = (Date) datePicker.getModel().getValue();
+        String selectedTime = (String) timeComboBox.getSelectedItem();
         String svrha = (String) typeComboBox.getSelectedItem();
 
         if (sala == null) {
             JOptionPane.showMessageDialog(this, "Odaberite salu.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        if (terminText.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Unesite termin.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        LocalDateTime termin;
-        try {
-            termin = LocalDateTime.parse(terminText, dtFormatter);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Neispravan format termina. Koristite yyyy-MM-dd HH:mm", "Greška", JOptionPane.ERROR_MESSAGE);
+        if (selectedDate == null || selectedTime == null) {
+            JOptionPane.showMessageDialog(this, "Molimo odaberite datum i vrijeme.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        LocalDate datum = termin.toLocalDate();
-        LocalTime pocetak = termin.toLocalTime();
-        LocalTime kraj = pocetak.plusHours(1); // or handle separately
+        // Konverzija u LocalDate i LocalTime
+        LocalDate datum = selectedDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalTime pocetak;
+        try {
+            pocetak = LocalTime.parse(selectedTime);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Neispravan format vremena.", "Greška", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        LocalTime kraj = pocetak.plusHours(1); // ili drugačije prema pravilu
 
         RezervacijaDTO dto = new RezervacijaDTO();
         dto.setId(editingReservationId);
@@ -509,6 +550,9 @@ public class NastavnikPanel extends JPanel {
         dto.setVrijemePocetka(pocetak);
         dto.setVrijemeKraja(kraj);
         dto.setSvrha(svrha);
+        dto.setSalaId(sala.getId());
+        dto.setNastavnikId(nastavnik.getId());
+
         boolean success = rezervacijaController.izmijeniRezervaciju(dto);
         if (success) {
             JOptionPane.showMessageDialog(this, "Rezervacija uspješno izmijenjena.");
@@ -524,13 +568,18 @@ public class NastavnikPanel extends JPanel {
         }
     }
 
+
     private void clearFormFields() {
-        timeField.setText("YYYY-MM-DD HH:MM");
+        datePicker.getModel().setValue(null); // resetuje datum
         if (roomComboBox.getItemCount() > 0) {
             roomComboBox.setSelectedIndex(0);
         }
+        if (timeComboBox.getItemCount() > 0) {
+            timeComboBox.setSelectedIndex(0);
+        }
         typeComboBox.setSelectedIndex(0);
     }
+
 
     private void deleteOwnReservation() {
         int selectedRow = scheduleTable.getSelectedRow();
@@ -588,42 +637,87 @@ public class NastavnikPanel extends JPanel {
         }
     }
 
+    private int[] prikaziDijalogZaMjesecIGodinu() {
+        JDialog dialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), "Izbor mjeseca i godine", true);
+        dialog.setLayout(new GridLayout(3, 2, 10, 10));
+
+        JLabel mjesecLabel = new JLabel("Mjesec:");
+        JLabel godinaLabel = new JLabel("Godina:");
+
+        JComboBox<String> mjesecCombo = new JComboBox<>(new String[]{
+                "1 - Januar", "2 - Februar", "3 - Mart", "4 - April", "5 - Maj", "6 - Juni",
+                "7 - Juli", "8 - August", "9 - Septembar", "10 - Oktobar", "11 - Novembar", "12 - Decembar"
+        });
+
+        int trenutnaGodina = java.time.LocalDate.now().getYear();
+        JComboBox<Integer> godinaCombo = new JComboBox<>();
+        for (int i = trenutnaGodina - 2; i <= trenutnaGodina + 1; i++) {
+            godinaCombo.addItem(i);
+        }
+        godinaCombo.setSelectedItem(trenutnaGodina);
+
+        JButton potvrdiBtn = new JButton("Generiši");
+        JButton odustaniBtn = new JButton("Otkaži");
+
+        final int[] rezultat = new int[]{-1, -1}; // mjesec, godina
+
+        potvrdiBtn.addActionListener(e -> {
+            rezultat[0] = mjesecCombo.getSelectedIndex() + 1;
+            rezultat[1] = (int) godinaCombo.getSelectedItem();
+            dialog.dispose();
+        });
+
+        odustaniBtn.addActionListener(e -> {
+            dialog.dispose();
+        });
+
+        dialog.add(mjesecLabel);
+        dialog.add(mjesecCombo);
+        dialog.add(godinaLabel);
+        dialog.add(godinaCombo);
+        dialog.add(potvrdiBtn);
+        dialog.add(odustaniBtn);
+
+        dialog.setSize(350, 150);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+
+        return rezultat;
+    }
+
+
     private void generateMonthlyReport() {
-        try {
-            // 1. Ask user for month and year (simple input dialogs)
-            String mjesecStr = JOptionPane.showInputDialog(rezervacijeView, "Unesite broj mjeseca (1-12):", "Mjesečni izvještaj", JOptionPane.QUESTION_MESSAGE);
-            if (mjesecStr == null) return; // user canceled
-            int mjesec = Integer.parseInt(mjesecStr);
-            if (mjesec < 1 || mjesec > 12) {
-                JOptionPane.showMessageDialog(rezervacijeView, "Neispravan mjesec!", "Greška", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+        int[] rezultat = prikaziDijalogZaMjesecIGodinu();
+        int mjesec = rezultat[0];
+        int godina = rezultat[1];
 
-            String godinaStr = JOptionPane.showInputDialog(rezervacijeView, "Unesite godinu (npr. 2025):", "Mjesečni izvještaj", JOptionPane.QUESTION_MESSAGE);
-            if (godinaStr == null) return;
-            int godina = Integer.parseInt(godinaStr);
+        if (mjesec == -1 || godina == -1) {
+            return; // korisnik je otkazao
+        }
 
-            // 2. Get raspored and rezervacije for the month from service
-            List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesec(nastavnik.getId(), mjesec, godina);
-            List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Izaberite lokaciju za čuvanje PDF izvještaja");
 
-            // 3. Define path to save PDF (for example, user's home directory + fixed filename)
-            String userHome = System.getProperty("user.home");
-            String putanja = userHome + "/izvjestaj_" + mjesec + "_" + godina + ".pdf";
+        int choice = chooser.showSaveDialog(this);
+        if (choice != JFileChooser.APPROVE_OPTION) {
+            return; // korisnik je otkazao izbor
+        }
 
-            // 4. Call IzvjestajGenerator to create PDF
-            service.IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, String.valueOf(mjesec), godina);
+        String odabranaPutanja = chooser.getSelectedFile().getAbsolutePath();
+        if (!odabranaPutanja.endsWith(".pdf")) {
+            odabranaPutanja += ".pdf";
+        }
 
-            // 5. Notify user
-            JOptionPane.showMessageDialog(rezervacijeView, "Izvještaj je uspješno generisan:\n" + putanja, "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
+        boolean uspjeh = izvjestajService.generisiMjesečniIzvjestaj(nastavnik, mjesec, godina, odabranaPutanja);
 
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(rezervacijeView, "Unesite validne numeričke vrijednosti za mjesec i godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(rezervacijeView, "Greška pri generisanju izvještaja:\n" + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
+        if (uspjeh) {
+            JOptionPane.showMessageDialog(rezervacijeView, "Izvještaj je uspješno generisan:\n" + odabranaPutanja, "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(rezervacijeView, "Desila se greška pri generisanju izvještaja.", "Greška", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+
 
 
     private void showOnlyReservations() {
