@@ -17,6 +17,7 @@ public class Zgrada {
     public void setNaziv(String nazivZgrade) {this.naziv = nazivZgrade;}
     public String getNaziv(){return this.naziv;}
     public Integer getId(){return this.id;}
+    public void setId(Integer id){this.id = id;}
     public void addSala(Sala sala) {
         sala.setZgrada(this);
         this.sale.add(sala);

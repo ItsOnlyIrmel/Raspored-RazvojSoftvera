@@ -19,7 +19,7 @@ public class Semestar {
     private List<Grupa> grupe;
 
     public void setNaziv(String naziv) {this.naziv = naziv;}
-
+    public String getNaziv(){return this.naziv;}
 
     public void setAkademskaGodina(String godina) {this.akademska_godina = godina;}
     public Integer getId(){return id;}

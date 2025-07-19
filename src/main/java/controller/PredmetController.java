@@ -65,4 +65,7 @@ public class PredmetController {
     public void ukloniPovezanostPredmetUsmjerenje(int predmetId, int usmjerenjeId) {
         service.ukloniPovezanostPredmetUsmjerenje(predmetId, usmjerenjeId);
     }
+
+
+
 }

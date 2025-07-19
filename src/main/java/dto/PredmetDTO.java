@@ -32,6 +32,6 @@ public class PredmetDTO {
 
     @Override
     public String toString() {
-        return naziv + " (sem. " + semestar + ")";
+        return naziv;
     }
 }

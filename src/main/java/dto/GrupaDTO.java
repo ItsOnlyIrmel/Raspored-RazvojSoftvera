@@ -54,7 +54,7 @@ public class GrupaDTO {
 
     @Override
     public String toString() {
-        return oznaka + " [" + tip + "]";
+        return oznaka;
     }
 
 }

@@ -67,4 +67,5 @@ public class Grupa {
     public Nastavnik getNastavnik() {
         return nastavnik;
     }
+
 }
