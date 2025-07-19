@@ -3,6 +3,7 @@ package dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import model.Grupa;
+import util.JPAUtil;
 
 import java.util.List;
 
@@ -49,4 +50,27 @@ public class GrupaDAO {
         query.setParameter("predmetId", predmetId);
         return query.getSingleResult() > 0;
     }
+
+    public List<Grupa> findGrupeByPredmetId(Integer predmetId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery("SELECT g FROM Grupa g WHERE g.predmet.id = :pid", Grupa.class)
+                    .setParameter("pid", predmetId)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
+    public List<model.Grupa> findGrupeByPredmetIds(List<Integer> predmetIds) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.createQuery("SELECT g FROM Grupa g WHERE g.predmet.id IN :ids", model.Grupa.class)
+                    .setParameter("ids", predmetIds)
+                    .getResultList();
+        } finally {
+            em.close();
+        }
+    }
+
 }

@@ -35,9 +35,9 @@ public class TestStudentDAO {
             }
 
             // TEST UPDATE
-            dao.updateById(novi.getID(), "student_updated", "novaLozinka");
+            dao.updateById(novi.getID(), "student", "nova");
             Student azuriran = dao.findById(novi.getID());
-            if (azuriran != null && azuriran.getUsername().equals("student_updated")) {
+            if (azuriran != null && azuriran.getUsername().equals("student")) {
                 System.out.println("✔ Ažuriran student.");
             }
 

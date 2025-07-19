@@ -2,6 +2,7 @@ package view;
 
 import controller.*;
 import dto.RasporedDTO;
+import model.Grupa;
 import model.Nastavnik;
 import model.Student;
 import model.TipGrupe;
@@ -9,6 +10,7 @@ import service.ProdekanService;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ItemListener;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.List;
@@ -75,6 +77,25 @@ public class StudentPanel extends JPanel {
                 .sorted(Comparator.comparing(p -> p.getNaziv()))
                 .collect(Collectors.toList()));
         predmetFilter.setBorder(BorderFactory.createTitledBorder("Predmeti"));
+
+        predmetFilter.addItemListenerToCheckboxes(e -> {
+
+            List<Object> odabraniPredmeti = predmetFilter.getCheckedItems();
+
+            if (odabraniPredmeti.isEmpty()) {
+
+                grupaFilter.setItems(service.getSveGrupe());
+            } else {
+
+                List<Integer> predmetIds = odabraniPredmeti.stream()
+                        .map(p -> ((model.Predmet) p).getId())
+                        .collect(Collectors.toList());
+
+                List<model.Grupa> filtriraneGrupe = service.getGrupeZaPredmete(predmetIds);
+
+                grupaFilter.setItems(filtriraneGrupe);
+            }
+        });
 
         nastavnikFilter = new CheckBoxList(service.getSviNastavnici().stream()
                 .sorted(Comparator.comparing(n -> n.getUsername()))
@@ -308,6 +329,24 @@ public class StudentPanel extends JPanel {
             for (JCheckBox cb : checkBoxes.keySet()) {
                 cb.setSelected(selected);
             }
+        }
+
+        public void addItemListenerToCheckboxes(ItemListener listener) {
+            for (JCheckBox cb : checkBoxes.keySet()) {
+                cb.addItemListener(listener);
+            }
+        }
+
+        public void setItems(List<?> items) {
+            removeAll();
+            checkBoxes.clear();
+            for (Object item : items) {
+                JCheckBox cb = new JCheckBox(item.toString());
+                checkBoxes.put(cb, item);
+                add(cb);
+            }
+            revalidate();
+            repaint();
         }
     }
 }

@@ -44,22 +44,24 @@ public class IzvjestajGenerator {
         tabela.addCell(new PdfPCell(new Phrase("Broj časova V", headerFont)));
 
         Map<Predmet, Map<String, Long>> brojCasovaPoPredmetu = rasporedi.stream()
+                .filter(r -> r.getGrupa() != null && r.getGrupa().getPredmet() != null)
                 .collect(Collectors.groupingBy(
-                        Raspored::getPredmet,
+                        r -> r.getGrupa().getPredmet(),
                         Collectors.groupingBy(
                                 r -> r.getTipCasa().name(),
                                 Collectors.counting()
                         )
                 ));
 
+
         for (Raspored r : rasporedi) {
-            tabela.addCell(new PdfPCell(new Phrase(r.getPredmet().getNaziv(), cellFont)));
+            tabela.addCell(new PdfPCell(new Phrase(r.getGrupa().getPredmet().getNaziv(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(r.getDan(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(r.getSala().getNaziv() + " " + r.getVrijemePocetka() + "-" + r.getVrijemeKraja(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(r.getGrupa() != null ? r.getGrupa().getOznaka() : "", cellFont)));
 
-            long brojP = brojCasovaPoPredmetu.getOrDefault(r.getPredmet(), Map.of()).getOrDefault("PREDAVANJA", 0L);
-            long brojV = brojCasovaPoPredmetu.getOrDefault(r.getPredmet(), Map.of()).getOrDefault("AUDITORNE", 0L);
+            long brojP = brojCasovaPoPredmetu.getOrDefault(r.getGrupa().getPredmet(), Map.of()).getOrDefault("PREDAVANJA", 0L);
+            long brojV = brojCasovaPoPredmetu.getOrDefault(r.getGrupa().getPredmet(), Map.of()).getOrDefault("AUDITORNE", 0L);
 
             tabela.addCell(new PdfPCell(new Phrase(String.valueOf(brojP), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(String.valueOf(brojV), cellFont)));

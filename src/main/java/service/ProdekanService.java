@@ -388,8 +388,7 @@ public class ProdekanService {
         return (em.createQuery(
                 "SELECT r FROM Raspored r " +
                         "JOIN FETCH r.sala " +
-                        "JOIN FETCH r.grupa " +
-                        "JOIN FETCH r.nastavnik",
+                        "JOIN FETCH r.grupa ",
                 Raspored.class
         ).getResultList());
     }
@@ -399,9 +398,7 @@ public class ProdekanService {
         List<Raspored> termini = em.createQuery(
                 "SELECT r FROM Raspored r " +
                         "JOIN FETCH r.sala " +
-                        "JOIN FETCH r.grupa " +
-                        "JOIN FETCH r.nastavnik " +
-                        "JOIN FETCH r.predmet",
+                        "JOIN FETCH r.grupa ",
                 Raspored.class
         ).getResultList();
 
@@ -413,10 +410,10 @@ public class ProdekanService {
             dto.setVrijemePocetka(r.getVrijemePocetka());
             dto.setVrijemeKraja(r.getVrijemeKraja());
             dto.setTipCasa(r.getTipCasa());
-            dto.setPredmetId(r.getPredmet() != null ? r.getPredmet().getId() : null);
+            dto.setPredmetId(r.getGrupa().getPredmet() != null ? r.getGrupa().getPredmet().getId() : null);
             dto.setSalaId(r.getSala() != null ? r.getSala().getId() : null);
             dto.setGrupaId(r.getGrupa() != null ? r.getGrupa().getId() : null);
-            dto.setNastavnikId(r.getNastavnik() != null ? r.getNastavnik().getId() : null);
+            dto.setNastavnikId(r.getGrupa().getNastavnik() != null ? r.getGrupa().getNastavnik().getId() : null);
 
             dtoList.add(dto);
         }
@@ -539,6 +536,10 @@ public class ProdekanService {
         }
     }
 
+    public List<Grupa> getGrupeZaPredmet(Integer predmetId) {
+        return grupaDAO.findGrupeByPredmetId(predmetId);
+    }
+
     public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
                                      String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa) {
         EntityManager em = JPAUtil.getEntityManager();
@@ -551,9 +552,9 @@ public class ProdekanService {
             em.getTransaction().begin();
 
             TypedQuery<Raspored> query = em.createQuery(
-                    "SELECT r FROM Raspored r WHERE r.dan = :dan AND " +
+                    "SELECT r FROM Raspored r JOIN FETCH r.grupa g WHERE r.dan = :dan AND " +
                             "((r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak) AND " +
-                            "(r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
+                            "(r.sala.id = :salaId OR g.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
                     Raspored.class);
 
             query.setParameter("dan", dan);
@@ -576,10 +577,10 @@ public class ProdekanService {
             r.setVrijemePocetka(pocetak);
             r.setVrijemeKraja(kraj);
             r.setTipCasa(tipCasa);
-            r.setPredmet(predmetDAO.findId(predmetId));
+            //r.setPredmet(predmetDAO.findId(predmetId));
             r.setSala(salaDAO.findById(salaId));
             r.setGrupa(grupaDAO.findById(grupaId));
-            r.setNastavnik(nastavnikDAO.findById(nastavnikId));
+            //r.setNastavnik(nastavnikDAO.findById(nastavnikId));
 
             dao.insert(r);
             em.getTransaction().commit();
@@ -990,4 +991,12 @@ public class ProdekanService {
         if (grupa == null) return null;
         return GrupaMapper.toDTO(grupa);
     }
+
+    public List<model.Grupa> getGrupeZaPredmete(List<Integer> predmetIds) {
+        if (predmetIds == null || predmetIds.isEmpty()) {
+            return getSveGrupe();  // ili prazan list ako želiš
+        }
+        return grupaDAO.findGrupeByPredmetIds(predmetIds);
+    }
+
 }

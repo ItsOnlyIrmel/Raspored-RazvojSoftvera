@@ -48,7 +48,7 @@ public class Grupa {
 
     @Override
     public String toString() {
-     return oznaka + " [" + tip + "]";
+     return oznaka + " [" + tip + "], " + predmet;
     }
 
 

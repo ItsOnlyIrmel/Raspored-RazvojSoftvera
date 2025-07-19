@@ -22,8 +22,8 @@ public class Raspored {
     @Column(name = "tip_casa", nullable = false)
     private TipGrupe tipCasa;
 
-    @ManyToOne
-    private Predmet predmet;
+//    @ManyToOne
+//    private Predmet predmet;
 
     @ManyToOne
     private Sala sala;
@@ -31,8 +31,8 @@ public class Raspored {
     @ManyToOne
     private Grupa grupa;
 
-    @ManyToOne
-    private Nastavnik nastavnik;
+//    @ManyToOne
+//    private Nastavnik nastavnik;
 
     public void setDan(String dan) {this.dan = dan;}
 
@@ -40,23 +40,23 @@ public class Raspored {
 
     public void setVrijemeKraja(LocalTime kraj) {this.vrijemeKraja = kraj;}
 
-    public void setPredmet(Predmet predmet) {this.predmet = predmet;}
+    //public void setPredmet(Predmet predmet) {this.predmet = predmet;}
 
     public void setSala(Sala sala) {this.sala = sala;}
 
     public void setGrupa(Grupa grupa) {this.grupa = grupa;}
 
-    public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
+   // public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
 
     public void setTipCasa(TipGrupe tipCasa) {this.tipCasa = tipCasa;}
 
     public String getDan() {
         return dan;
     }
-
-    public Predmet getPredmet() {
-        return predmet;
-    }
+//
+//    public Predmet getPredmet() {
+//        return predmet;
+//    }
 
     public Sala getSala() {
         return sala;
@@ -78,7 +78,7 @@ public class Raspored {
         return tipCasa;
     }
 
-    public Nastavnik getNastavnik() { return nastavnik; }
+    //public Nastavnik getNastavnik() { return nastavnik; }
 
     public Integer getId() {return this.id;}
 }

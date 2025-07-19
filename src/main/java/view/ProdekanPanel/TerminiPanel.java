@@ -12,7 +12,7 @@ import service.ProdekanService;
 import javax.swing.*;
 import java.awt.*;
 import java.time.LocalTime;
-
+import java.util.List;
 public class TerminiPanel extends JPanel {
     private final ProdekanService service;
     private final RasporedController rasporedController;
@@ -32,6 +32,21 @@ public class TerminiPanel extends JPanel {
 
         // Inicijalizacija ComboBoxova
         predmetBox = new JComboBox<>();
+        predmetBox.addActionListener(e -> {
+            Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
+            if (odabraniPredmet != null) {
+                // Uzmi samo grupe za ovaj predmet iz servisa
+                List<Grupa> grupeZaPredmet = service.getGrupeZaPredmet(odabraniPredmet.getId());
+                // Očisti postojeće i napuni samo odgovarajućim grupama
+                grupaBox.removeAllItems();
+                for (Grupa g : grupeZaPredmet) {
+                    grupaBox.addItem(g);
+                }
+            } else {
+                grupaBox.removeAllItems();
+            }
+        });
+
         salaBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
         nastavnikBox = new JComboBox<>();
