@@ -1,6 +1,7 @@
 package view.ProdekanPanel;
 
 import controller.PredmetController;
+import controller.UsmjerenjeController;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
 
@@ -22,6 +23,12 @@ public class PredmetiPanel extends JPanel {
     private final JTextField nazivField = new JTextField(20);
     private final JComboBox<Integer> semestarComboBox = new JComboBox<>();
     private final JComboBox<UsmjerenjeDTO> usmjerenjeComboBox = new JComboBox<>();
+
+
+    private JTextField nazivUsmjerenjaField;
+    private JButton dodajUsmjerenjeBtn, urediUsmjerenjeBtn, obrisiUsmjerenjeBtn;
+    private UsmjerenjeController usmjerenjeController = new UsmjerenjeController();
+
 
     private final PredmetController predmetController;
 
@@ -129,6 +136,7 @@ public class PredmetiPanel extends JPanel {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
+        // Unos predmeta
         JPanel unosPredmetaPanel = new JPanel(new GridLayout(0, 2, 5, 5));
         unosPredmetaPanel.setBorder(BorderFactory.createTitledBorder("\u2795 Novi predmet"));
 
@@ -165,17 +173,100 @@ public class PredmetiPanel extends JPanel {
         unosPredmetaPanel.add(new JLabel());
         unosPredmetaPanel.add(dodajBtn);
 
+
         usmjerenjaCheckboxPanel.setLayout(new BoxLayout(usmjerenjaCheckboxPanel, BoxLayout.Y_AXIS));
         JScrollPane scrollPane = new JScrollPane(usmjerenjaCheckboxPanel);
         scrollPane.setBorder(BorderFactory.createTitledBorder("\u2714\uFE0F Poveži usmjerenja s predmetom"));
         scrollPane.setPreferredSize(new Dimension(250, 150));
 
+
+        JPanel upravljanjeUsmjerenjimaPanel = new JPanel(new GridLayout(0, 1, 5, 5));
+        upravljanjeUsmjerenjimaPanel.setBorder(BorderFactory.createTitledBorder("🎯 Upravljanje usmjerenjima"));
+
+        nazivUsmjerenjaField = new JTextField();
+        upravljanjeUsmjerenjimaPanel.add(new JLabel("Naziv usmjerenja:"));
+        upravljanjeUsmjerenjimaPanel.add(nazivUsmjerenjaField);
+
+        dodajUsmjerenjeBtn = new JButton("➕ Dodaj");
+        urediUsmjerenjeBtn = new JButton("✏️ Izmijeni");
+        obrisiUsmjerenjeBtn = new JButton("🗑️ Obriši");
+
+        dodajUsmjerenjeBtn.addActionListener(e -> {
+            String naziv = nazivUsmjerenjaField.getText().trim();
+            if (naziv.isEmpty()) {
+                poruka("Unesite naziv usmjerenja.");
+                return;
+            }
+
+            if (postojiUsmjerenjeSaImenom(naziv)) {
+                poruka("Usmjerenje sa tim nazivom već postoji.");
+                return;
+            }
+            UsmjerenjeDTO dto = new UsmjerenjeDTO();
+            dto.setNaziv(naziv);
+            usmjerenjeController.dodaj(dto);
+            nazivUsmjerenjaField.setText("");
+            refresh();
+        });
+
+        urediUsmjerenjeBtn.addActionListener(e -> {
+            String staroIme = nazivUsmjerenjaField.getText().trim();
+            if (staroIme.isEmpty()) {
+                poruka("Unesite naziv postojećeg usmjerenja koje želite izmijeniti.");
+                return;
+            }
+
+            if (!postojiUsmjerenjeSaImenom(staroIme)) {
+                poruka("Usmjerenje sa tim nazivom ne postoji.");
+                return;
+            }
+
+            String novoIme = JOptionPane.showInputDialog(this, "Unesite novi naziv za usmjerenje:", staroIme);
+            if (novoIme == null || novoIme.trim().isEmpty()) return;
+
+            if (postojiUsmjerenjeSaImenom(novoIme.trim())) {
+                poruka("Već postoji usmjerenje sa tim imenom.");
+                return;
+            }
+
+            usmjerenjeController.izmijeni(staroIme, novoIme.trim());
+            nazivUsmjerenjaField.setText("");
+            refresh();
+        });
+
+        obrisiUsmjerenjeBtn.addActionListener(e -> {
+            String naziv = nazivUsmjerenjaField.getText().trim();
+            if (naziv.isEmpty()) {
+                poruka("Unesite naziv usmjerenja koje želite obrisati.");
+                return;
+            }
+
+            if (!postojiUsmjerenjeSaImenom(naziv)) {
+                poruka("Usmjerenje sa tim nazivom ne postoji.");
+                return;
+            }
+
+            if (!potvrda("Da li ste sigurni da želite obrisati usmjerenje '" + naziv + "'?")) return;
+
+            usmjerenjeController.obrisi(naziv);
+            nazivUsmjerenjaField.setText("");
+            refresh();
+        });
+
+        upravljanjeUsmjerenjimaPanel.add(dodajUsmjerenjeBtn);
+        upravljanjeUsmjerenjimaPanel.add(urediUsmjerenjeBtn);
+        upravljanjeUsmjerenjimaPanel.add(obrisiUsmjerenjeBtn);
+
+
         panel.add(unosPredmetaPanel);
         panel.add(Box.createVerticalStrut(10));
         panel.add(scrollPane);
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(upravljanjeUsmjerenjimaPanel);
 
         return panel;
     }
+
 
     private void ucitajSvePredmete() {
         predmetiModel.clear();
@@ -200,13 +291,26 @@ public class PredmetiPanel extends JPanel {
                     cb.setSelected(false);
                     return;
                 }
+
                 if (cb.isSelected()) {
                     predmetController.poveziPredmetIUsmjerenje(selected.getId(), u.getId());
                 } else {
+                    List<UsmjerenjeDTO> povezanaUsmjerenja = predmetController.getUsmjerenjaZaPredmet(selected.getId());
+
+                    // Ako je prvo usmjerenje u listi ono koje se pokušava ukloniti, zabrani
+                    if (!povezanaUsmjerenja.isEmpty() && povezanaUsmjerenja.get(0).getId().equals(u.getId())) {
+                        poruka("Ovo usmjerenje je primarno i ne može se ukloniti.");
+                        cb.setSelected(true);
+                        return;
+                    }
+
+
                     predmetController.ukloniPovezanostPredmetUsmjerenje(selected.getId(), u.getId());
                 }
+
                 predmetiList.repaint();
             });
+
 
             usmjerenjaCheckboxPanel.add(cb);
         }
@@ -246,5 +350,10 @@ public class PredmetiPanel extends JPanel {
         ucitajSvePredmete();
         ucitajSvaUsmjerenja();
         clearCheckboxes();
+    }
+    private boolean postojiUsmjerenjeSaImenom(String naziv) {
+        return predmetController.getAllUsmjerenja()
+                .stream()
+                .anyMatch(u -> u.getNaziv().equalsIgnoreCase(naziv));
     }
 }

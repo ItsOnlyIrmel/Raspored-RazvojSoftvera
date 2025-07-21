@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.HashMap;
 
 import controller.*;
+import dto.GrupaDTO;
 import jakarta.persistence.EntityManager;
+import mapper.GrupaMapper;
 import model.Prodekan;
 import util.JPAUtil;
 import view.ProdekanPanel.ZgradeISalePanel;
@@ -222,7 +224,15 @@ public class ProdekanPanel extends JPanel {
                 if (dan != -1 && red != -1) {
                     JPanel cell = cellMap.get(new Point(dan, red));
                     if (cell != null) {
-                        cell.setBackground(new Color(198, 232, 255));
+
+                        GrupaDTO dto = GrupaMapper.toDTO(r.getGrupa());
+                        Color boja = switch (dto.getTip()) {
+                            case PREDAVANJA -> new Color(255, 200, 200);
+                            case AUDITORNE -> new Color(198, 232, 255);
+                            case LABORATORIJSKE -> new Color(200, 255, 200);
+                        };
+                        cell.setBackground(boja);
+                        //cell.setBackground(new Color(198, 232, 255));
 
                         JPanel terminPanel = new JPanel(new GridLayout(4, 1));
                         terminPanel.setOpaque(false);

@@ -17,6 +17,14 @@ public class UsmjerenjeController {
         service.dodajUsmjerenje(dto.getNaziv());
     }
 
+    public void izmijeni(String stariNaziv, String noviNaziv){
+        service.izmijeniUsmjerenje(stariNaziv, noviNaziv);
+    }
+
+    public void obrisi(String naziv){
+        service.izbrisiUsmjerenje(naziv);
+    }
+
 //    public List<UsmjerenjeDTO> getSvi() {
 //        return service.getSvi().stream().map(UsmjerenjeMapper::toDTO).toList();
 //    }
