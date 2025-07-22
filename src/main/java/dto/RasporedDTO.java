@@ -24,7 +24,7 @@ public class RasporedDTO {
     private String nazivPredmeta;
     private String oznakaGrupe;
     private String nazivSale;
-    private String usernameNastavnika; // DODANO
+    private String usernameNastavnika;
 
     // === GETTERI ===
     public Integer getId() { return id; }

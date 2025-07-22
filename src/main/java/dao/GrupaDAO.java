@@ -3,6 +3,7 @@ package dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import model.Grupa;
+import model.TipGrupe;
 import util.JPAUtil;
 
 import java.util.List;
@@ -30,6 +31,14 @@ public class GrupaDAO {
     public List<Grupa> findByOznaka(String oznaka) {
         TypedQuery<Grupa> query = em.createQuery("SELECT g FROM Grupa g WHERE g.oznaka = :oznaka", Grupa.class);
         query.setParameter("oznaka", oznaka);
+        return query.getResultList();
+    }
+
+    public List<Grupa> findByOznakaITipISemestar(String oznaka, TipGrupe tip, Integer semestarId) {
+        TypedQuery<Grupa> query = em.createQuery("SELECT g FROM Grupa g WHERE g.oznaka = :oznaka AND g.tip = :tip AND g.semestar.id = :semestarId", Grupa.class);
+        query.setParameter("oznaka", oznaka);
+        query.setParameter("tip", tip);
+        query.setParameter("semestarId", semestarId);
         return query.getResultList();
     }
 

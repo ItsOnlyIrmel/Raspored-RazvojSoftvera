@@ -64,4 +64,20 @@ public class NastavnikDAO {
             em.remove(nastavnik);
         }
     }
+
+    public List<Nastavnik> findNastavniciByPredmetId(Integer predmetId) {
+        try {
+            // JPQL upit koji koristi navigaciju kroz entitete definisanu u @ManyToMany vezi
+            String jpql = "SELECT n FROM Nastavnik n JOIN n.predmeti p WHERE p.id = :predmetId";
+
+            TypedQuery<Nastavnik> query = em.createQuery(jpql, Nastavnik.class);
+            query.setParameter("predmetId", predmetId);
+
+            return query.getResultList();
+        } catch (Exception e) {
+            // Logujte grešku
+            e.printStackTrace();
+            return List.of(); // Vrati praznu listu u slučaju greške
+        }
+    }
 }

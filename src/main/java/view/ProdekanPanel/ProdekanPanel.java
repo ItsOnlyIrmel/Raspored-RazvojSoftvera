@@ -236,7 +236,7 @@ public class ProdekanPanel extends JPanel {
 
                         JPanel terminPanel = new JPanel(new GridLayout(4, 1));
                         terminPanel.setOpaque(false);
-                        terminPanel.add(new JLabel(r.getGrupa().getPredmet().getNaziv(), SwingConstants.CENTER));
+                        terminPanel.add(new JLabel(r.getPredmet().getNaziv(), SwingConstants.CENTER));
                         terminPanel.add(new JLabel(r.getSala().getZgrada().getNaziv() + " - " + r.getSala().getNaziv(), SwingConstants.CENTER));
                         terminPanel.add(new JLabel("Grupa: " + r.getGrupa().toString(), SwingConstants.CENTER));
                         terminPanel.add(new JLabel(r.getVrijemePocetka() + " - " + r.getVrijemeKraja(), SwingConstants.CENTER));

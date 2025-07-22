@@ -26,46 +26,23 @@ public class Grupa {
     private Nastavnik nastavnik;
 
 
+
+    // Getteri i Setteri...
+
     public void setOznaka(String oznaka) {this.oznaka = oznaka;}
-
     public void setTip(TipGrupe tip) {this.tip = tip;}
-
-    public void setPredmet(Predmet predmet) {this.predmet = predmet;}
-
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
+    // UKLONJENO: setPredmet i setNastavnik
 
-    public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
-
-
-    public Integer getId() {
-        return id;
-    }
-
-    public String getOznaka() {
-        return oznaka;
-    }
-    
+    public Integer getId() { return id; }
+    public String getOznaka() { return oznaka; }
+    public TipGrupe getTip() { return tip; }
+    public Semestar getSemestar() { return semestar; }
+    // UKLONJENO: getNastavnik i getPredmet
 
     @Override
     public String toString() {
-     return oznaka + " [" + tip + "], " + predmet;
+        // Ažuriran toString da ne koristi predmet
+        return oznaka + " [" + tip + "], " + semestar.toString();
     }
-
-
-    public TipGrupe getTip() {
-        return tip;
-    }
-
-    public Predmet getPredmet() {
-        return predmet;
-    }
-
-    public Semestar getSemestar() {
-        return semestar;
-    }
-
-    public Nastavnik getNastavnik() {
-        return nastavnik;
-    }
-
 }

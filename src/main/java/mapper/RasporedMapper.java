@@ -11,10 +11,10 @@ public class RasporedMapper {
         dto.setVrijemePocetka(r.getVrijemePocetka());
         dto.setVrijemeKraja(r.getVrijemeKraja());
         dto.setTipCasa(r.getTipCasa());
-        dto.setPredmetId(r.getGrupa().getPredmet() != null ? r.getGrupa().getPredmet().getId() : null);
+        dto.setPredmetId(r.getPredmet() != null ? r.getPredmet().getId() : null);
         dto.setSalaId(r.getSala() != null ? r.getSala().getId() : null);
         dto.setGrupaId(r.getGrupa() != null ? r.getGrupa().getId() : null);
-        dto.setNastavnikId(r.getGrupa().getNastavnik() != null ? r.getGrupa().getNastavnik().getId() : null);
+        dto.setNastavnikId(r.getNastavnik() != null ? r.getNastavnik().getId() : null);
         return dto;
     }
 }

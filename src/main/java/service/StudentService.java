@@ -91,9 +91,9 @@ public class StudentService {
             dto.setId(g.getId());
             dto.setOznaka(g.getOznaka());
             dto.setTip(g.getTip());
-            dto.setPredmet(g.getPredmet());
+            //dto.setPredmet(g.getPredmet());
             dto.setSemestar(g.getSemestar());
-            dto.setNastavnik(g.getNastavnik());
+            //dto.setNastavnik(g.getNastavnik());
             dtoList.add(dto);
         }
         return dtoList;

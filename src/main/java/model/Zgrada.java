@@ -23,5 +23,8 @@ public class Zgrada {
         this.sale.add(sala);
     }
 
+    @Override
+    public String toString(){return naziv;}
+
 
 }

@@ -3,6 +3,7 @@ package service;
 import dto.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
 import mapper.SalaMapper;
@@ -410,16 +411,16 @@ public class ProdekanService {
             dto.setVrijemePocetka(r.getVrijemePocetka());
             dto.setVrijemeKraja(r.getVrijemeKraja());
             dto.setTipCasa(r.getTipCasa());
-            dto.setPredmetId(r.getGrupa().getPredmet() != null ? r.getGrupa().getPredmet().getId() : null);
+            dto.setPredmetId(r.getPredmet() != null ? r.getPredmet().getId() : null);
             dto.setSalaId(r.getSala() != null ? r.getSala().getId() : null);
             dto.setGrupaId(r.getGrupa() != null ? r.getGrupa().getId() : null);
-            dto.setNastavnikId(r.getGrupa().getNastavnik() != null ? r.getGrupa().getNastavnik().getId() : null);
+            dto.setNastavnikId(r.getNastavnik() != null ? r.getNastavnik().getId() : null);
 
             // Također popuni dodatne stringove u DTO
-            dto.setNazivPredmeta(r.getGrupa().getPredmet() != null ? r.getGrupa().getPredmet().getNaziv() : null);
+            dto.setNazivPredmeta(r.getPredmet() != null ? r.getPredmet().getNaziv() : null);
             dto.setOznakaGrupe(r.getGrupa() != null ? r.getGrupa().getOznaka() : null);
             dto.setNazivSale(r.getSala() != null ? r.getSala().getNaziv() : null);
-            dto.setUsernameNastavnika(r.getGrupa().getNastavnik() != null ? r.getGrupa().getNastavnik().getUsername() : null);
+            dto.setUsernameNastavnika(r.getNastavnik() != null ? r.getNastavnik().getUsername() : null);
 
             dtoList.add(dto);
         }
@@ -430,24 +431,24 @@ public class ProdekanService {
 
 
 
-    public void dodajGrupu(String oznaka, TipGrupe tip, Integer predmetId, Integer semestarId, Integer nastavnikId) {
+    public void dodajGrupu(String oznaka, TipGrupe tip, Integer semestarId) {
         EntityManager em = JPAUtil.getEntityManager();
         GrupaDAO grupaDAO = new GrupaDAO(em);
         PredmetDAO predmetDAO = new PredmetDAO(em);
         SemestarDAO semestarDAO = new SemestarDAO(em);
         NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
 
-        Predmet predmet = predmetDAO.findId(predmetId);
+        //Predmet predmet = predmetDAO.findId(predmetId);
         Semestar semestar = semestarDAO.findById(semestarId);
-        Nastavnik nastavnik = nastavnikDAO.findById(nastavnikId);
+        //Nastavnik nastavnik = nastavnikDAO.findById(nastavnikId);
 
-        if (predmet != null && semestar != null && nastavnik != null) {
+        if (semestar != null) {
             Grupa g = new Grupa();
             g.setOznaka(oznaka);
             g.setTip(tip);
-            g.setPredmet(predmet);
+            //g.setPredmet(predmet);
             g.setSemestar(semestar);
-            g.setNastavnik(nastavnik);
+            //g.setNastavnik(nastavnik);
 
             em.getTransaction().begin();
             try {
@@ -495,8 +496,8 @@ public class ProdekanService {
             }
             postojeca.setOznaka(grupa.getOznaka());
             postojeca.setTip(grupa.getTip());
-            postojeca.setPredmet(grupa.getPredmet());
-            postojeca.setNastavnik(grupa.getNastavnik());
+            //postojeca.setPredmet(grupa.getPredmet());
+           // postojeca.setNastavnik(grupa.getNastavnik());
             postojeca.setSemestar(grupa.getSemestar());
 
             dao.update(postojeca);
@@ -532,11 +533,22 @@ public class ProdekanService {
     }
 
 
-    public List<Grupa> getGrupeZaPredmetISemestar(Integer predmetId, Integer semestarId) {
+//    public List<Grupa> getGrupeZaPredmetISemestar(Integer predmetId, Integer semestarId) {
+//        EntityManager em = JPAUtil.getEntityManager();
+//        try {
+//            return em.createQuery("SELECT g FROM Grupa g WHERE g.predmet.id = :pid AND g.semestar.id = :sid", Grupa.class)
+//                    .setParameter("pid", predmetId)
+//                    .setParameter("sid", semestarId)
+//                    .getResultList();
+//        } finally {
+//            em.close();
+//        }
+//    }
+
+    public List<Grupa> getGrupeZaSemestar(Integer semestarId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            return em.createQuery("SELECT g FROM Grupa g WHERE g.predmet.id = :pid AND g.semestar.id = :sid", Grupa.class)
-                    .setParameter("pid", predmetId)
+            return em.createQuery("SELECT g FROM Grupa g WHERE g.semestar.id = :sid", Grupa.class)
                     .setParameter("sid", semestarId)
                     .getResultList();
         } finally {
@@ -546,6 +558,12 @@ public class ProdekanService {
 
     public List<Grupa> getGrupeZaPredmet(Integer predmetId) {
         return grupaDAO.findGrupeByPredmetId(predmetId);
+    }
+
+    public List<Grupa> getGrupeZaOznakuITipISemestar(String oznaka, TipGrupe tip, Integer semestarId){
+        EntityManager em = JPAUtil.getEntityManager();
+        GrupaDAO dao = new GrupaDAO(em);
+        return dao.findByOznakaITipISemestar(oznaka, tip, semestarId);
     }
 
     public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
@@ -562,7 +580,7 @@ public class ProdekanService {
             TypedQuery<Raspored> query = em.createQuery(
                     "SELECT r FROM Raspored r JOIN FETCH r.grupa g WHERE r.dan = :dan AND " +
                             "((r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak) AND " +
-                            "(r.sala.id = :salaId OR g.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
+                            "(r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
                     Raspored.class);
 
             query.setParameter("dan", dan);
@@ -585,10 +603,10 @@ public class ProdekanService {
             r.setVrijemePocetka(pocetak);
             r.setVrijemeKraja(kraj);
             r.setTipCasa(tipCasa);
-            //r.setPredmet(predmetDAO.findId(predmetId));
+            r.setPredmet(predmetDAO.findId(predmetId));
             r.setSala(salaDAO.findById(salaId));
             r.setGrupa(grupaDAO.findById(grupaId));
-            //r.setNastavnik(nastavnikDAO.findById(nastavnikId));
+            r.setNastavnik(nastavnikDAO.findById(nastavnikId));
 
             dao.insert(r);
             em.getTransaction().commit();
@@ -832,28 +850,40 @@ public class ProdekanService {
             List<Integer> nastavnikIds,
             List<Integer> grupaIds,
             List<Integer> semestarIds,
-            List<TipGrupe> tipoviCasa // opcionalno, ako hoćeš filtrirati i po tipu časa
+            List<TipGrupe> tipoviCasa,
+            List<Integer> godineIds,
+            List<Integer> usmjerenjeIds,
+            List<Integer> zgradaIds,
+            List<Integer> salaIds
     ) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            StringBuilder sb = new StringBuilder("SELECT r FROM Raspored r JOIN r.grupa g WHERE 1=1 ");
+            StringBuilder sb = new StringBuilder("SELECT r FROM Raspored r JOIN r.grupa g JOIN g.semestar s WHERE 1=1 ");
 
             if (predmetIds != null && !predmetIds.isEmpty()) {
-                sb.append("AND g.predmet.id IN :predmetIds ");
+                sb.append("AND r.predmet.id IN :predmetIds ");
             }
             if (nastavnikIds != null && !nastavnikIds.isEmpty()) {
-                sb.append("AND g.nastavnik.id IN :nastavnikIds ");
+                sb.append("AND r.nastavnik.id IN :nastavnikIds ");
             }
             if (grupaIds != null && !grupaIds.isEmpty()) {
                 sb.append("AND g.id IN :grupaIds ");
             }
             if (semestarIds != null && !semestarIds.isEmpty()) {
-                sb.append("AND g.semestar.id IN :semestarIds ");
+                sb.append("AND s.id IN :semestarIds ");
             }
             if (tipoviCasa != null && !tipoviCasa.isEmpty()) {
                 sb.append("AND r.tipCasa IN :tipoviCasa ");
             }
-
+            if (zgradaIds != null && !zgradaIds.isEmpty()) {
+                sb.append("AND r.sala.zgrada.id IN :zgradaIds ");
+            }
+            if (salaIds != null && !salaIds.isEmpty()) {
+                sb.append("AND r.sala.id IN :salaIds ");
+            }
+            if (godineIds != null && !godineIds.isEmpty()){
+                sb.append("And s.broj IN :godineIds ");
+            }
             TypedQuery<Raspored> query = em.createQuery(sb.toString(), Raspored.class);
 
             if (predmetIds != null && !predmetIds.isEmpty()) {
@@ -871,7 +901,12 @@ public class ProdekanService {
             if (tipoviCasa != null && !tipoviCasa.isEmpty()) {
                 query.setParameter("tipoviCasa", tipoviCasa);
             }
-
+            if (zgradaIds != null && !zgradaIds.isEmpty()) {
+                query.setParameter("zgradaIds", zgradaIds);
+            }
+            if (salaIds != null && !salaIds.isEmpty()) {
+                query.setParameter("salaIds", salaIds);
+            }
             List<Raspored> rezultati = query.getResultList();
 
             // Mapiranje u DTO
@@ -883,13 +918,13 @@ public class ProdekanService {
                 dto.setVrijemeKraja(r.getVrijemeKraja());
                 dto.setTipCasa(r.getTipCasa());
 
-                dto.setPredmetId(r.getGrupa().getPredmet().getId());
-                dto.setNastavnikId(r.getGrupa().getNastavnik().getId());
+                dto.setPredmetId(r.getPredmet().getId());
+                dto.setNastavnikId(r.getNastavnik().getId());
                 dto.setGrupaId(r.getGrupa().getId());
                 dto.setSalaId(r.getSala().getId());
 
                 // Dodaj ove podatke direktno
-                dto.setNazivPredmeta(r.getGrupa().getPredmet().getNaziv());
+                dto.setNazivPredmeta(r.getPredmet().getNaziv());
                 dto.setOznakaGrupe(r.getGrupa().getOznaka());
                 dto.setNazivSale(r.getSala().getNaziv());
 
@@ -931,16 +966,16 @@ public class ProdekanService {
 
     public List<GrupaDTO> getSveGrupeDTO() {
         EntityManager em = JPAUtil.getEntityManager();
-        List<Grupa> grupe = em.createQuery("SELECT g FROM Grupa g JOIN FETCH g.semestar JOIN FETCH g.predmet JOIN FETCH g.nastavnik", Grupa.class).getResultList();
+        List<Grupa> grupe = em.createQuery("SELECT g FROM Grupa g JOIN FETCH g.semestar", Grupa.class).getResultList();
         List<GrupaDTO> dtoList = new ArrayList<>();
         for (Grupa g : grupe) {
             GrupaDTO dto = new GrupaDTO();
             dto.setId(g.getId());
             dto.setOznaka(g.getOznaka());
             dto.setTip(g.getTip());
-            dto.setPredmet(g.getPredmet());
+            //dto.setPredmet(g.getPredmet());
             dto.setSemestar(g.getSemestar());
-            dto.setNastavnik(g.getNastavnik());
+            //dto.setNastavnik(g.getNastavnik());
             dtoList.add(dto);
         }
         return dtoList;
@@ -1007,4 +1042,22 @@ public class ProdekanService {
         return grupaDAO.findGrupeByPredmetIds(predmetIds);
     }
 
+    public List<Nastavnik> getNastavniciZaPredmet(Integer predmetId) {
+        // Ovdje može postojati dodatna poslovna logika, npr. provjera da li predmetId nije null.
+        if (predmetId == null) {
+            return List.of(); // Vrati praznu listu ako ID nije validan
+        }
+        return nastavnikDAO.findNastavniciByPredmetId(predmetId);
+    }
+
+    public List<Integer> getSveGodineStudija() {
+        List<Integer> godine = new ArrayList<>();
+        EntityManager em = JPAUtil.getEntityManager();
+        SemestarDAO dao = new SemestarDAO(em);
+        List<Semestar> semestri = dao.findAll();
+        for(Semestar s: semestri){
+            godine.add(s.getBroj());
+        }
+        return godine;
+    }
 }

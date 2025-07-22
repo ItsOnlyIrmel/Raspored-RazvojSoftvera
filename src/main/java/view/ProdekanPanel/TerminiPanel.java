@@ -4,8 +4,10 @@ import controller.RasporedController;
 import dto.GrupaDTO;
 import dto.PredmetDTO;
 import dto.RasporedDTO;
+import dto.SemestarDTO;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
+import mapper.SemestarMapper;
 import model.*;
 import service.ProdekanService;
 
@@ -32,20 +34,9 @@ public class TerminiPanel extends JPanel {
 
         // Inicijalizacija ComboBoxova
         predmetBox = new JComboBox<>();
-        predmetBox.addActionListener(e -> {
-            Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
-            if (odabraniPredmet != null) {
-                // Uzmi samo grupe za ovaj predmet iz servisa
-                List<Grupa> grupeZaPredmet = service.getGrupeZaPredmet(odabraniPredmet.getId());
-                // Očisti postojeće i napuni samo odgovarajućim grupama
-                grupaBox.removeAllItems();
-                for (Grupa g : grupeZaPredmet) {
-                    grupaBox.addItem(g);
-                }
-            } else {
-                grupaBox.removeAllItems();
-            }
-        });
+        // U konstruktoru TerminiPanel, nakon inicijalizacije ComboBox-ova
+        //predmetBox.addActionListener(e -> azurirajNastavnike());
+;
 
         salaBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
@@ -79,10 +70,10 @@ public class TerminiPanel extends JPanel {
             try {
                 Predmet predmet = (Predmet) predmetBox.getSelectedItem();
                 PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
-                Sala sala = (Sala) salaBox.getSelectedItem();// dodat dto
+                Sala sala = (Sala) salaBox.getSelectedItem();
                 Grupa grupa = (Grupa) grupaBox.getSelectedItem();
                 GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
-                Nastavnik nastavnik = (Nastavnik) nastavnikBox.getSelectedItem();//dodat dto
+                Nastavnik nastavnik = (Nastavnik) nastavnikBox.getSelectedItem();
                 String dan = (String) danBox.getSelectedItem();
                 LocalTime pocetak = LocalTime.parse(pocetakField.getText());
                 LocalTime kraj = LocalTime.parse(krajField.getText());
@@ -106,7 +97,7 @@ public class TerminiPanel extends JPanel {
                 try {
                     rasporedController.dodajTerminURaspored(dto);
                     JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
-                    onTerminAdded.run(); // osvježi raspored
+                    onTerminAdded.run();
                 } catch (RuntimeException konfliktEx) {
                     // Ovdje je uhvaćena greška konflikta iz servisa
                     JOptionPane.showMessageDialog(this,
@@ -124,6 +115,19 @@ public class TerminiPanel extends JPanel {
         add(dodajBtn);
 
         refreshComboBoxes();
+    }
+
+    private void azurirajNastavnike() {
+        Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
+        nastavnikBox.removeAllItems(); // Prvo isprazni listu
+
+        if (odabraniPredmet != null) {
+            // Pozovite vašu novu metodu iz servisa
+            List<Nastavnik> nastavniciZaPredmet = service.getNastavniciZaPredmet(odabraniPredmet.getId());
+            for (Nastavnik n : nastavniciZaPredmet) {
+                nastavnikBox.addItem(n);
+            }
+        }
     }
 
     public void refreshComboBoxes() {

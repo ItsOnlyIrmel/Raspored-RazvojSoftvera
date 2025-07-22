@@ -21,17 +21,17 @@ public class TestFiltriranja {
         List<Integer> semestarIds = new ArrayList<>();
         List<TipGrupe> tipoviCasa = new ArrayList<>();
 
-        List<RasporedDTO> rezultat = service.filtrirajPoKombinaciji(
-                predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa
-        );
+//        List<RasporedDTO> rezultat = service.filtrirajPoKombinaciji(
+//                predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa
+//        );
 
-        for (RasporedDTO dto : rezultat) {
-            System.out.println(dto.getId() + " | " +
-                    dto.getNazivPredmeta() + " | " +
-                    dto.getOznakaGrupe() + " | " +
-                    dto.getNazivSale() + " | " +
-                    dto.getDan() + " " + dto.getVrijemePocetka());
-        }
+//        for (RasporedDTO dto : rezultat) {
+//            System.out.println(dto.getId() + " | " +
+//                    dto.getNazivPredmeta() + " | " +
+//                    dto.getOznakaGrupe() + " | " +
+//                    dto.getNazivSale() + " | " +
+//                    dto.getDan() + " " + dto.getVrijemePocetka());
+//        }
 
         EntityManager em = JPAUtil.getEntityManager();
         List<Raspored> lista = em.createQuery(
@@ -40,7 +40,7 @@ public class TestFiltriranja {
 
         for (Raspored r : lista) {
             System.out.println("ID: " + r.getId()
-                    + " | Predmet: " + r.getGrupa().getPredmet().getNaziv()
+                    + " | Predmet: " + r.getPredmet().getNaziv()
                     + " | Grupa: " + r.getGrupa().getOznaka()
                     + " | Sala: " + r.getSala().getNaziv());
         }

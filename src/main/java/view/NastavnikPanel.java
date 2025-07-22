@@ -425,7 +425,7 @@ public class NastavnikPanel extends JPanel {
             String dan = r.getDan().toLowerCase();
             LocalTime start = r.getVrijemePocetka();
             LocalTime end = r.getVrijemeKraja();
-            Predmet predmet = r.getGrupa().getPredmet();
+            Predmet predmet = r.getPredmet();
 
             Integer col = dayToCol.get(dan);
             if (col == null) {

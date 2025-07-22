@@ -51,13 +51,17 @@ public class RasporedController {
 //    }
 
     public List<RasporedDTO> filtrirajPoKombinaciji(
-            List<Integer> predmeti,
-            List<Integer> nastavnici,
-            List<Integer> usmjerenja,
-            List<Integer> semestri,
-            List<TipGrupe> grupe
+            List<Integer> predmetIds,
+            List<Integer> nastavnikIds,
+            List<Integer> grupaIds,
+            List<Integer> semestarIds,
+            List<TipGrupe> tipoviCasa,
+            List<Integer> godineIds,
+            List<Integer> usmjerenjeIds,
+            List<Integer> zgradaIds,
+            List<Integer> salaIds
     ) {
         // Implementacija u service sloju - vraća listu DTO filtriranu po svim parametrima
-        return prodekanService.filtrirajPoKombinaciji(predmeti, nastavnici, usmjerenja, semestri, grupe);
+        return prodekanService.filtrirajPoKombinaciji(predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa, godineIds, usmjerenjeIds, zgradaIds, salaIds);
     }
 };

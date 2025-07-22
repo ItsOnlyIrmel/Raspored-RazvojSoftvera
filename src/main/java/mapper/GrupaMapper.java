@@ -11,9 +11,9 @@ public class GrupaMapper {
         dto.setId(g.getId());
         dto.setOznaka(g.getOznaka());
         dto.setTip(g.getTip());
-        dto.setPredmet(g.getPredmet());
+        //dto.setPredmet(g.getPredmet());
         dto.setSemestar(g.getSemestar());
-        dto.setNastavnik(g.getNastavnik());
+        //dto.setNastavnik(g.getNastavnik());
 
         return dto;
     }
@@ -23,9 +23,9 @@ public class GrupaMapper {
         Grupa g = new Grupa();
         g.setOznaka(dto.getOznaka());
         g.setTip(dto.getTip());
-        g.setPredmet(dto.getPredmet());
+        //g.setPredmet(dto.getPredmet());
         g.setSemestar(dto.getSemestar());
-        g.setNastavnik(dto.getNastavnik());
+        //g.setNastavnik(dto.getNastavnik());
 
         return g;
     }

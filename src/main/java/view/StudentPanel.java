@@ -34,6 +34,10 @@ public class StudentPanel extends JPanel {
     private CheckBoxList grupaFilter;
     private CheckBoxList semestarFilter;
     private CheckBoxList tipCasaFilter;
+    private CheckBoxList godinaFilter;
+    private CheckBoxList usmjerenjeFilter;
+    private CheckBoxList zgradaFilter;
+    private CheckBoxList salaFilter;
 
     public StudentPanel(Student student) {
         this.service = new ProdekanService();
@@ -70,7 +74,7 @@ public class StudentPanel extends JPanel {
         filtrirajBtn.addActionListener(e -> filtriraj());
 
         // Napravi filtere s checkbox listama
-        JPanel filtersPanel = new JPanel(new GridLayout(1, 5, 10, 10));
+        JPanel filtersPanel = new JPanel(new GridLayout(2, 4, 10, 10));
         filtersPanel.setBorder(BorderFactory.createTitledBorder("Filtriranje (više odabira moguće)"));
 
         predmetFilter = new CheckBoxList(service.getAllPredmeti().stream()
@@ -78,24 +82,24 @@ public class StudentPanel extends JPanel {
                 .collect(Collectors.toList()));
         predmetFilter.setBorder(BorderFactory.createTitledBorder("Predmeti"));
 
-        predmetFilter.addItemListenerToCheckboxes(e -> {
-
-            List<Object> odabraniPredmeti = predmetFilter.getCheckedItems();
-
-            if (odabraniPredmeti.isEmpty()) {
-
-                grupaFilter.setItems(service.getSveGrupe());
-            } else {
-
-                List<Integer> predmetIds = odabraniPredmeti.stream()
-                        .map(p -> ((model.Predmet) p).getId())
-                        .collect(Collectors.toList());
-
-                List<model.Grupa> filtriraneGrupe = service.getGrupeZaPredmete(predmetIds);
-
-                grupaFilter.setItems(filtriraneGrupe);
-            }
-        });
+//        predmetFilter.addItemListenerToCheckboxes(e -> {
+//
+//            List<Object> odabraniPredmeti = predmetFilter.getCheckedItems();
+//
+//            if (odabraniPredmeti.isEmpty()) {
+//
+//                grupaFilter.setItems(service.getSveGrupe());
+//            } else {
+//
+//                List<Integer> predmetIds = odabraniPredmeti.stream()
+//                        .map(p -> ((model.Predmet) p).getId())
+//                        .collect(Collectors.toList());
+//
+//                List<model.Grupa> filtriraneGrupe = service.getGrupeZaPredmete(predmetIds);
+//
+//                grupaFilter.setItems(filtriraneGrupe);
+//            }
+//        });
 
         nastavnikFilter = new CheckBoxList(service.getSviNastavnici().stream()
                 .sorted(Comparator.comparing(n -> n.getUsername()))
@@ -115,11 +119,28 @@ public class StudentPanel extends JPanel {
         tipCasaFilter = new CheckBoxList(Arrays.asList(TipGrupe.values()));
         tipCasaFilter.setBorder(BorderFactory.createTitledBorder("Tip časa"));
 
+        godinaFilter = new CheckBoxList(service.getSveGodineStudija());
+        godinaFilter.setBorder(BorderFactory.createTitledBorder("Godine studija"));
+
+        usmjerenjeFilter = new CheckBoxList(service.getSvaUsmjerenja());
+        usmjerenjeFilter.setBorder(BorderFactory.createTitledBorder("Usmjerenja"));
+
+        zgradaFilter = new CheckBoxList(service.getSveZgrade());
+        zgradaFilter.setBorder(BorderFactory.createTitledBorder("Zgrade"));
+
+        salaFilter = new CheckBoxList(service.getSveSale());
+        salaFilter.setBorder(BorderFactory.createTitledBorder("Sale"));
+
         filtersPanel.add(new JScrollPane(predmetFilter));
         filtersPanel.add(new JScrollPane(nastavnikFilter));
         filtersPanel.add(new JScrollPane(grupaFilter));
         filtersPanel.add(new JScrollPane(semestarFilter));
         filtersPanel.add(new JScrollPane(tipCasaFilter));
+
+        filtersPanel.add(new JScrollPane(godinaFilter));
+        filtersPanel.add(new JScrollPane(usmjerenjeFilter));
+        filtersPanel.add(new JScrollPane(zgradaFilter));
+        filtersPanel.add(new JScrollPane(salaFilter));
 
         // Složiti UI u tri glavna panela: raspored, dugmad, filteri
         JPanel centerPanel = new JPanel(new BorderLayout());
@@ -139,6 +160,11 @@ public class StudentPanel extends JPanel {
         grupaFilter.setAllSelected(false);
         semestarFilter.setAllSelected(false);
         tipCasaFilter.setAllSelected(false);
+        godinaFilter.setAllSelected(false);
+        usmjerenjeFilter.setAllSelected(false);
+        zgradaFilter.setAllSelected(false);
+        salaFilter.setAllSelected(false);
+
         // Prikaži cijeli raspored kad se resetuju filteri
         refreshSchedule(service.getSviTerminiRasporedaDTO());
     }
@@ -163,8 +189,26 @@ public class StudentPanel extends JPanel {
         List<TipGrupe> tipoviCasa = tipCasaFilter.getCheckedItems().stream()
                 .map(t -> (TipGrupe) t)
                 .collect(Collectors.toList());
+        List<Integer> godinaIds = godinaFilter.getCheckedItems().stream()
+                .map(g -> (((model.Semestar) g).getBroj()))
+                .collect(Collectors.toList());
 
-        List<RasporedDTO> filtrirani = service.filtrirajPoKombinaciji(predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa);
+        List<Integer> usmjerenjeIds = usmjerenjeFilter.getCheckedItems().stream()
+                .map(u -> ((model.Usmjerenje) u).getId())
+                .collect(Collectors.toList());
+
+        List<Integer> zgradaIds = zgradaFilter.getCheckedItems().stream()
+                .map(z -> ((model.Zgrada) z).getId())
+                .collect(Collectors.toList());
+
+        List<Integer> salaIds = salaFilter.getCheckedItems().stream()
+                .map(s -> ((model.Sala) s).getId())
+                .collect(Collectors.toList());
+
+        List<RasporedDTO> filtrirani = service.filtrirajPoKombinaciji(
+                predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa,
+                godinaIds, usmjerenjeIds, zgradaIds, salaIds
+        );
 
         refreshSchedule(filtrirani);
     }

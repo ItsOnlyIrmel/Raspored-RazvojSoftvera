@@ -1,3 +1,6 @@
+CREATE DATABASE raspored_db;
+USE raspored_db;
+
 -- 1. Korisnici (osnovna tabela)
 CREATE TABLE korisnici (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -13,7 +16,9 @@ CREATE TABLE nastavnici (
     odsjek VARCHAR(100),
     FOREIGN KEY (id) REFERENCES korisnici(id) ON DELETE CASCADE
 );
+#INSERT INTO nastavnici VALUES(1, "redovni", "RI");
 
+SELECT * FROM korisnici;
 -- 3. Prodekani
 CREATE TABLE prodekani (
     id INT PRIMARY KEY,
@@ -70,34 +75,33 @@ CREATE TABLE semestri (
     akademska_godina INT NOT NULL,
     naziv VARCHAR(100) NOT NULL
 );
--- 11. Grupe
+-- 11. Grupe (Izmijenjena)
+-- Uklonjeni su predmet_id i nastavnik_id. Semestar_id može ostati ako 
+-- grupe generalno pripadaju jednom semestru, što ima smisla.
 CREATE TABLE grupe (
     id INT AUTO_INCREMENT PRIMARY KEY,
     oznaka VARCHAR(50) NOT NULL,
     tip ENUM('PREDAVANJA','AUDITORNE','LABORATORIJSKE') NOT NULL,
-    nastavnik_id INT,
-    semestar_id INT,
-    predmet_id INT,
-    FOREIGN KEY (nastavnik_id) REFERENCES nastavnici(id) ON DELETE SET NULL,
-    FOREIGN KEY (semestar_id) REFERENCES semestri(id) ON DELETE CASCADE,
-    FOREIGN KEY (predmet_id) REFERENCES predmeti(id) ON DELETE CASCADE
+    semestar_id INT, -- Opcionalno, ali korisno za filtriranje
+    FOREIGN KEY (semestar_id) REFERENCES semestri(id) ON DELETE CASCADE
 );
 
--- 12. Raspored nastave
+-- 12. Raspored nastave (Izmijenjena)
+-- Dodani su predmet_id i nastavnik_id
 CREATE TABLE raspored (
     id INT AUTO_INCREMENT PRIMARY KEY,
     dan VARCHAR(20) NOT NULL,
     vrijeme_pocetka TIME NOT NULL,
     vrijeme_kraja TIME NOT NULL,
     tip_casa ENUM('PREDAVANJA','AUDITORNE','LABORATORIJSKE') NOT NULL,
-    predmet_id INT,
     sala_id INT,
     grupa_id INT,
-    nastavnik_id INT,
-    FOREIGN KEY (predmet_id) REFERENCES predmeti(id) ON DELETE CASCADE,
-    FOREIGN KEY (sala_id) REFERENCES sale(id) ON DELETE CASCADE,
+    predmet_id INT,   -- NOVO
+    nastavnik_id INT, -- NOVO
+    FOREIGN KEY (sala_id) REFERENCES sale(id) ON DELETE SET NULL,
     FOREIGN KEY (grupa_id) REFERENCES grupe(id) ON DELETE CASCADE,
-    FOREIGN KEY (nastavnik_id) REFERENCES nastavnici(id) ON DELETE CASCADE
+    FOREIGN KEY (predmet_id) REFERENCES predmeti(id) ON DELETE CASCADE,     -- NOVO
+    FOREIGN KEY (nastavnik_id) REFERENCES nastavnici(id) ON DELETE SET NULL -- NOVO
 );
 
 -- 13. Rezervacije (vanredne aktivnosti)
@@ -112,5 +116,4 @@ CREATE TABLE rezervacije (
     FOREIGN KEY (nastavnik_id) REFERENCES nastavnici(id) ON DELETE CASCADE,
     FOREIGN KEY (sala_id) REFERENCES sale(id) ON DELETE CASCADE
 );
-SELECT * FROM semestri;
-ALTER TABLE semestri ADD column akademska_godina INT NOT NULL;
+
