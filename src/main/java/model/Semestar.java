@@ -11,7 +11,7 @@ public class Semestar {
     private Integer id;
 
     private String naziv;
-    private String akademska_godina;
+    private Integer akademska_godina;
 
     private Integer broj; 
 
@@ -21,14 +21,14 @@ public class Semestar {
     public void setNaziv(String naziv) {this.naziv = naziv;}
     public String getNaziv(){return this.naziv;}
 
-    public void setAkademskaGodina(String godina) {this.akademska_godina = godina;}
+    public void setAkademskaGodina(Integer godina) {this.akademska_godina = godina;}
     public Integer getId(){return id;}
     @Override
     public String toString() {
     return akademska_godina + " - " + naziv; 
     }
 
-    public String getAkademskaGodina() {
+    public Integer getAkademskaGodina() {
         return akademska_godina;
     }
     

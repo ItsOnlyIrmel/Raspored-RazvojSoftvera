@@ -416,12 +416,13 @@ public class ProdekanService {
             dto.setGrupaId(r.getGrupa() != null ? r.getGrupa().getId() : null);
             dto.setNastavnikId(r.getNastavnik() != null ? r.getNastavnik().getId() : null);
 
-            // Također popuni dodatne stringove u DTO
+
             dto.setNazivPredmeta(r.getPredmet() != null ? r.getPredmet().getNaziv() : null);
             dto.setOznakaGrupe(r.getGrupa() != null ? r.getGrupa().getOznaka() : null);
             dto.setNazivSale(r.getSala() != null ? r.getSala().getNaziv() : null);
             dto.setUsernameNastavnika(r.getNastavnik() != null ? r.getNastavnik().getUsername() : null);
 
+            dto.setGrupa(r.getGrupa() != null ? GrupaMapper.toDTO(r.getGrupa()) : null);
             dtoList.add(dto);
         }
 
@@ -858,7 +859,17 @@ public class ProdekanService {
     ) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            StringBuilder sb = new StringBuilder("SELECT r FROM Raspored r JOIN r.grupa g JOIN g.semestar s WHERE 1=1 ");
+            StringBuilder sb = new StringBuilder("SELECT DISTINCT r FROM Raspored r " +
+                    "JOIN r.grupa g " +
+                    "JOIN g.semestar s " +
+                    "JOIN r.predmet p ");
+
+            // Dodaj join prema usmjerenjima samo ako je potrebno
+            if (usmjerenjeIds != null && !usmjerenjeIds.isEmpty()) {
+                sb.append("JOIN p.usmjerenja u ");
+            }
+
+            sb.append("WHERE 1=1 ");
 
             if (predmetIds != null && !predmetIds.isEmpty()) {
                 sb.append("AND r.predmet.id IN :predmetIds ");
@@ -881,9 +892,13 @@ public class ProdekanService {
             if (salaIds != null && !salaIds.isEmpty()) {
                 sb.append("AND r.sala.id IN :salaIds ");
             }
-            if (godineIds != null && !godineIds.isEmpty()){
-                sb.append("And s.broj IN :godineIds ");
+            if (godineIds != null && !godineIds.isEmpty()) {
+                sb.append("AND s.broj IN :godineIds ");
             }
+            if (usmjerenjeIds != null && !usmjerenjeIds.isEmpty()) {
+                sb.append("AND u.id IN :usmjerenjeIds ");
+            }
+
             TypedQuery<Raspored> query = em.createQuery(sb.toString(), Raspored.class);
 
             if (predmetIds != null && !predmetIds.isEmpty()) {
@@ -907,6 +922,13 @@ public class ProdekanService {
             if (salaIds != null && !salaIds.isEmpty()) {
                 query.setParameter("salaIds", salaIds);
             }
+            if (godineIds != null && !godineIds.isEmpty()) {
+                query.setParameter("godineIds", godineIds);
+            }
+            if (usmjerenjeIds != null && !usmjerenjeIds.isEmpty()) {
+                query.setParameter("usmjerenjeIds", usmjerenjeIds);
+            }
+
             List<Raspored> rezultati = query.getResultList();
 
             // Mapiranje u DTO
@@ -923,19 +945,21 @@ public class ProdekanService {
                 dto.setGrupaId(r.getGrupa().getId());
                 dto.setSalaId(r.getSala().getId());
 
-                // Dodaj ove podatke direktno
                 dto.setNazivPredmeta(r.getPredmet().getNaziv());
                 dto.setOznakaGrupe(r.getGrupa().getOznaka());
                 dto.setNazivSale(r.getSala().getNaziv());
 
+                dto.setGrupa(GrupaMapper.toDTO(r.getGrupa()));
+                dto.setGrupaId(r.getGrupa().getId());
+                dto.setOznakaGrupe(r.getGrupa().getOznaka());
                 return dto;
             }).toList();
-
 
         } finally {
             em.close();
         }
     }
+
 
     public List<PredmetDTO> getSviPredmetiDTO() {
         EntityManager em = JPAUtil.getEntityManager();

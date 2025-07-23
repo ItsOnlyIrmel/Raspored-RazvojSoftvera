@@ -1,11 +1,11 @@
 package view;
 
 import controller.*;
+import dto.GrupaDTO;
 import dto.RasporedDTO;
-import model.Grupa;
-import model.Nastavnik;
-import model.Student;
-import model.TipGrupe;
+import mapper.GrupaMapper;
+import mapper.RasporedMapper;
+import model.*;
 import service.ProdekanService;
 
 import javax.swing.*;
@@ -189,8 +189,9 @@ public class StudentPanel extends JPanel {
         List<TipGrupe> tipoviCasa = tipCasaFilter.getCheckedItems().stream()
                 .map(t -> (TipGrupe) t)
                 .collect(Collectors.toList());
+
         List<Integer> godinaIds = godinaFilter.getCheckedItems().stream()
-                .map(g -> (((model.Semestar) g).getBroj()))
+                .map(g -> (Integer) g)
                 .collect(Collectors.toList());
 
         List<Integer> usmjerenjeIds = usmjerenjeFilter.getCheckedItems().stream()
@@ -304,7 +305,13 @@ public class StudentPanel extends JPanel {
                 if (dan != -1 && red != -1) {
                     JPanel cell = cellMap.get(new Point(dan, red));
                     if (cell != null) {
-                        cell.setBackground(new Color(198, 232, 255));
+                        GrupaDTO dto = r.getGrupa();
+                        Color boja = switch (r.getGrupa().getTip()) {
+                            case PREDAVANJA -> new Color(255, 200, 200);
+                            case AUDITORNE -> new Color(198, 232, 255);
+                            case LABORATORIJSKE -> new Color(200, 255, 200);
+                        };
+                        cell.setBackground(boja);
 
                         JPanel terminPanel = new JPanel(new GridLayout(4, 1));
                         terminPanel.setOpaque(false);

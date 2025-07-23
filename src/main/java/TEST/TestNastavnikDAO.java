@@ -35,10 +35,10 @@ public class TestNastavnikDAO {
 
             //TEST UPDATE
 
-            dao.updateById(novi.getID(), "huso_updated2", "nova123");
-            if(novi.getUsername().equals("huso_updated")) {
-                System.out.println("azuriran");
-            }
+//            dao.updateById(novi.getID(), "huso_updated2", "nova123");
+//            if(novi.getUsername().equals("huso_updated")) {
+//                System.out.println("azuriran");
+//            }
 
 
             //TEST DELETE

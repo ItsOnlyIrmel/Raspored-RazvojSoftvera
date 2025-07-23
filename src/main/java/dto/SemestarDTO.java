@@ -3,7 +3,7 @@ package dto;
 public class SemestarDTO {
     private Integer id;
     private String naziv;
-    private String akademskaGodina;
+    private Integer akademskaGodina;
     private Integer broj;
 
     public Integer getId() {
@@ -22,11 +22,11 @@ public class SemestarDTO {
         this.naziv = naziv;
     }
 
-    public String getAkademskaGodina() {
+    public Integer getAkademskaGodina() {
         return akademskaGodina;
     }
 
-    public void setAkademskaGodina(String akademskaGodina) {
+    public void setAkademskaGodina(Integer akademskaGodina) {
         this.akademskaGodina = akademskaGodina;
     }
 

@@ -84,28 +84,30 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         // Učitaj postojeće semestri u listu
         refreshSemestriLista();
 
-        // Akcija za dodavanje
         dodajButton.addActionListener(e -> {
-            String godina = akademskaGodinaField.getText().trim();
-            String tip = (String) semestarComboBox.getSelectedItem();
+            Integer godina = Integer.valueOf(akademskaGodinaField.getText().trim()); // npr. "1", "2", "3"
+            String tip = (String) semestarComboBox.getSelectedItem(); // "Zimski" ili "Ljetni"
 
-            if (godina.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Unesite akademsku godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
+            if (godina == null) {
+                JOptionPane.showMessageDialog(this, "Unesite redni broj godine (1, 2, 3...)", "Greška", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            int redniBrojGodine;
+            try {
+                redniBrojGodine = godina;
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Godina mora biti broj.", "Greška", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
             Semestar noviSemestar = new Semestar();
             noviSemestar.setNaziv(tip);
             noviSemestar.setAkademskaGodina(godina);
-            int broj = tip.equals("Zimski") ? 1 : 2;
-            noviSemestar.setBroj(broj);
 
-            // 🆕 Postavi broj semestra na osnovu tipa
-            if ("Zimski".equalsIgnoreCase(tip)) {
-                noviSemestar.setBroj(1);
-            } else if ("Ljetni".equalsIgnoreCase(tip)) {
-                noviSemestar.setBroj(2);
-            }
+            // Automatski izračun broja semestra
+            int brojSemestra = (redniBrojGodine - 1) * 2 + (tip.equalsIgnoreCase("Zimski") ? 1 : 2);
+            noviSemestar.setBroj(brojSemestra);
 
             SemestarDTO dto = SemestarMapper.toDTO(noviSemestar);
             try {
@@ -118,6 +120,7 @@ public class AkademskeGodineSemestriPanel extends JPanel {
                         "Greška", JOptionPane.ERROR_MESSAGE);
             }
         });
+
 
 
         // Akcija za brisanje

@@ -15,6 +15,7 @@ public class RasporedMapper {
         dto.setSalaId(r.getSala() != null ? r.getSala().getId() : null);
         dto.setGrupaId(r.getGrupa() != null ? r.getGrupa().getId() : null);
         dto.setNastavnikId(r.getNastavnik() != null ? r.getNastavnik().getId() : null);
+        dto.setGrupa(r.getGrupa() != null ? GrupaMapper.toDTO(r.getGrupa()) : null);
         return dto;
     }
 }
