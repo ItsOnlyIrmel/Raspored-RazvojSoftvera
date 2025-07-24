@@ -155,8 +155,22 @@ public class ProdekanPanel extends JPanel {
         public SchedulePanel() {
             setLayout(null);
             setBackground(Color.WHITE);
+
+            addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override
+                public void componentResized(java.awt.event.ComponentEvent e) {
+                    SwingUtilities.invokeLater(() -> {
+                        removeAll();
+                        nacrtajPrazanRaspored();
+                        refreshSchedule(service);
+
+                        revalidate();
+                        repaint();
+                    });
+                }
+            });
+
             nacrtajPrazanRaspored();
-            refreshSchedule(service);
         }
 
         @Override
@@ -171,11 +185,12 @@ public class ProdekanPanel extends JPanel {
             int numHours = endHour - startHour;
             int hourHeight = CELL_HEIGHT_PER_SLOT; // 80
 
-            int colWidth = (getWidth() - HEADER_WIDTH) / dani.length;
+            int panelWidth = getWidth();
+            int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
 
             for (int i = 0; i <= numHours; i++) {
                 int y = HEADER_HEIGHT + i * hourHeight;
-                g2.drawLine(HEADER_WIDTH, y, getWidth(), y);
+                g2.drawLine(HEADER_WIDTH, y, panelWidth, y);
             }
 
             for (int i = 0; i <= dani.length; i++) {
@@ -183,7 +198,6 @@ public class ProdekanPanel extends JPanel {
                 g2.drawLine(x, HEADER_HEIGHT, x, HEADER_HEIGHT + numHours * hourHeight);
             }
         }
-
 
         private double getPixelsPerMinute() {
             long totalMinutes = ChronoUnit.MINUTES.between(pocetakRasporeda, krajRasporeda);
@@ -194,7 +208,7 @@ public class ProdekanPanel extends JPanel {
         private void nacrtajPrazanRaspored() {
             removeAll();
 
-            int panelWidth = getParent() != null ? getParent().getWidth() : 800;
+            int panelWidth = getWidth() > 0 ? getWidth() : 800; // fallback ako još nije renderovan
             int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
             int panelHeight = HEADER_HEIGHT + (vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT);
 
@@ -237,84 +251,107 @@ public class ProdekanPanel extends JPanel {
                 if (idx != -1) danToTermini.get(idx).add(r);
             }
 
-                Set<Raspored> vecDodani = new HashSet<>();
+            Set<Raspored> vecDodani = new HashSet<>();
 
-                for (int danIdx = 0; danIdx < dani.length; danIdx++) {
-                    List<Raspored> termini = danToTermini.get(danIdx);
-                    termini.sort(Comparator.comparing(Raspored::getVrijemePocetka));
-                    int colWidth = (getWidth() - HEADER_WIDTH) / dani.length;
+            // Za svaki dan
+            for (int danIdx = 0; danIdx < dani.length; danIdx++) {
+                List<Raspored> termini = danToTermini.get(danIdx);
+                termini.sort(Comparator.comparing(Raspored::getVrijemePocetka));
 
-                    for (Raspored r : termini) {
-                        if (vecDodani.contains(r)) continue;
+                int panelWidth = getWidth();
+                int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
 
-                        List<Raspored> grupa = new ArrayList<>();
-                        grupa.add(r);
-                        for (Raspored o : termini) {
-                            if (r == o || vecDodani.contains(o)) continue;
-                            boolean overlap = !(r.getVrijemeKraja().isBefore(o.getVrijemePocetka()) ||
-                                    r.getVrijemePocetka().isAfter(o.getVrijemeKraja()));
-                            if (overlap) grupa.add(o);
+                // Lista kolona (po danu), svaka kolona ima termine koji se NE preklapaju međusobno
+                List<List<Raspored>> kolone = new ArrayList<>();
+
+                for (Raspored novi : termini) {
+                    boolean smjesten = false;
+
+                    for (List<Raspored> kolona : kolone) {
+                        boolean konflikt = false;
+                        for (Raspored postojeci : kolona) {
+                            boolean sePreklapaju =
+                                    !(novi.getVrijemePocetka().equals(postojeci.getVrijemeKraja()) ||
+                                            novi.getVrijemeKraja().equals(postojeci.getVrijemePocetka())) &&
+                                            novi.getVrijemePocetka().isBefore(postojeci.getVrijemeKraja()) &&
+                                            novi.getVrijemeKraja().isAfter(postojeci.getVrijemePocetka());
+
+                            if (sePreklapaju) {
+                                konflikt = true;
+                                break;
+                            }
                         }
 
-                        vecDodani.addAll(grupa);
-                        grupa.sort(Comparator.comparing(Raspored::getVrijemePocetka));
-
-                        int total = grupa.size();
-                        for (int i = 0; i < total; i++) {
-                            Raspored termin = grupa.get(i);
-
-                            long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka());
-                            long durMin = ChronoUnit.MINUTES.between(termin.getVrijemePocetka(), termin.getVrijemeKraja());
-
-                            int x = HEADER_WIDTH + danIdx * colWidth + i * (colWidth / total);
-                            int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
-                            int w = colWidth / total;
-                            int h = (int) (durMin * pixelsPerMinute);
-
-                            JPanel terminPanel = new JPanel(new BorderLayout());
-                            terminPanel.setName("terminPanel");
-                            terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
-                            terminPanel.setBackground(switch (termin.getTipCasa()) {
-                                case PREDAVANJA -> new Color(255, 200, 200);
-                                case AUDITORNE -> new Color(198, 232, 255);
-                                case LABORATORIJSKE -> new Color(200, 255, 200);
-                            });
-
-                            String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
-                                    termin.getPredmet().getNaziv(),
-                                    termin.getGrupa().getOznaka(),
-                                    termin.getSala().getNaziv(),
-                                    termin.getVrijemePocetka(), termin.getVrijemeKraja());
-
-                            JLabel label = new JLabel(text, SwingConstants.CENTER);
-                            label.setFont(new Font("SansSerif", Font.PLAIN, 11));
-                            terminPanel.add(label, BorderLayout.CENTER);
-
-                            terminPanel.setBounds(x, y, w, h);
-                            add(terminPanel);
-                            terminPanel.addMouseListener(new MouseAdapter() {
-                                @Override
-                                public void mouseEntered(MouseEvent e) {
-                                    terminPanel.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
-                                }
-
-                                @Override
-                                public void mouseExited(MouseEvent e) {
-                                    terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
-                                }
-
-                                @Override
-                                public void mouseClicked(MouseEvent e) {
-                                    otvoriDijalogZaUredjivanje(termin);
-                                }
-                            });
-
-
+                        if (!konflikt) {
+                            kolona.add(novi);
+                            smjesten = true;
+                            break;
                         }
                     }
 
+                    if (!smjesten) {
+                        List<Raspored> novaKolona = new ArrayList<>();
+                        novaKolona.add(novi);
+                        kolone.add(novaKolona);
+                    }
+                }
 
+
+                // Renderuj sve termine po kolonama
+                int totalKolona = kolone.size();
+                for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
+                    for (Raspored termin : kolone.get(colIdx)) {
+                        long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES));
+                        long durMin = ChronoUnit.MINUTES.between(
+                                termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES),
+                                termin.getVrijemeKraja().truncatedTo(ChronoUnit.MINUTES)
+                        );
+                        int x = HEADER_WIDTH + danIdx * colWidth + colIdx * (colWidth / totalKolona);
+                        int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
+                        int w = colWidth / totalKolona;
+                        int h = (int) (durMin * pixelsPerMinute);
+
+                        JPanel terminPanel = new JPanel(new BorderLayout());
+                        terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
+                        terminPanel.setBackground(switch (termin.getTipCasa()) {
+                            case PREDAVANJA -> new Color(255, 200, 200);
+                            case AUDITORNE -> new Color(198, 232, 255);
+                            case LABORATORIJSKE -> new Color(200, 255, 200);
+                        });
+
+                        String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
+                                termin.getPredmet().getNaziv(),
+                                termin.getGrupa().getOznaka(),
+                                termin.getSala().getNaziv(),
+                                termin.getVrijemePocetka(), termin.getVrijemeKraja());
+
+                        JLabel label = new JLabel(text, SwingConstants.CENTER);
+                        label.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                        terminPanel.add(label, BorderLayout.CENTER);
+
+                        terminPanel.setBounds(x, y, w, h);
+                        add(terminPanel);
+
+                        terminPanel.addMouseListener(new MouseAdapter() {
+                            @Override
+                            public void mouseEntered(MouseEvent e) {
+                                terminPanel.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+                            }
+
+                            @Override
+                            public void mouseExited(MouseEvent e) {
+                                terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
+                            }
+
+                            @Override
+                            public void mouseClicked(MouseEvent e) {
+                                otvoriDijalogZaUredjivanje(termin);
+                            }
+                        });
+                    }
+                }
             }
+
             revalidate();
             repaint();
         }
@@ -392,8 +429,6 @@ public class ProdekanPanel extends JPanel {
             dialog.setLocationRelativeTo(this);
             dialog.setVisible(true);
         }
-
-
     }
 }
 

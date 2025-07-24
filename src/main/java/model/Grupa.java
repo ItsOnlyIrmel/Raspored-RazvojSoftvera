@@ -25,24 +25,17 @@ public class Grupa {
     @JoinColumn(name = "nastavnik_id")
     private Nastavnik nastavnik;
 
-
-
-    // Getteri i Setteri...
-
     public void setOznaka(String oznaka) {this.oznaka = oznaka;}
     public void setTip(TipGrupe tip) {this.tip = tip;}
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
-    // UKLONJENO: setPredmet i setNastavnik
 
     public Integer getId() { return id; }
     public String getOznaka() { return oznaka; }
     public TipGrupe getTip() { return tip; }
     public Semestar getSemestar() { return semestar; }
-    // UKLONJENO: getNastavnik i getPredmet
 
     @Override
     public String toString() {
-        // Ažuriran toString da ne koristi predmet
         return oznaka + " [" + tip + "], " + semestar.toString();
     }
 }

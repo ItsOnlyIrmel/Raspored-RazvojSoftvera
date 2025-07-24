@@ -32,6 +32,9 @@ public class PredmetiPanel extends JPanel {
 
     private final PredmetController predmetController;
 
+    private Integer primarnoUsmjerenjeId = null;
+    private final Map<Integer, Integer> predmetPrimarnoUsmjerenjeMap = new HashMap<>();
+    // key: predmetId, value: primarnoUsmjerenjeId (prvo dodano)
     public PredmetiPanel(PredmetController controller) {
         this.predmetController = controller;
 
@@ -62,7 +65,7 @@ public class PredmetiPanel extends JPanel {
                 if (value instanceof PredmetDTO p) {
                     List<UsmjerenjeDTO> usmjerenja = predmetController.getUsmjerenjaZaPredmet(p.getId());
                     String usmjerenjaStr = usmjerenja.isEmpty() ? "" :
-                            " -> " + usmjerenja.stream().map(UsmjerenjeDTO::getNaziv).sorted().collect(Collectors.joining(", "));
+                            " -> " + usmjerenja.stream().map(UsmjerenjeDTO::getNaziv).collect(Collectors.joining(", "));
                     setText(p.getNaziv() + " (Semestar: " + p.getSemestar() + ")" + usmjerenjaStr);
                 }
                 return c;
@@ -292,24 +295,27 @@ public class PredmetiPanel extends JPanel {
                     return;
                 }
 
+                Integer primarnoId = predmetPrimarnoUsmjerenjeMap.get(selected.getId());
+
                 if (cb.isSelected()) {
                     predmetController.poveziPredmetIUsmjerenje(selected.getId(), u.getId());
+                    if (primarnoId == null) {
+                        predmetPrimarnoUsmjerenjeMap.put(selected.getId(), u.getId());
+                    }
                 } else {
-                    List<UsmjerenjeDTO> povezanaUsmjerenja = predmetController.getUsmjerenjaZaPredmet(selected.getId());
-
-                    // Ako je prvo usmjerenje u listi ono koje se pokušava ukloniti, zabrani
-                    if (!povezanaUsmjerenja.isEmpty() && povezanaUsmjerenja.get(0).getId().equals(u.getId())) {
+                    if (primarnoId != null && primarnoId.equals(u.getId())) {
                         poruka("Ovo usmjerenje je primarno i ne može se ukloniti.");
                         cb.setSelected(true);
                         return;
                     }
-
 
                     predmetController.ukloniPovezanostPredmetUsmjerenje(selected.getId(), u.getId());
                 }
 
                 predmetiList.repaint();
             });
+
+
 
 
             usmjerenjaCheckboxPanel.add(cb);
@@ -323,11 +329,18 @@ public class PredmetiPanel extends JPanel {
         PredmetDTO p = predmetiList.getSelectedValue();
         if (p == null) return;
 
-        Set<Integer> ids = predmetController.getUsmjerenjaZaPredmet(p.getId()).stream()
+        List<UsmjerenjeDTO> usmjerenja = predmetController.getUsmjerenjaZaPredmet(p.getId());
+        if (!usmjerenja.isEmpty()) {
+            predmetPrimarnoUsmjerenjeMap.put(p.getId(), usmjerenja.get(0).getId());
+        }
+
+        Set<Integer> ids = usmjerenja.stream()
                 .map(UsmjerenjeDTO::getId)
                 .collect(Collectors.toSet());
         usmjerenjaCheckboxes.forEach((id, cb) -> cb.setSelected(ids.contains(id)));
     }
+
+
 
     private void clearCheckboxes() {
         usmjerenjaCheckboxes.values().forEach(cb -> cb.setSelected(false));
