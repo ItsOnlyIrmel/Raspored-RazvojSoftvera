@@ -25,7 +25,7 @@ public class Semestar {
     public Integer getId(){return id;}
     @Override
     public String toString() {
-    return akademska_godina + " - " + naziv; 
+    return broj + " - " + naziv;
     }
 
     public Integer getAkademskaGodina() {
@@ -48,4 +48,12 @@ public class Semestar {
     }
 
     public void setId(Integer id) {this.id = id;}
+
+    public String getSemestarNaziv() {
+        return broj + " - " + naziv;
+    }
+
+    public int getGodinaStudija() {
+        return akademska_godina;
+    }
 }

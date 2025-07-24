@@ -3,6 +3,8 @@ package view.ProdekanPanel;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -135,7 +137,6 @@ public class ProdekanPanel extends JPanel {
         SwingUtilities.invokeLater(() -> {
             schedulePanel.refreshSchedule(service);
         });
-        //schedulePanel.refreshSchedule(service);
     }
 
     private class SchedulePanel extends JPanel {
@@ -172,13 +173,11 @@ public class ProdekanPanel extends JPanel {
 
             int colWidth = (getWidth() - HEADER_WIDTH) / dani.length;
 
-            // 🕒 Horizontalne linije za sate (počinjemo ispod headera)
             for (int i = 0; i <= numHours; i++) {
                 int y = HEADER_HEIGHT + i * hourHeight;
                 g2.drawLine(HEADER_WIDTH, y, getWidth(), y);
             }
 
-            // 📅 Vertikalne linije za dane (počinjemo ispod headera)
             for (int i = 0; i <= dani.length; i++) {
                 int x = HEADER_WIDTH + i * colWidth;
                 g2.drawLine(x, HEADER_HEIGHT, x, HEADER_HEIGHT + numHours * hourHeight);
@@ -238,13 +237,7 @@ public class ProdekanPanel extends JPanel {
                 if (idx != -1) danToTermini.get(idx).add(r);
             }
 
-//            for (int danIdx = 0; danIdx < dani.length; danIdx++) {
-//                List<Raspored> termini = danToTermini.get(danIdx);
-//                termini.sort(Comparator.comparing(Raspored::getVrijemePocetka));
-//
-//                int colWidth = (getWidth() - HEADER_WIDTH) / dani.length;
-
-                Set<Raspored> većDodani = new HashSet<>();
+                Set<Raspored> vecDodani = new HashSet<>();
 
                 for (int danIdx = 0; danIdx < dani.length; danIdx++) {
                     List<Raspored> termini = danToTermini.get(danIdx);
@@ -252,20 +245,18 @@ public class ProdekanPanel extends JPanel {
                     int colWidth = (getWidth() - HEADER_WIDTH) / dani.length;
 
                     for (Raspored r : termini) {
-                        if (većDodani.contains(r)) continue;
+                        if (vecDodani.contains(r)) continue;
 
-                        // Skupi sve koji se preklapaju s ovim (grupa)
                         List<Raspored> grupa = new ArrayList<>();
                         grupa.add(r);
                         for (Raspored o : termini) {
-                            if (r == o || većDodani.contains(o)) continue;
+                            if (r == o || vecDodani.contains(o)) continue;
                             boolean overlap = !(r.getVrijemeKraja().isBefore(o.getVrijemePocetka()) ||
                                     r.getVrijemePocetka().isAfter(o.getVrijemeKraja()));
                             if (overlap) grupa.add(o);
                         }
 
-                        // Označi da su svi iz ove grupe već dodani
-                        većDodani.addAll(grupa);
+                        vecDodani.addAll(grupa);
                         grupa.sort(Comparator.comparing(Raspored::getVrijemePocetka));
 
                         int total = grupa.size();
@@ -301,6 +292,24 @@ public class ProdekanPanel extends JPanel {
 
                             terminPanel.setBounds(x, y, w, h);
                             add(terminPanel);
+                            terminPanel.addMouseListener(new MouseAdapter() {
+                                @Override
+                                public void mouseEntered(MouseEvent e) {
+                                    terminPanel.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+                                }
+
+                                @Override
+                                public void mouseExited(MouseEvent e) {
+                                    terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
+                                }
+
+                                @Override
+                                public void mouseClicked(MouseEvent e) {
+                                    otvoriDijalogZaUredjivanje(termin);
+                                }
+                            });
+
+
                         }
                     }
 
@@ -314,6 +323,77 @@ public class ProdekanPanel extends JPanel {
             for (int i = 0; i < dani.length; i++) if (dani[i].equalsIgnoreCase(dan)) return i;
             return -1;
         }
+
+        private void otvoriDijalogZaUredjivanje(Raspored termin) {
+            JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi termin", Dialog.ModalityType.APPLICATION_MODAL);
+            dialog.setSize(400, 300);
+            dialog.setLayout(new BorderLayout());
+
+            JPanel panel = new JPanel(new GridLayout(0, 2, 10, 5));
+
+            JTextField predmetField = new JTextField(termin.getPredmet().getNaziv());
+            predmetField.setEditable(false);
+            JTextField grupaField = new JTextField(termin.getGrupa().getOznaka());
+            grupaField.setEditable(false);
+            JTextField salaField = new JTextField(termin.getSala().getNaziv());
+            salaField.setEditable(false);
+            JTextField danField = new JTextField(termin.getDan());
+            JTextField pocetakField = new JTextField(termin.getVrijemePocetka().toString());
+            JTextField krajField = new JTextField(termin.getVrijemeKraja().toString());
+
+            panel.add(new JLabel("Predmet:"));
+            panel.add(predmetField);
+            panel.add(new JLabel("Grupa:"));
+            panel.add(grupaField);
+            panel.add(new JLabel("Sala:"));
+            panel.add(salaField);
+            panel.add(new JLabel("Dan:"));
+            panel.add(danField);
+            panel.add(new JLabel("Početak:"));
+            panel.add(pocetakField);
+            panel.add(new JLabel("Kraj:"));
+            panel.add(krajField);
+
+            JButton sacuvajBtn = new JButton("Sačuvaj izmjene");
+            sacuvajBtn.addActionListener(ev -> {
+                try {
+                    termin.setDan(danField.getText().trim());
+                    termin.setVrijemePocetka(LocalTime.parse(pocetakField.getText().trim()));
+                    termin.setVrijemeKraja(LocalTime.parse(krajField.getText().trim()));
+
+                    service.azurirajTermin(termin);
+                    refreshSchedule(service);
+                    dialog.dispose();
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+
+            JButton obrisiBtn = new JButton("Obriši termin");
+            obrisiBtn.setForeground(Color.RED);
+            obrisiBtn.addActionListener(ev -> {
+                int potvrda = JOptionPane.showConfirmDialog(this,
+                        "Da li ste sigurni da želite obrisati ovaj termin?",
+                        "Potvrda brisanja",
+                        JOptionPane.YES_NO_OPTION);
+                if (potvrda == JOptionPane.YES_OPTION) {
+                    service.izbrisiTermin(termin);
+                    refreshSchedule(service);
+                    dialog.dispose();
+                }
+            });
+
+            JPanel bottom = new JPanel();
+            bottom.add(sacuvajBtn);
+            bottom.add(obrisiBtn);
+
+            dialog.add(panel, BorderLayout.CENTER);
+            dialog.add(bottom, BorderLayout.SOUTH);
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
+        }
+
+
     }
 }
 

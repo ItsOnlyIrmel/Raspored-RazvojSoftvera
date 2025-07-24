@@ -9,9 +9,11 @@ import model.*;
 import service.ProdekanService;
 
 import javax.swing.*;
+import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ItemListener;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -22,13 +24,11 @@ public class StudentPanel extends JPanel {
 
     private SchedulePanel schedulePanel;
 
-    // Kontroleri ako su potrebni (nisu direktno korišteni u filteru)
     private final PredmetController predmetController;
     private final Nastavnik nastavnikController;
     private final GrupaController grupaController;
     private final SemestarController semestarController;
 
-    // Filter paneli za višestruki izbor
     private CheckBoxList predmetFilter;
     private CheckBoxList nastavnikFilter;
     private CheckBoxList grupaFilter;
@@ -52,7 +52,7 @@ public class StudentPanel extends JPanel {
         schedulePanel = new SchedulePanel();
         schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Trenutni raspored"));
 
-        // Panel za dugmad Logout, Resetuj filtere i Filtriraj
+
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
         JButton logoutBtn = new JButton("🔒 Odjavi se");
@@ -73,7 +73,7 @@ public class StudentPanel extends JPanel {
         buttonPanel.add(filtrirajBtn);
         filtrirajBtn.addActionListener(e -> filtriraj());
 
-        // Napravi filtere s checkbox listama
+
         JPanel filtersPanel = new JPanel(new GridLayout(2, 4, 10, 10));
         filtersPanel.setBorder(BorderFactory.createTitledBorder("Filtriranje (više odabira moguće)"));
 
@@ -81,25 +81,6 @@ public class StudentPanel extends JPanel {
                 .sorted(Comparator.comparing(p -> p.getNaziv()))
                 .collect(Collectors.toList()));
         predmetFilter.setBorder(BorderFactory.createTitledBorder("Predmeti"));
-
-//        predmetFilter.addItemListenerToCheckboxes(e -> {
-//
-//            List<Object> odabraniPredmeti = predmetFilter.getCheckedItems();
-//
-//            if (odabraniPredmeti.isEmpty()) {
-//
-//                grupaFilter.setItems(service.getSveGrupe());
-//            } else {
-//
-//                List<Integer> predmetIds = odabraniPredmeti.stream()
-//                        .map(p -> ((model.Predmet) p).getId())
-//                        .collect(Collectors.toList());
-//
-//                List<model.Grupa> filtriraneGrupe = service.getGrupeZaPredmete(predmetIds);
-//
-//                grupaFilter.setItems(filtriraneGrupe);
-//            }
-//        });
 
         nastavnikFilter = new CheckBoxList(service.getSviNastavnici().stream()
                 .sorted(Comparator.comparing(n -> n.getUsername()))
@@ -112,15 +93,21 @@ public class StudentPanel extends JPanel {
         grupaFilter.setBorder(BorderFactory.createTitledBorder("Grupe"));
 
         semestarFilter = new CheckBoxList(service.getSviSemestri().stream()
-                .sorted(Comparator.comparing(s -> s.getNaziv()))
+                .sorted(Comparator.comparing(s -> s.getAkademskaGodina()))
                 .collect(Collectors.toList()));
-        semestarFilter.setBorder(BorderFactory.createTitledBorder("Semestri"));
+        semestarFilter.setBorder(BorderFactory.createTitledBorder("Semestar"));
 
         tipCasaFilter = new CheckBoxList(Arrays.asList(TipGrupe.values()));
         tipCasaFilter.setBorder(BorderFactory.createTitledBorder("Tip časa"));
 
-        godinaFilter = new CheckBoxList(service.getSveGodineStudija());
-        godinaFilter.setBorder(BorderFactory.createTitledBorder("Godine studija"));
+        List<Integer> godineStudija = service.getSviSemestri().stream()
+                .map(Semestar::getAkademskaGodina)
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+
+        godinaFilter = new CheckBoxList(godineStudija);
+        godinaFilter.setBorder(BorderFactory.createTitledBorder("Godina studija"));
 
         usmjerenjeFilter = new CheckBoxList(service.getSvaUsmjerenja());
         usmjerenjeFilter.setBorder(BorderFactory.createTitledBorder("Usmjerenja"));
@@ -142,16 +129,16 @@ public class StudentPanel extends JPanel {
         filtersPanel.add(new JScrollPane(zgradaFilter));
         filtersPanel.add(new JScrollPane(salaFilter));
 
-        // Složiti UI u tri glavna panela: raspored, dugmad, filteri
         JPanel centerPanel = new JPanel(new BorderLayout());
         centerPanel.add(schedulePanel, BorderLayout.NORTH);
-        centerPanel.add(buttonPanel, BorderLayout.CENTER);  // dugmad između rasporeda i filtera
+        centerPanel.add(buttonPanel, BorderLayout.CENTER);
         centerPanel.add(filtersPanel, BorderLayout.SOUTH);
 
         add(centerPanel, BorderLayout.CENTER);
 
-        // Na početku prikaži cijeli raspored
-        refreshSchedule(service.getSviTerminiRasporedaDTO());
+        SwingUtilities.invokeLater(() -> {
+            schedulePanel.refreshSchedule(service.getSviTerminiRasporedaDTO());
+        });
     }
 
     private void resetFilters() {
@@ -165,7 +152,6 @@ public class StudentPanel extends JPanel {
         zgradaFilter.setAllSelected(false);
         salaFilter.setAllSelected(false);
 
-        // Prikaži cijeli raspored kad se resetuju filteri
         refreshSchedule(service.getSviTerminiRasporedaDTO());
     }
 
@@ -219,139 +205,240 @@ public class StudentPanel extends JPanel {
     }
 
     private class SchedulePanel extends JPanel {
-        private final String[] dani = {"PON", "UTO", "SRI", "CET", "PET", "SUB"};
-
+        private final String[] dani = { "PON", "UTO", "SRI", "CET", "PET", "SUB" };
         private final String[][] vremenskiSlotovi = {
-                {"08:00", "09:30"},
-                {"09:45", "11:15"},
-                {"11:30", "13:00"},
-                {"13:15", "14:45"},
-                {"15:00", "16:30"},
-                {"16:45", "18:15"},
-                {"18:30", "20:00"}
+                { "08:00", "10:00" }, { "10:00", "12:00" }, { "12:00", "14:00" },
+                { "14:00", "16:00" }, { "16:00", "18:00" }, { "18:00", "20:00" }
         };
 
-        private final Map<Point, JPanel> cellMap = new HashMap<>();
+        private final int HEADER_HEIGHT = 30;
+        private final int HEADER_WIDTH = 80;
+        private final int CELL_HEIGHT_PER_SLOT = 80;
+        private final LocalTime pocetakRasporeda = LocalTime.parse("08:00");
+        private final LocalTime krajRasporeda = LocalTime.parse("20:00");
 
         public SchedulePanel() {
-            setLayout(new GridBagLayout());
+            setLayout(null);
+            setBackground(Color.WHITE);
+
+
+            addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override
+                public void componentResized(java.awt.event.ComponentEvent e) {
+                    SwingUtilities.invokeLater(() -> {
+                        removeAll();
+                        nacrtajPrazanRaspored();
+                        refreshSchedule(service.getSviTerminiRasporedaDTO());
+
+                        if (getComponentCount() > dani.length + vremenskiSlotovi.length) {
+                        }
+                        revalidate();
+                        repaint();
+                    });
+                }
+            });
+
             nacrtajPrazanRaspored();
         }
 
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+
+            Graphics2D g2 = (Graphics2D) g;
+            g2.setColor(Color.LIGHT_GRAY);
+
+            int startHour = 8;
+            int endHour = 20;
+            int numHours = endHour - startHour;
+            int hourHeight = CELL_HEIGHT_PER_SLOT; // 80
+
+
+            int panelWidth = getWidth();
+            int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
+
+
+            for (int i = 0; i <= numHours; i++) {
+                int y = HEADER_HEIGHT + i * hourHeight;
+                g2.drawLine(HEADER_WIDTH, y, panelWidth, y);
+            }
+
+
+            for (int i = 0; i <= dani.length; i++) {
+                int x = HEADER_WIDTH + i * colWidth;
+                g2.drawLine(x, HEADER_HEIGHT, x, HEADER_HEIGHT + numHours * hourHeight);
+            }
+        }
+
+        private double getPixelsPerMinute() {
+            long totalMinutes = ChronoUnit.MINUTES.between(pocetakRasporeda, krajRasporeda);
+            int totalPixelHeight = vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT;
+            return (double) totalPixelHeight / totalMinutes;
+        }
+
         private void nacrtajPrazanRaspored() {
-            GridBagConstraints gbc = new GridBagConstraints();
-            gbc.fill = GridBagConstraints.BOTH;
-            gbc.weightx = 1;
-            gbc.weighty = 1;
-
             removeAll();
-            cellMap.clear();
 
-            gbc.gridx = 0;
-            gbc.gridy = 0;
-            add(new JLabel(""), gbc);
+
+            int panelWidth = getWidth() > 0 ? getWidth() : 800; // fallback ako još nije renderovan
+            int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
+            int panelHeight = HEADER_HEIGHT + (vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT);
+
+
+            setPreferredSize(new Dimension(panelWidth, panelHeight));
+
+
+            for (int i = 0; i < vremenskiSlotovi.length; i++) {
+                int y = HEADER_HEIGHT + i * CELL_HEIGHT_PER_SLOT;
+
+                JLabel slotLabel = new JLabel("<html><div style='text-align:center;'>" + vremenskiSlotovi[i][0] +
+                        "<br>" + vremenskiSlotovi[i][1] + "</div></html>", SwingConstants.CENTER);
+                slotLabel.setOpaque(true);
+                slotLabel.setBackground(new Color(210, 210, 210));
+                slotLabel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+                slotLabel.setBounds(0, y, HEADER_WIDTH, CELL_HEIGHT_PER_SLOT);
+                add(slotLabel);
+            }
+
 
             for (int i = 0; i < dani.length; i++) {
-                gbc.gridx = i + 1;
-                gbc.gridy = 0;
+                int x = HEADER_WIDTH + i * colWidth;
                 JLabel danLabel = new JLabel("<html><center>" + dani[i] + "</center></html>", SwingConstants.CENTER);
                 danLabel.setOpaque(true);
                 danLabel.setBackground(new Color(230, 230, 230));
                 danLabel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
-                danLabel.setPreferredSize(new Dimension(120, 30));
-                add(danLabel, gbc);
+                danLabel.setBounds(x, 0, colWidth, HEADER_HEIGHT);
+                add(danLabel);
             }
-
-            for (int i = 0; i < vremenskiSlotovi.length; i++) {
-                gbc.gridy = i + 1;
-                gbc.gridx = 0;
-                JLabel slotLabel = new JLabel(
-                        "<html><div style='text-align:center;'>" +
-                                vremenskiSlotovi[i][0] + "<br>" + vremenskiSlotovi[i][1] +
-                                "</div></html>", SwingConstants.CENTER);
-                slotLabel.setOpaque(true);
-                slotLabel.setBackground(new Color(210, 210, 210));
-                slotLabel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
-                slotLabel.setPreferredSize(new Dimension(80, 60));
-                add(slotLabel, gbc);
-
-                for (int j = 0; j < dani.length; j++) {
-                    gbc.gridx = j + 1;
-
-                    JPanel cell = new JPanel(new BorderLayout());
-                    cell.setBackground(Color.WHITE);
-                    cell.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
-                    cell.setPreferredSize(new Dimension(120, 60));
-
-                    add(cell, gbc);
-                    cellMap.put(new Point(j, i), cell);
-                }
-            }
-
-            revalidate();
-            repaint();
         }
 
-        public void refreshSchedule(List<RasporedDTO> termini) {
-            for (JPanel cell : cellMap.values()) {
-                cell.removeAll();
-                cell.setBackground(Color.WHITE);
+        public void refreshSchedule(List<RasporedDTO> terminiDTO) {
+            removeAll();
+            nacrtajPrazanRaspored();
+
+
+            List<Raspored> sviTermini = terminiDTO.stream()
+                    .map(this::convertDTOToRaspored)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+
+            double pixelsPerMinute = getPixelsPerMinute();
+
+            Map<Integer, List<Raspored>> danToTermini = new HashMap<>();
+            for (int i = 0; i < dani.length; i++) danToTermini.put(i, new ArrayList<>());
+            for (Raspored r : sviTermini) {
+                int idx = danIndex(r.getDan());
+                if (idx != -1) danToTermini.get(idx).add(r);
             }
 
-            for (RasporedDTO r : termini) {
-                int dan = danIndex(r.getDan());
-                int red = vrijemeIndex(r.getVrijemePocetka());
+            Set<Raspored> vecDodani = new HashSet<>();
 
-                if (dan != -1 && red != -1) {
-                    JPanel cell = cellMap.get(new Point(dan, red));
-                    if (cell != null) {
-                        GrupaDTO dto = r.getGrupa();
-                        Color boja = switch (r.getGrupa().getTip()) {
+            for (int danIdx = 0; danIdx < dani.length; danIdx++) {
+                List<Raspored> termini = danToTermini.get(danIdx);
+                termini.sort(Comparator.comparing(Raspored::getVrijemePocetka));
+
+
+                int panelWidth = getWidth();
+                int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
+
+                for (Raspored r : termini) {
+                    if (vecDodani.contains(r)) continue;
+
+
+                    List<Raspored> grupa = new ArrayList<>();
+                    grupa.add(r);
+                    for (Raspored o : termini) {
+                        if (r == o || vecDodani.contains(o)) continue;
+                        boolean overlap = !(r.getVrijemeKraja().isBefore(o.getVrijemePocetka()) ||
+                                r.getVrijemePocetka().isAfter(o.getVrijemeKraja()));
+                        if (overlap) grupa.add(o);
+                    }
+
+
+                    vecDodani.addAll(grupa);
+                    grupa.sort(Comparator.comparing(Raspored::getVrijemePocetka));
+
+                    int total = grupa.size();
+                    for (int i = 0; i < total; i++) {
+                        Raspored termin = grupa.get(i);
+
+                        long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka());
+                        long durMin = ChronoUnit.MINUTES.between(termin.getVrijemePocetka(), termin.getVrijemeKraja());
+
+                        int x = HEADER_WIDTH + danIdx * colWidth + i * (colWidth / total);
+                        int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
+                        int w = colWidth / total;
+                        int h = (int) (durMin * pixelsPerMinute);
+
+                        JPanel terminPanel = new JPanel(new BorderLayout());
+                        terminPanel.setName("terminPanel");
+                        terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
+                        terminPanel.setBackground(switch (termin.getTipCasa()) {
                             case PREDAVANJA -> new Color(255, 200, 200);
                             case AUDITORNE -> new Color(198, 232, 255);
                             case LABORATORIJSKE -> new Color(200, 255, 200);
-                        };
-                        cell.setBackground(boja);
+                        });
 
-                        JPanel terminPanel = new JPanel(new GridLayout(4, 1));
-                        terminPanel.setOpaque(false);
+                        String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
+                                termin.getPredmet().getNaziv(),
+                                termin.getGrupa().getOznaka(),
+                                termin.getSala().getNaziv(),
+                                termin.getVrijemePocetka(), termin.getVrijemeKraja());
 
-                        String nazivPredmeta = r.getNazivPredmeta();
-                        String nazivSale = r.getNazivSale();
-                        String grupaOznaka = r.getOznakaGrupe();
+                        JLabel label = new JLabel(text, SwingConstants.CENTER);
+                        label.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                        terminPanel.add(label, BorderLayout.CENTER);
 
-                        terminPanel.add(new JLabel(nazivPredmeta, SwingConstants.CENTER));
-                        terminPanel.add(new JLabel(nazivSale, SwingConstants.CENTER));
-                        terminPanel.add(new JLabel("Grupa: " + grupaOznaka, SwingConstants.CENTER));
-                        terminPanel.add(new JLabel(r.getVrijemePocetka() + " - " + r.getVrijemeKraja(), SwingConstants.CENTER));
-
-                        cell.add(terminPanel, BorderLayout.CENTER);
+                        terminPanel.setBounds(x, y, w, h);
+                        add(terminPanel);
                     }
                 }
             }
-
             revalidate();
             repaint();
         }
 
+        private Raspored convertDTOToRaspored(RasporedDTO dto) {
+            try {
 
-        private int danIndex(String dan) {
-            for (int i = 0; i < dani.length; i++) {
-                if (dani[i].equalsIgnoreCase(dan)) return i;
+                Raspored raspored = new Raspored();
+                raspored.setDan(dto.getDan());
+                raspored.setVrijemePocetka(dto.getVrijemePocetka());
+                raspored.setVrijemeKraja(dto.getVrijemeKraja());
+                raspored.setTipCasa(dto.getTipCasa());
+
+                Predmet predmet = new Predmet();
+                predmet.setId(dto.getPredmetId());
+                predmet.setNaziv(dto.getNazivPredmeta());
+                raspored.setPredmet(predmet);
+
+                Sala sala = new Sala();
+                sala.setId(dto.getSalaId());
+                sala.setNaziv(dto.getNazivSale());
+                raspored.setSala(sala);
+
+                Grupa grupa = new Grupa();
+                grupa.setOznaka(dto.getOznakaGrupe());
+                grupa.setTip(dto.getGrupa().getTip());
+                raspored.setGrupa(grupa);
+
+                Nastavnik nastavnik = new Nastavnik();
+                nastavnik.setUsername(dto.getUsernameNastavnika());
+                raspored.setNastavnik(nastavnik);
+
+                return raspored;
+            } catch (Exception e) {
+                e.printStackTrace();
+                return null;
             }
-            return -1;
         }
 
-        private int vrijemeIndex(LocalTime vrijeme) {
-            String vrijemeStr = vrijeme.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
-            for (int i = 0; i < vremenskiSlotovi.length; i++) {
-                if (vremenskiSlotovi[i][0].equals(vrijemeStr)) return i;
-            }
+        private int danIndex(String dan) {
+            for (int i = 0; i < dani.length; i++) if (dani[i].equalsIgnoreCase(dan)) return i;
             return -1;
         }
     }
 
-    // Pomoćna klasa za checkbox listu
     private static class CheckBoxList extends JPanel {
         private final Map<JCheckBox, Object> checkBoxes = new LinkedHashMap<>();
 

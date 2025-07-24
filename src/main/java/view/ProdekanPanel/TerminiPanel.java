@@ -15,6 +15,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
+
 public class TerminiPanel extends JPanel {
     private final ProdekanService service;
     private final RasporedController rasporedController;
@@ -32,10 +34,8 @@ public class TerminiPanel extends JPanel {
 
         setLayout(new GridLayout(10, 2, 5, 5));
 
-        // Inicijalizacija ComboBoxova
         predmetBox = new JComboBox<>();
-        // U konstruktoru TerminiPanel, nakon inicijalizacije ComboBox-ova
-        //predmetBox.addActionListener(e -> azurirajNastavnike());
+        predmetBox.addActionListener(e -> filtrirajGrupePoSemestru());
 ;
 
         salaBox = new JComboBox<>();
@@ -47,7 +47,6 @@ public class TerminiPanel extends JPanel {
         JTextField krajField = new JTextField("09:30");
         JComboBox<TipGrupe> tipBox = new JComboBox<>(TipGrupe.values());
 
-        // UI elementi
         add(new JLabel("Predmet:"));
         add(predmetBox);
         add(new JLabel("Sala:"));
@@ -62,8 +61,6 @@ public class TerminiPanel extends JPanel {
         add(pocetakField);
         add(new JLabel("Vrijeme kraja (hh:mm):"));
         add(krajField);
-        add(new JLabel("Tip časa:"));
-        add(tipBox);
 
         JButton dodajBtn = new JButton("➕ Dodaj termin");
         dodajBtn.addActionListener(e -> {
@@ -77,7 +74,7 @@ public class TerminiPanel extends JPanel {
                 String dan = (String) danBox.getSelectedItem();
                 LocalTime pocetak = LocalTime.parse(pocetakField.getText());
                 LocalTime kraj = LocalTime.parse(krajField.getText());
-                TipGrupe tip = (TipGrupe) tipBox.getSelectedItem();
+                TipGrupe tip = grupa.getTip();
 
                 if (predmet == null || sala == null || grupa == null || nastavnik == null || tip == null) {
                     JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.");
@@ -93,13 +90,11 @@ public class TerminiPanel extends JPanel {
                 dto.setVrijemeKraja(kraj);
                 dto.setTipCasa(tip);
 
-                // Poziv metode u servisu koja radi i provjeru konflikata i ubacivanje
                 try {
                     rasporedController.dodajTerminURaspored(dto);
                     JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
                     onTerminAdded.run();
                 } catch (RuntimeException konfliktEx) {
-                    // Ovdje je uhvaćena greška konflikta iz servisa
                     JOptionPane.showMessageDialog(this,
                         "⚠ " + konfliktEx.getMessage(),
                         "Konflikt", JOptionPane.WARNING_MESSAGE);
@@ -119,10 +114,9 @@ public class TerminiPanel extends JPanel {
 
     private void azurirajNastavnike() {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
-        nastavnikBox.removeAllItems(); // Prvo isprazni listu
+        nastavnikBox.removeAllItems();
 
         if (odabraniPredmet != null) {
-            // Pozovite vašu novu metodu iz servisa
             List<Nastavnik> nastavniciZaPredmet = service.getNastavniciZaPredmet(odabraniPredmet.getId());
             for (Nastavnik n : nastavniciZaPredmet) {
                 nastavnikBox.addItem(n);
@@ -151,6 +145,24 @@ public class TerminiPanel extends JPanel {
             nastavnikBox.addItem(n);
         }
     }
+
+    private void filtrirajGrupePoSemestru() {
+        grupaBox.removeAllItems();
+
+        Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
+        if (odabraniPredmet == null) return;
+
+        Integer brojSemestraPredmeta = odabraniPredmet.getSemestar();
+        if (brojSemestraPredmeta == null) return;
+
+        List<Grupa> sveGrupe = service.getSveGrupe();
+        for (Grupa g : sveGrupe) {
+            if (g.getSemestar() != null && Objects.equals(g.getSemestar().getBroj(), brojSemestraPredmeta)) {
+                grupaBox.addItem(g);
+            }
+        }
+    }
+
 }
 
 

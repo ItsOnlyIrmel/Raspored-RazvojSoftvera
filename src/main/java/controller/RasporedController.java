@@ -26,29 +26,6 @@ public class RasporedController {
         prodekanService.dodajTerminURaspored(dto.getPredmetId(), dto.getSalaId(), dto.getGrupaId(), dto.getNastavnikId(), dto.getDan(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), dto.getTipCasa());
     }
 
-//    public List<RasporedDTO> filtrirajPoNastavniku(String ime) {
-//        return service.filtrirajPoNastavniku(ime).stream()
-//                .map(RasporedMapper::toDTO)
-//                .collect(Collectors.toList());
-//    }
-//
-//    public List<RasporedDTO> filtrirajPoPredmetu(String naziv) {
-//        return service.filtrirajPoPredmetu(naziv).stream()
-//                .map(RasporedMapper::toDTO)
-//                .collect(Collectors.toList());
-//    }
-//
-//    public List<RasporedDTO> filtrirajPoUsmjerenju(String naziv) {
-//        return service.filtrirajPoUsmjerenju(naziv).stream()
-//                .map(RasporedMapper::toDTO)
-//                .collect(Collectors.toList());
-//    }
-//
-//    public List<RasporedDTO> filtrirajPoSali(String naziv) {
-//        return service.filtrirajPoSali(naziv).stream()
-//                .map(RasporedMapper::toDTO)
-//                .collect(Collectors.toList());
-//    }
 
     public List<RasporedDTO> filtrirajPoKombinaciji(
             List<Integer> predmetIds,
@@ -61,7 +38,6 @@ public class RasporedController {
             List<Integer> zgradaIds,
             List<Integer> salaIds
     ) {
-        // Implementacija u service sloju - vraća listu DTO filtriranu po svim parametrima
         return prodekanService.filtrirajPoKombinaciji(predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa, godineIds, usmjerenjeIds, zgradaIds, salaIds);
     }
 };

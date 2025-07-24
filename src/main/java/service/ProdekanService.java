@@ -893,7 +893,7 @@ public class ProdekanService {
                 sb.append("AND r.sala.id IN :salaIds ");
             }
             if (godineIds != null && !godineIds.isEmpty()) {
-                sb.append("AND s.broj IN :godineIds ");
+                sb.append("AND s.akademska_godina IN :godineIds ");
             }
             if (usmjerenjeIds != null && !usmjerenjeIds.isEmpty()) {
                 sb.append("AND u.id IN :usmjerenjeIds ");
@@ -969,7 +969,6 @@ public class ProdekanService {
             PredmetDTO dto = new PredmetDTO();
             dto.setId(p.getId());
             dto.setNaziv(p.getNaziv());
-            // Ostala polja ako treba
             dtoList.add(dto);
         }
         return dtoList;
@@ -982,8 +981,7 @@ public class ProdekanService {
         for (Nastavnik n : nastavnici) {
             NastavnikDTO dto = new NastavnikDTO();
             dto.setId(n.getId());
-            dto.setUsername(n.getUsername()); // ili getUsername ako želiš
-            dtoList.add(dto);
+            dto.setUsername(n.getUsername());
         }
         return dtoList;
     }
@@ -997,9 +995,7 @@ public class ProdekanService {
             dto.setId(g.getId());
             dto.setOznaka(g.getOznaka());
             dto.setTip(g.getTip());
-            //dto.setPredmet(g.getPredmet());
             dto.setSemestar(g.getSemestar());
-            //dto.setNastavnik(g.getNastavnik());
             dtoList.add(dto);
         }
         return dtoList;
@@ -1061,15 +1057,14 @@ public class ProdekanService {
 
     public List<model.Grupa> getGrupeZaPredmete(List<Integer> predmetIds) {
         if (predmetIds == null || predmetIds.isEmpty()) {
-            return getSveGrupe();  // ili prazan list ako želiš
+            return getSveGrupe();
         }
         return grupaDAO.findGrupeByPredmetIds(predmetIds);
     }
 
     public List<Nastavnik> getNastavniciZaPredmet(Integer predmetId) {
-        // Ovdje može postojati dodatna poslovna logika, npr. provjera da li predmetId nije null.
         if (predmetId == null) {
-            return List.of(); // Vrati praznu listu ako ID nije validan
+            return List.of();
         }
         return nastavnikDAO.findNastavniciByPredmetId(predmetId);
     }
@@ -1080,8 +1075,43 @@ public class ProdekanService {
         SemestarDAO dao = new SemestarDAO(em);
         List<Semestar> semestri = dao.findAll();
         for(Semestar s: semestri){
-            godine.add(s.getBroj());
+            godine.add(s.getAkademskaGodina());
         }
         return godine;
     }
+
+    public void azurirajTermin(Raspored termin) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.merge(termin);
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izbrisiTermin(Raspored termin) {
+        EntityManager em = JPAUtil.getEntityManager();
+        RasporedDAO dao = new RasporedDAO(em);
+        try {
+            em.getTransaction().begin();
+
+            Raspored managedTermin = em.find(Raspored.class, termin.getId());
+            if (managedTermin != null) {
+                dao.delete(managedTermin);
+            }
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+        } finally {
+            em.close();
+        }
+    }
+
+
 }
