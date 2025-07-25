@@ -12,6 +12,8 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ItemListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -230,8 +232,6 @@ public class StudentPanel extends JPanel {
                         nacrtajPrazanRaspored();
                         refreshSchedule(service.getSviTerminiRasporedaDTO());
 
-                        if (getComponentCount() > dani.length + vremenskiSlotovi.length) {
-                        }
                         revalidate();
                         repaint();
                     });
@@ -341,37 +341,55 @@ public class StudentPanel extends JPanel {
                 int panelWidth = getWidth();
                 int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
 
-                for (Raspored r : termini) {
-                    if (vecDodani.contains(r)) continue;
+                List<List<Raspored>> kolone = new ArrayList<>();
 
 
-                    List<Raspored> grupa = new ArrayList<>();
-                    grupa.add(r);
-                    for (Raspored o : termini) {
-                        if (r == o || vecDodani.contains(o)) continue;
-                        boolean overlap = !(r.getVrijemeKraja().isBefore(o.getVrijemePocetka()) ||
-                                r.getVrijemePocetka().isAfter(o.getVrijemeKraja()));
-                        if (overlap) grupa.add(o);
+                for (Raspored novi : termini) {
+                    boolean smjesten = false;
+
+                    for (List<Raspored> kolona : kolone) {
+                        boolean konflikt = false;
+                        for (Raspored postojeci : kolona) {
+                            boolean sePreklapaju =
+                                    !(novi.getVrijemePocetka().equals(postojeci.getVrijemeKraja()) ||
+                                            novi.getVrijemeKraja().equals(postojeci.getVrijemePocetka())) &&
+                                            novi.getVrijemePocetka().isBefore(postojeci.getVrijemeKraja()) &&
+                                            novi.getVrijemeKraja().isAfter(postojeci.getVrijemePocetka());
+
+                            if (sePreklapaju) {
+                                konflikt = true;
+                                break;
+                            }
+                        }
+
+                        if (!konflikt) {
+                            kolona.add(novi);
+                            smjesten = true;
+                            break;
+                        }
                     }
 
-
-                    vecDodani.addAll(grupa);
-                    grupa.sort(Comparator.comparing(Raspored::getVrijemePocetka));
-
-                    int total = grupa.size();
-                    for (int i = 0; i < total; i++) {
-                        Raspored termin = grupa.get(i);
-
-                        long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka());
-                        long durMin = ChronoUnit.MINUTES.between(termin.getVrijemePocetka(), termin.getVrijemeKraja());
-
-                        int x = HEADER_WIDTH + danIdx * colWidth + i * (colWidth / total);
+                    if (!smjesten) {
+                        List<Raspored> novaKolona = new ArrayList<>();
+                        novaKolona.add(novi);
+                        kolone.add(novaKolona);
+                    }
+                }
+                // Renderuj sve termine po kolonama
+                int totalKolona = kolone.size();
+                for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
+                    for (Raspored termin : kolone.get(colIdx)) {
+                        long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES));
+                        long durMin = ChronoUnit.MINUTES.between(
+                                termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES),
+                                termin.getVrijemeKraja().truncatedTo(ChronoUnit.MINUTES)
+                        );
+                        int x = HEADER_WIDTH + danIdx * colWidth + colIdx * (colWidth / totalKolona);
                         int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
-                        int w = colWidth / total;
+                        int w = colWidth / totalKolona;
                         int h = (int) (durMin * pixelsPerMinute);
 
                         JPanel terminPanel = new JPanel(new BorderLayout());
-                        terminPanel.setName("terminPanel");
                         terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
                         terminPanel.setBackground(switch (termin.getTipCasa()) {
                             case PREDAVANJA -> new Color(255, 200, 200);
