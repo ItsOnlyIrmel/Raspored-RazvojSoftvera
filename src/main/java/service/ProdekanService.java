@@ -1113,5 +1113,11 @@ public class ProdekanService {
         }
     }
 
+    public void izbrisiSalu(String nazivZgrade, String nazivSale) {
+        salaDAO.izbrisiSalu(nazivZgrade, nazivSale);
+    }
 
+    public void izmijeniSalu(String nazivZgrade, String stariNaziv, String noviNaziv) {
+        salaDAO.izmijeniSalu(nazivZgrade, stariNaziv, noviNaziv);
+    }
 }

@@ -2,15 +2,11 @@ package view.ProdekanPanel;
 
 import controller.SalaController;
 import controller.ZgradaController;
-import dao.SalaDAO;
-import dao.ZgradaDAO;
 import dto.SalaDTO;
 import dto.ZgradaDTO;
-import jakarta.persistence.EntityManager;
-import service.ProdekanService;
 import model.Zgrada;
 import model.Sala;
-import util.JPAUtil;
+import service.ProdekanService;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
@@ -35,7 +31,6 @@ public class ZgradeISalePanel extends JPanel {
         this.salaController = salaController;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
 
         refreshZgrade();
 
@@ -99,14 +94,15 @@ public class ZgradeISalePanel extends JPanel {
         JButton obrisiSaluBtn = new JButton("🗑️ Obriši salu");
         obrisiSaluBtn.addActionListener(e -> {
             String selectedSala = saleList.getSelectedValue();
+            String selectedZgrada = zgradeList.getSelectedValue(); // Dohvati i zgradu
             SalaDTO dto = new SalaDTO();
             dto.setNaziv(selectedSala);
-            if (selectedSala != null) {
-                salaController.izbrisiSalu(dto);
-                String selectedZgrada = zgradeList.getSelectedValue();
-                if (selectedZgrada != null) {
-                    refreshSale(selectedZgrada);
-                }
+            if (selectedZgrada != null && selectedSala != null) {
+                // Potrebno je prilagoditi i brisanje da bude nedvosmisleno
+                salaController.izbrisiSalu(selectedZgrada, selectedSala);
+                refreshSale(selectedZgrada);
+            } else {
+                JOptionPane.showMessageDialog(this, "Odaberite zgradu i salu za brisanje.");
             }
         });
 
@@ -122,8 +118,12 @@ public class ZgradeISalePanel extends JPanel {
 
             String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za salu:", selectedSala);
             if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedSala)) {
-                salaController.izmijeniSalu(selectedSala, noviNaziv);
-                refreshSale(selectedZgrada);
+                try {
+                    salaController.izmijeniSalu(selectedZgrada, selectedSala, noviNaziv);
+                    refreshSale(selectedZgrada);
+                } catch (IllegalArgumentException ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
@@ -183,13 +183,7 @@ public class ZgradeISalePanel extends JPanel {
     }
 
     public void refresh() {
-        zgradeModel.clear();
-        for (Zgrada z : service.getAllZgrade()) {
-            zgradeModel.addElement(z.getNaziv());
-        }
-
+        refreshZgrade();
         saleModel.clear();
     }
 }
-
-

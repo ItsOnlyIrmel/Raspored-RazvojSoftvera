@@ -19,4 +19,18 @@ public class SalaController {
     public void izmijeniSalu(String stariNaziv, String noviNaziv){
         service.izmijeniSalu(stariNaziv, noviNaziv);
     }
+    public void izbrisiSalu(String nazivZgrade, String nazivSale) {
+        if (nazivZgrade == null || nazivZgrade.isBlank() || nazivSale == null || nazivSale.isBlank()) {
+            System.err.println("Naziv zgrade i sale ne mogu biti prazni.");
+            return;
+        }
+        service.izbrisiSalu(nazivZgrade, nazivSale);
+    }
+    public void izmijeniSalu(String nazivZgrade, String stariNaziv, String noviNaziv) {
+        try {
+            service.izmijeniSalu(nazivZgrade, stariNaziv, noviNaziv);
+        }catch (IllegalArgumentException e) {
+            throw e;
+        }
+    }
 }

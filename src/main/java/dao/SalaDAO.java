@@ -1,6 +1,7 @@
 package dao;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import model.Sala;
@@ -115,4 +116,71 @@ public class SalaDAO {
         Long count = query.getSingleResult();
         return count > 0;
     }
+
+    public void izbrisiSalu(String nazivZgrade, String nazivSale) {
+        try {
+            em.getTransaction().begin();
+
+            TypedQuery<Zgrada> zgradaQuery = em.createQuery(
+                    "SELECT z FROM Zgrada z WHERE z.naziv = :nazivZgrade", Zgrada.class);
+            zgradaQuery.setParameter("nazivZgrade", nazivZgrade);
+            Zgrada zgrada = zgradaQuery.getSingleResult();
+
+            TypedQuery<Sala> salaQuery = em.createQuery(
+                    "SELECT s FROM Sala s WHERE s.naziv = :nazivSale AND s.zgrada = :zgrada", Sala.class);
+            salaQuery.setParameter("nazivSale", nazivSale);
+            salaQuery.setParameter("zgrada", zgrada);
+            Sala salaZaBrisanje = salaQuery.getSingleResult();
+
+            if (salaZaBrisanje != null) {
+                em.remove(salaZaBrisanje);
+            }
+
+            em.getTransaction().commit();
+
+        } catch (NoResultException e) {
+            System.err.println("Nije moguće pronaći salu '" + nazivSale + "' u zgradi '" + nazivZgrade + "'.");
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+        } catch (Exception e) {
+            System.err.println("Greška prilikom brisanja sale: " + e.getMessage());
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+        }
+    }
+    public void izmijeniSalu(String nazivZgrade, String stariNaziv, String noviNaziv) {
+        em.getTransaction().begin();
+        try {
+            Zgrada zgrada = em.createQuery("SELECT z FROM Zgrada z WHERE z.naziv = :nazivZgrade", Zgrada.class)
+                    .setParameter("nazivZgrade", nazivZgrade)
+                    .getSingleResult();
+
+            List<Sala> postojeceSale = em.createQuery(
+                            "SELECT s FROM Sala s WHERE s.naziv = :noviNaziv AND s.zgrada = :zgrada", Sala.class)
+                    .setParameter("noviNaziv", noviNaziv)
+                    .setParameter("zgrada", zgrada)
+                    .getResultList();
+
+            if (!postojeceSale.isEmpty()) {
+                throw new IllegalArgumentException("Sala s nazivom '" + noviNaziv + "' već postoji u zgradi '" + nazivZgrade + "'.");
+            }
+
+            Sala salaZaIzmjenu = em.createQuery(
+                            "SELECT s FROM Sala s WHERE s.naziv = :stariNaziv AND s.zgrada = :zgrada", Sala.class)
+                    .setParameter("stariNaziv", stariNaziv)
+                    .setParameter("zgrada", zgrada)
+                    .getSingleResult();
+
+            salaZaIzmjenu.setNaziv(noviNaziv);
+            em.merge(salaZaIzmjenu);
+
+            em.getTransaction().commit();
+        } catch (IllegalArgumentException e) {
+            em.getTransaction().rollback();
+            throw e;
+        }
+    }
+
 }
