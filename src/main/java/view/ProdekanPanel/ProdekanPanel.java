@@ -105,8 +105,8 @@ public class ProdekanPanel extends JPanel {
         add(topPanel, BorderLayout.NORTH);
 
 
-        zgradePanel = new ZgradeISalePanel(zgradaController, salaController);
-        predmetiPanel = new PredmetiPanel(predmetController);
+        zgradePanel = new ZgradeISalePanel(zgradaController, salaController, () -> {schedulePanel.refreshSchedule(service);});
+        predmetiPanel = new PredmetiPanel(predmetController, () -> {schedulePanel.refreshSchedule(service);});
         grupePanel = new TerminiIGrupePanel(grupaController);
         akademskePanel = new AkademskeGodineSemestriPanel(semestarController);
         terminiPanel = new TerminiPanel(rasporedController, () -> schedulePanel.refreshSchedule(service));
@@ -115,8 +115,8 @@ public class ProdekanPanel extends JPanel {
 
         tabbedPane.addTab("Zgrade i sale", zgradePanel);
         tabbedPane.addTab("Predmeti i usmjerenja", new JScrollPane(predmetiPanel));
-        tabbedPane.addTab("Akademske godine i semestri", new JScrollPane(akademskePanel)); // sad je ovde
-        tabbedPane.addTab("Grupe", new JScrollPane(grupePanel)); // promenjen naziv
+        tabbedPane.addTab("Akademske godine i semestri", new JScrollPane(akademskePanel));
+        tabbedPane.addTab("Grupe", new JScrollPane(grupePanel));
         tabbedPane.addTab("Unos termina", new JScrollPane(terminiPanel));
 
 
@@ -208,7 +208,7 @@ public class ProdekanPanel extends JPanel {
         private void nacrtajPrazanRaspored() {
             removeAll();
 
-            int panelWidth = getWidth() > 0 ? getWidth() : 800; // fallback ako još nije renderovan
+            int panelWidth = getWidth() > 0 ? getWidth() : 800;
             int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
             int panelHeight = HEADER_HEIGHT + (vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT);
 

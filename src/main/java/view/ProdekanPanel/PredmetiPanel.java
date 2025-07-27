@@ -31,13 +31,14 @@ public class PredmetiPanel extends JPanel {
 
 
     private final PredmetController predmetController;
+    private Runnable onUpdateSchedule;
 
     private Integer primarnoUsmjerenjeId = null;
     private final Map<Integer, Integer> predmetPrimarnoUsmjerenjeMap = new HashMap<>();
     // key: predmetId, value: primarnoUsmjerenjeId (prvo dodano)
-    public PredmetiPanel(PredmetController controller) {
+    public PredmetiPanel(PredmetController controller, Runnable onUpdateSchedule) {
         this.predmetController = controller;
-
+        this.onUpdateSchedule = onUpdateSchedule;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -122,6 +123,9 @@ public class PredmetiPanel extends JPanel {
                 try {
                     predmetController.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
                     ucitajSvePredmete();
+                    if (onUpdateSchedule != null) {
+                        onUpdateSchedule.run();
+                    }
                 } catch (Exception ex) {
                     poruka("Greška: " + ex.getMessage());
                 }

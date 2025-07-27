@@ -22,10 +22,13 @@ public class ZgradeISalePanel extends JPanel {
     private final ZgradaController zgradaController;
     private final SalaController salaController;
 
-    public ZgradeISalePanel(ZgradaController zgradaController, SalaController salaController) {
+    private final Runnable onUpdateSchedule;
+
+    public ZgradeISalePanel(ZgradaController zgradaController, SalaController salaController, Runnable onUpdateSchedule) {
         this.service = new ProdekanService();
         this.zgradaController = zgradaController;
         this.salaController = salaController;
+        this.onUpdateSchedule = onUpdateSchedule;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -132,20 +135,19 @@ public class ZgradeISalePanel extends JPanel {
             String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za salu:", selectedSala);
             if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedSala)) {
                 try {
-                    // Pozivamo servisnu metodu koja interno poziva vašu novu DAO metodu
                     salaController.izmijeniSalu(selectedZgrada, selectedSala, noviNaziv);
                     refreshSale(selectedZgrada);
+                    if (onUpdateSchedule != null) {
+                        onUpdateSchedule.run();
+                    }
                 } catch (IllegalArgumentException ex) {
-                    // Uhvati grešku iz DAO/servisnog sloja i prikaži je korisniku
                     JOptionPane.showMessageDialog(this, ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
                 } catch (Exception ex) {
-                    // Uhvati bilo koju drugu neočekivanu grešku
                     JOptionPane.showMessageDialog(this, "Došlo je do neočekivane greške.", "Greška", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });
 
-        // Ostatak panela ostaje isti...
         zgradeList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 String selected = zgradeList.getSelectedValue();
