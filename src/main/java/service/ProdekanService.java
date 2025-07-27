@@ -23,6 +23,7 @@ public class ProdekanService {
     private EntityManager em = JPAUtil.getEntityManager();
     private PredmetDAO predmetDAO = new PredmetDAO(em);
     private SalaDAO salaDAO = new SalaDAO(em);
+    private ZgradaDAO zgradaDAO = new ZgradaDAO(em);
     private GrupaDAO grupaDAO = new GrupaDAO(em);
     private UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
     private NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
@@ -116,27 +117,40 @@ public class ProdekanService {
         }
     }
 
-    public void izmijeniPredmet(String naziv, int semestar, String noviNaziv, Integer noviSemestar) {
+    public void izmijeniPredmet(String stariNaziv, int stariSemestar, String noviNaziv, Integer noviSemestar) {
         EntityManager em = JPAUtil.getEntityManager();
         PredmetDAO predmetDAO = new PredmetDAO(em);
 
-        em.getTransaction().begin();
         try {
-            Predmet p = predmetDAO.findByNazivISemestar(naziv, semestar);
-            if (p == null) {
+            em.getTransaction().begin();
+            Predmet predmetZaIzmjenu = predmetDAO.findByNazivISemestar(stariNaziv, stariSemestar);
+            if (predmetZaIzmjenu == null) {
+                System.err.println("Predmet koji pokušavate izmijeniti ne postoji.");
                 em.getTransaction().rollback();
                 return;
             }
-            if (noviNaziv != null) p.setNaziv(noviNaziv);
-            if (noviSemestar != null) p.setSemestar(noviSemestar);
 
-            predmetDAO.merge(p);
+            Predmet postojeciPredmet = predmetDAO.findByNazivISemestar(noviNaziv, noviSemestar);
+
+            if (postojeciPredmet != null && !postojeciPredmet.getId().equals(predmetZaIzmjenu.getId())) {
+                throw new IllegalStateException("Predmet sa nazivom '" + noviNaziv + "' već postoji u semestru " + noviSemestar + ".");
+            }
+
+            if (noviNaziv != null) predmetZaIzmjenu.setNaziv(noviNaziv);
+            if (noviSemestar != null) predmetZaIzmjenu.setSemestar(noviSemestar);
+
+            predmetDAO.merge(predmetZaIzmjenu);
             em.getTransaction().commit();
+
         } catch (Exception e) {
-            em.getTransaction().rollback();
-            e.printStackTrace();
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw new RuntimeException("Greška prilikom izmjene predmeta: " + e.getMessage(), e);
         } finally {
-            em.close();
+            if (em.isOpen()) {
+                em.close();
+            }
         }
     }
 
@@ -1119,5 +1133,62 @@ public class ProdekanService {
 
     public void izmijeniSalu(String nazivZgrade, String stariNaziv, String noviNaziv) {
         salaDAO.izmijeniSalu(nazivZgrade, stariNaziv, noviNaziv);
+    }
+
+
+    public boolean zgradaExists(String naziv) {
+        return zgradaDAO.zgradaExists(naziv);
+    }
+
+    public boolean salaExists(String nazivZgrade, String nazivSale) {
+        return salaDAO.salaExists(nazivZgrade, nazivSale);
+    }
+
+    public void izbrisiZgraduPoNazivu(String naziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
+
+        try {
+            em.getTransaction().begin();
+
+            if (zgradaDAO.isZgradaInUse(naziv)) {
+                throw new IllegalStateException("Nije moguće obrisati zgradu '" + naziv + "', jer postoje zakazani termini u njenim salama.");
+            }
+
+            zgradaDAO.deleteByNaziv(naziv);
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
+    public void izbrisiSaluPoNazivu(String naziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        SalaDAO salaDAO = new SalaDAO(em);
+
+        try {
+            em.getTransaction().begin();
+
+            if (salaDAO.isSalaInUse(naziv)) {
+                throw new IllegalStateException("Nije moguće obrisati salu '" + naziv + "', jer u njoj postoje zakazani termini.");
+            }
+
+            salaDAO.deleteByNaziv(naziv);
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
     }
 }

@@ -2,7 +2,6 @@ package view.ProdekanPanel;
 
 import controller.SalaController;
 import controller.ZgradaController;
-import dto.SalaDTO;
 import dto.ZgradaDTO;
 import model.Zgrada;
 import model.Sala;
@@ -17,10 +16,8 @@ public class ZgradeISalePanel extends JPanel {
 
     private final DefaultListModel<String> zgradeModel = new DefaultListModel<>();
     private final JList<String> zgradeList = new JList<>(zgradeModel);
-
     private final DefaultListModel<String> saleModel = new DefaultListModel<>();
     private final JList<String> saleList = new JList<>(saleModel);
-
     private final ProdekanService service;
     private final ZgradaController zgradaController;
     private final SalaController salaController;
@@ -37,9 +34,14 @@ public class ZgradeISalePanel extends JPanel {
         JButton dodajZgraduBtn = new JButton("➕ Dodaj zgradu");
         dodajZgraduBtn.addActionListener(e -> {
             String naziv = JOptionPane.showInputDialog(this, "Unesite naziv nove zgrade:");
-            ZgradaDTO dto = new ZgradaDTO();
-            dto.setNaziv(naziv);
             if (naziv != null && !naziv.isBlank()) {
+                // PROVJERA jedinstvenosti imena zgrade
+                if (service.zgradaExists(naziv)) {
+                    JOptionPane.showMessageDialog(this, "Zgrada sa nazivom '" + naziv + "' već postoji.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                ZgradaDTO dto = new ZgradaDTO();
+                dto.setNaziv(naziv);
                 zgradaController.dodajZgradu(dto);
                 refreshZgrade();
             }
@@ -49,13 +51,16 @@ public class ZgradeISalePanel extends JPanel {
         obrisiZgraduBtn.addActionListener(e -> {
             String selected = zgradeList.getSelectedValue();
             if (selected != null) {
-                int potvrda = JOptionPane.showConfirmDialog(this, "Obrisati zgradu: " + selected + "?");
-                ZgradaDTO dto = new ZgradaDTO();
-                dto.setNaziv(selected);
+                int potvrda = JOptionPane.showConfirmDialog(this, "Da li ste sigurni da želite obrisati zgradu: " + selected + "?");
                 if (potvrda == JOptionPane.YES_OPTION) {
-                    zgradaController.izbrisiZgradu(dto);
-                    refreshZgrade();
-                    saleModel.clear();
+                    try {
+                        zgradaController.izbrisiZgraduPoNazivu(selected);
+                        refreshZgrade();
+                        saleModel.clear();
+                        JOptionPane.showMessageDialog(this, "Zgrada uspješno obrisana.");
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
+                    }
                 }
             }
         });
@@ -67,15 +72,17 @@ public class ZgradeISalePanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Molimo odaberite zgradu koju želite izmijeniti.");
                 return;
             }
-
             String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za zgradu:", selectedZgrada);
             if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedZgrada)) {
+                if (service.zgradaExists(noviNaziv)) {
+                    JOptionPane.showMessageDialog(this, "Zgrada sa nazivom '" + noviNaziv + "' već postoji.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
                 zgradaController.izmijeniZgradu(selectedZgrada, noviNaziv);
                 refreshZgrade();
                 saleModel.clear();
             }
         });
-
 
         JButton dodajSaluBtn = new JButton("➕ Dodaj salu");
         dodajSaluBtn.addActionListener(e -> {
@@ -86,6 +93,10 @@ public class ZgradeISalePanel extends JPanel {
             }
             String nazivSale = JOptionPane.showInputDialog(this, "Unesite naziv nove sale:");
             if (nazivSale != null && !nazivSale.isBlank()) {
+                if (service.salaExists(selectedZgrada, nazivSale)) {
+                    JOptionPane.showMessageDialog(this, "Sala '" + nazivSale + "' već postoji u zgradi '" + selectedZgrada + "'.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
                 salaController.dodajZgraduISalu(selectedZgrada, nazivSale);
                 refreshSale(selectedZgrada);
             }
@@ -94,13 +105,17 @@ public class ZgradeISalePanel extends JPanel {
         JButton obrisiSaluBtn = new JButton("🗑️ Obriši salu");
         obrisiSaluBtn.addActionListener(e -> {
             String selectedSala = saleList.getSelectedValue();
-            String selectedZgrada = zgradeList.getSelectedValue(); // Dohvati i zgradu
-            SalaDTO dto = new SalaDTO();
-            dto.setNaziv(selectedSala);
+            String selectedZgrada = zgradeList.getSelectedValue();
             if (selectedZgrada != null && selectedSala != null) {
-                // Potrebno je prilagoditi i brisanje da bude nedvosmisleno
-                salaController.izbrisiSalu(selectedZgrada, selectedSala);
-                refreshSale(selectedZgrada);
+                if (JOptionPane.showConfirmDialog(this, "Da li ste sigurni da želite obrisati salu '" + selectedSala + "'?", "Potvrda brisanja", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                    try {
+                        salaController.izbrisiSaluPoNazivu(selectedSala);
+                        refreshZgrade();
+                        JOptionPane.showMessageDialog(this, "Sala uspješno obrisana.");
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
             } else {
                 JOptionPane.showMessageDialog(this, "Odaberite zgradu i salu za brisanje.");
             }
@@ -110,24 +125,27 @@ public class ZgradeISalePanel extends JPanel {
         izmijeniSaluBtn.addActionListener(e -> {
             String selectedSala = saleList.getSelectedValue();
             String selectedZgrada = zgradeList.getSelectedValue();
-
             if (selectedZgrada == null || selectedSala == null) {
                 JOptionPane.showMessageDialog(this, "Odaberite salu i odgovarajuću zgradu.");
                 return;
             }
-
             String noviNaziv = JOptionPane.showInputDialog(this, "Unesite novi naziv za salu:", selectedSala);
             if (noviNaziv != null && !noviNaziv.isBlank() && !noviNaziv.equals(selectedSala)) {
                 try {
+                    // Pozivamo servisnu metodu koja interno poziva vašu novu DAO metodu
                     salaController.izmijeniSalu(selectedZgrada, selectedSala, noviNaziv);
                     refreshSale(selectedZgrada);
                 } catch (IllegalArgumentException ex) {
+                    // Uhvati grešku iz DAO/servisnog sloja i prikaži je korisniku
                     JOptionPane.showMessageDialog(this, ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                } catch (Exception ex) {
+                    // Uhvati bilo koju drugu neočekivanu grešku
+                    JOptionPane.showMessageDialog(this, "Došlo je do neočekivane greške.", "Greška", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });
 
-
+        // Ostatak panela ostaje isti...
         zgradeList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 String selected = zgradeList.getSelectedValue();

@@ -33,4 +33,6 @@ public class SalaController {
             throw e;
         }
     }
+    public void izbrisiSaluPoNazivu(String naziv){service.izbrisiSaluPoNazivu(naziv);}
+
 }

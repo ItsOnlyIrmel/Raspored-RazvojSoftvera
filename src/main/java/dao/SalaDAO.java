@@ -183,4 +183,38 @@ public class SalaDAO {
         }
     }
 
+    public boolean salaExists(String nazivZgrade, String nazivSale) {
+        try {
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT COUNT(s) FROM Sala s WHERE LOWER(s.naziv) = LOWER(:nazivSale) AND LOWER(s.zgrada.naziv) = LOWER(:nazivZgrade)", Long.class);
+            query.setParameter("nazivSale", nazivSale);
+            query.setParameter("nazivZgrade", nazivZgrade);
+            Long count = query.getSingleResult();
+            return count > 0;
+        } catch (NoResultException e) {
+            return false;
+        }
+    }
+    public boolean isSalaInUse(String nazivSale) {
+        try {
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT COUNT(r) FROM Raspored r WHERE r.sala.naziv = :nazivSale", Long.class);
+            query.setParameter("nazivSale", nazivSale);
+            Long count = query.getSingleResult();
+            return count > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return true;
+        }
+    }
+    public void deleteByNaziv(String naziv){
+        Sala sala = findByNaziv(naziv);
+        if (sala != null){
+            em.remove(sala);
+        }
+        else {
+            System.out.println("Sala s imenom " + naziv + " nije pronađena.");
+        }
+    }
+
 }

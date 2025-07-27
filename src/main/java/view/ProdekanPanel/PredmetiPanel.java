@@ -113,9 +113,18 @@ public class PredmetiPanel extends JPanel {
                     poruka("Naziv ne može biti prazan.");
                     return;
                 }
+                boolean isChanged = !noviNaziv.equalsIgnoreCase(selected.getNaziv()) || !noviSemestar.equals(selected.getSemestar());
 
-                predmetController.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
-                ucitajSvePredmete();
+                if (isChanged && predmetPostoji(noviNaziv, noviSemestar)) {
+                    poruka("Predmet sa nazivom '" + noviNaziv + "' već postoji u semestru " + noviSemestar + ".");
+                    return;
+                }
+                try {
+                    predmetController.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
+                    ucitajSvePredmete();
+                } catch (Exception ex) {
+                    poruka("Greška: " + ex.getMessage());
+                }
             }
         });
 

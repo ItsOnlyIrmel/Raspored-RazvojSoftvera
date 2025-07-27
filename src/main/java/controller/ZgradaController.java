@@ -19,4 +19,6 @@ public class ZgradaController {
     public void izmijeniZgradu(String stariNaziv, String noviNaziv){
         service.izmijeniZgradu(stariNaziv, noviNaziv);
     }
+
+    public void izbrisiZgraduPoNazivu(String naziv){service.izbrisiZgraduPoNazivu(naziv);}
 }
