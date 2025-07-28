@@ -207,10 +207,10 @@ public class TerminiIGrupePanel extends JPanel {
         if (potvrda == JOptionPane.YES_OPTION) {
             try {
                 grupaController.obrisiGrupu(dto.getId());
-                JOptionPane.showMessageDialog(this, "Grupa obrisana.", "Informacija", JOptionPane.INFORMATION_MESSAGE);
                 ucitajGrupe();
+                JOptionPane.showMessageDialog(this, "Grupa obrisana.", "Informacija", JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Greška prilikom brisanja grupe: " + ex.getMessage(),
+                JOptionPane.showMessageDialog(this, "Brisanje nije moguće: " + ex.getMessage(),
                         "Greška", JOptionPane.ERROR_MESSAGE);
             }
         }

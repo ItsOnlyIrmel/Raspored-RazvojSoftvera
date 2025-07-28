@@ -82,4 +82,22 @@ public class GrupaDAO {
         }
     }
 
+    public boolean isGrupaInUse(Integer grupaId) {
+        try {
+            Grupa grupa = findById(grupaId);
+            if (grupa == null) {
+                System.err.println("Grupa s ID " + grupaId + " nije pronađena.");
+                return false;
+            }
+
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT COUNT(r) FROM Raspored r WHERE r.grupa.id = :grupaId", Long.class);
+            query.setParameter("grupaId", grupa.getId());
+            Long count = query.getSingleResult();
+            return count > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return true;
+        }
+    }
 }

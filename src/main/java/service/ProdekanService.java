@@ -489,13 +489,15 @@ public class ProdekanService {
         EntityManager em = JPAUtil.getEntityManager();
         GrupaDAO grupaDAO = new GrupaDAO(em);
 
-        em.getTransaction().begin();
         try {
+            em.getTransaction().begin();
+            if (grupaDAO.isGrupaInUse(grupaId))
+                throw new IllegalArgumentException("Nije moguće obrisati grupu jer su za nju zakazani termini.");
             grupaDAO.deleteById(grupaId);
             em.getTransaction().commit();
         } catch (Exception e) {
             em.getTransaction().rollback();
-            e.printStackTrace();
+            throw e;
         } finally {
             em.close();
         }
