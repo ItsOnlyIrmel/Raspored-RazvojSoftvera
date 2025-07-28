@@ -141,6 +141,7 @@ public class AkademskeGodineSemestriPanel extends JPanel {
                     SemestarDTO dto = SemestarMapper.toDTO(selektovani);
                     semestarController.obrisiSemestar(dto.getId());
                     refreshSemestriLista();
+                    JOptionPane.showMessageDialog(this, "Semestar uspješno obrisan.");
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Greška prilikom brisanja: " + ex.getMessage(),
                             "Greška", JOptionPane.ERROR_MESSAGE);

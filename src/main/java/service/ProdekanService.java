@@ -331,8 +331,10 @@ public class ProdekanService {
         EntityManager em = JPAUtil.getEntityManager();
         SemestarDAO dao = new SemestarDAO(em);
 
-        em.getTransaction().begin();
         try {
+            em.getTransaction().begin();
+            if (dao.isSemestarInUse(id))
+                throw new IllegalArgumentException("Nije moguće obrisati semestar jer su u njemu aktivni predmeti.");
             Semestar semestar = dao.findById(id);
             if (semestar == null) {
                 System.out.println("Semestar nije pronađen.");
@@ -346,7 +348,7 @@ public class ProdekanService {
             System.out.println("Semestar obrisan.");
         } catch (Exception e) {
             em.getTransaction().rollback();
-            e.printStackTrace();
+            throw e;
         } finally {
             em.close();
         }

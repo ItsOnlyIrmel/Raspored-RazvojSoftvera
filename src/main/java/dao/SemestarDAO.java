@@ -52,4 +52,24 @@ public class SemestarDAO {
 
 
     public void update(Semestar postojeci) {em.merge(postojeci);}
+
+    public boolean isSemestarInUse(Integer semestarId) {
+        try {
+            Semestar semestar = findById(semestarId);
+            if (semestar == null) {
+                System.err.println("Semestar s ID " + semestarId + " nije pronađen.");
+                return false;
+            }
+
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT COUNT(p) FROM Predmet p WHERE p.semestar = :semestar", Long.class);
+            query.setParameter("semestar", semestar.getBroj());
+            Long count = query.getSingleResult();
+            return count > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return true;
+        }
+    }
+
 }
