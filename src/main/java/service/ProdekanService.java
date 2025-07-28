@@ -334,7 +334,7 @@ public class ProdekanService {
         try {
             em.getTransaction().begin();
             if (dao.isSemestarInUse(id))
-                throw new IllegalArgumentException("Nije moguće obrisati semestar jer su u njemu aktivni predmeti.");
+                throw new IllegalArgumentException("Nije moguće obrisati semestar jer su u njemu aktivni predmeti ili grupe.");
             Semestar semestar = dao.findById(id);
             if (semestar == null) {
                 System.out.println("Semestar nije pronađen.");

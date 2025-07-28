@@ -61,15 +61,23 @@ public class SemestarDAO {
                 return false;
             }
 
-            TypedQuery<Long> query = em.createQuery(
+            TypedQuery<Long> predmetQuery = em.createQuery(
                     "SELECT COUNT(p) FROM Predmet p WHERE p.semestar = :semestar", Long.class);
-            query.setParameter("semestar", semestar.getBroj());
-            Long count = query.getSingleResult();
-            return count > 0;
+            predmetQuery.setParameter("semestar", semestar.getBroj());
+            Long brojPredmeta = predmetQuery.getSingleResult();
+
+            TypedQuery<Long> grupaQuery = em.createQuery(
+                    "SELECT COUNT(g) FROM Grupa g WHERE g.semestar = :semestar", Long.class);
+            grupaQuery.setParameter("semestar", semestar);
+            Long brojGrupa = grupaQuery.getSingleResult();
+
+            return brojPredmeta > 0 || brojGrupa > 0;
+
         } catch (Exception e) {
             e.printStackTrace();
             return true;
         }
     }
+
 
 }
