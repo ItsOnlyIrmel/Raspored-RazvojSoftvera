@@ -84,4 +84,17 @@ public class PredmetDAO {
         return query.getResultList();
     }
 
+    public boolean isPredmetInUse(String nazivPredmeta, int semestar) {
+        try {
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT COUNT(r) FROM Raspored r WHERE r.predmet.naziv = :nazivPredmeta AND r.predmet.semestar = :semestar", Long.class);
+            query.setParameter("nazivPredmeta", nazivPredmeta);
+            query.setParameter("semestar", semestar);
+            Long count = query.getSingleResult();
+            return count > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return true;
+        }
+    }
 }

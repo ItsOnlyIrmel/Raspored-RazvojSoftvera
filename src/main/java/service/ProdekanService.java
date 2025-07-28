@@ -100,8 +100,10 @@ public class ProdekanService {
         EntityManager em = JPAUtil.getEntityManager();
         PredmetDAO predmetDAO = new PredmetDAO(em);
 
-        em.getTransaction().begin();
         try {
+            em.getTransaction().begin();
+            if (predmetDAO.isPredmetInUse(naziv, semestar))
+                throw new IllegalArgumentException("Nije moguće obrisati predmet '" + naziv + "', u semestru " + semestar + ", jer su za njega zakazani termini.");
             Predmet p = predmetDAO.findByNazivISemestar(naziv, semestar);
             if (p == null) {
                 em.getTransaction().rollback();
@@ -111,7 +113,7 @@ public class ProdekanService {
             em.getTransaction().commit();
         } catch (Exception e) {
             em.getTransaction().rollback();
-            e.printStackTrace();
+            throw e;
         } finally {
             em.close();
         }

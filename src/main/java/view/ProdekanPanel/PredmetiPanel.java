@@ -80,9 +80,14 @@ public class PredmetiPanel extends JPanel {
         obrisiPredmetBtn.addActionListener(e -> {
             PredmetDTO selected = predmetiList.getSelectedValue();
             if (selected != null && potvrda("Da li želite obrisati predmet: " + selected.getNaziv() + "?")) {
-                predmetController.izbrisiPredmet(selected.getNaziv(), selected.getSemestar());
-                ucitajSvePredmete();
-                clearCheckboxes();
+                try {
+                    predmetController.izbrisiPredmet(selected.getNaziv(), selected.getSemestar());
+                    ucitajSvePredmete();
+                    clearCheckboxes();
+                    JOptionPane.showMessageDialog(this, "Zgrada uspješno obrisana.");
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
