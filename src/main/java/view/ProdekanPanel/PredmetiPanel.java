@@ -84,7 +84,7 @@ public class PredmetiPanel extends JPanel {
                     predmetController.izbrisiPredmet(selected.getNaziv(), selected.getSemestar());
                     ucitajSvePredmete();
                     clearCheckboxes();
-                    JOptionPane.showMessageDialog(this, "Zgrada uspješno obrisana.");
+                    JOptionPane.showMessageDialog(this, "Predmet uspješno obrisan.");
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
                 }
@@ -268,10 +268,14 @@ public class PredmetiPanel extends JPanel {
             }
 
             if (!potvrda("Da li ste sigurni da želite obrisati usmjerenje '" + naziv + "'?")) return;
-
-            usmjerenjeController.obrisi(naziv);
-            nazivUsmjerenjaField.setText("");
-            refresh();
+            try {
+                 usmjerenjeController.obrisi(naziv);
+                    nazivUsmjerenjaField.setText("");
+                    refresh();
+                    JOptionPane.showMessageDialog(this, "Usmjerenje uspješno obrisano.");
+            }  catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
+            }
         });
 
         upravljanjeUsmjerenjimaPanel.add(dodajUsmjerenjeBtn);

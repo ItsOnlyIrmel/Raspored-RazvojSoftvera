@@ -225,8 +225,11 @@ public class ProdekanService {
         EntityManager em = JPAUtil.getEntityManager();
         UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
 
-        em.getTransaction().begin();
         try {
+            em.getTransaction().begin();
+            if (usmjerenjeDAO.isUsmjerenjeInUse(naziv))
+                throw new IllegalArgumentException("Nije moguće obrisati usmjerenje '" + naziv + ", jer su u njemu aktivni predmeti.");
+
             Usmjerenje u = usmjerenjeDAO.findByNaziv(naziv);
             if (u == null) {
                 System.out.println("Usmjerenje ne postoji.");
@@ -238,7 +241,7 @@ public class ProdekanService {
             System.out.println("Usmjerenje obrisano.");
         } catch (Exception e) {
             em.getTransaction().rollback();
-            e.printStackTrace();
+            throw e;
         } finally {
             em.close();
         }

@@ -31,4 +31,17 @@ public class UsmjerenjeDAO {
     }
 
     public void delete(Usmjerenje usmjerenje){em.remove(usmjerenje);}
+
+    public boolean isUsmjerenjeInUse(String nazivUsmjerenja) {
+        try {
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT COUNT(p) FROM Predmet p JOIN p.usmjerenja u WHERE u.naziv = :nazivUsmjerenja", Long.class);
+            query.setParameter("nazivUsmjerenja", nazivUsmjerenja);
+            Long count = query.getSingleResult();
+            return count > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return true;
+        }
+    }
 }
