@@ -1,6 +1,7 @@
 package view.ProdekanPanel;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
@@ -236,8 +237,8 @@ public class ProdekanPanel extends JPanel {
 
             if (tamnaTema) {
                 pozadinaRasporeda = Color.BLACK;
-                bojaGridLinija = Color.darkGray;
-                bojaTeksta = Color.GRAY;
+                bojaGridLinija = Color.WHITE;
+                bojaTeksta = Color.WHITE;
                 bojaSlotPozadine = new Color(50, 50, 50);
                 bojaDanaPozadine = new Color(70, 70, 70);
                 bojaBorderaTermina = Color.WHITE;
@@ -372,13 +373,24 @@ public class ProdekanPanel extends JPanel {
                         int h = (int) (durMin * pixelsPerMinute);
 
                         JPanel terminPanel = new JPanel(new BorderLayout());
-                        terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
-                        terminPanel.setBackground(switch (termin.getTipCasa()) {
-                            case PREDAVANJA -> new Color(255, 200, 200);
-                            case AUDITORNE -> new Color(198, 232, 255);
-                            case LABORATORIJSKE -> new Color(200, 255, 200);
-                        });
 
+                        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+                        Color background;
+                        if (isDark) {
+                            background = switch (termin.getTipCasa()) {
+                                case PREDAVANJA -> new Color(255, 100, 100);
+                                case AUDITORNE -> new Color(100, 150, 255);
+                                case LABORATORIJSKE -> new Color(100, 220, 100);
+                            };
+                        } else {
+                            background = switch (termin.getTipCasa()) {
+                                case PREDAVANJA -> new Color(255, 125, 125);
+                                case AUDITORNE -> new Color(120, 150, 255);
+                                case LABORATORIJSKE -> new Color(125, 255, 125);
+                            };
+                        }
+                        terminPanel.setBackground(background);
+                        terminPanel.setOpaque(true);
                         String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
                                 termin.getPredmet().getNaziv(),
                                 termin.getGrupa().getOznaka(),
@@ -388,9 +400,9 @@ public class ProdekanPanel extends JPanel {
                         JLabel label = new JLabel(text, SwingConstants.CENTER);
                         label.setFont(new Font("SansSerif", Font.PLAIN, 11));
                         label.setForeground(bojaTeksta);
-                        terminPanel.add(label, BorderLayout.CENTER);
                         terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
                         terminPanel.setBounds(x, y, w, h);
+                        terminPanel.add(label, BorderLayout.CENTER);
                         add(terminPanel);
 
                         terminPanel.addMouseListener(new MouseAdapter() {

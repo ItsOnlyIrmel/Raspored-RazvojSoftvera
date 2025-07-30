@@ -308,8 +308,8 @@ public class StudentPanel extends JPanel {
 
             if (tamnaTema) {
                 pozadinaRasporeda = Color.BLACK;
-                bojaGridLinija = Color.darkGray;
-                bojaTeksta = Color.GRAY;
+                bojaGridLinija = Color.WHITE;
+                bojaTeksta = Color.WHITE;
                 bojaSlotPozadine = new Color(50, 50, 50);
                 bojaDanaPozadine = new Color(70, 70, 70);
                 bojaBorderaTermina = Color.WHITE;
@@ -451,13 +451,23 @@ public class StudentPanel extends JPanel {
                         int h = (int) (durMin * pixelsPerMinute);
 
                         JPanel terminPanel = new JPanel(new BorderLayout());
+                        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
                         terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
-                        terminPanel.setBackground(switch (termin.getTipCasa()) {
-                            case PREDAVANJA -> new Color(255, 200, 200);
-                            case AUDITORNE -> new Color(198, 232, 255);
-                            case LABORATORIJSKE -> new Color(200, 255, 200);
-                        });
-
+                        Color background;
+                        if (isDark) {
+                            background = switch (termin.getTipCasa()) {
+                                case PREDAVANJA -> new Color(255, 100, 100, 90);
+                                case AUDITORNE -> new Color(100, 150, 255, 90);
+                                case LABORATORIJSKE -> new Color(100, 220, 100, 90);
+                            };
+                        } else {
+                            background = switch (termin.getTipCasa()) {
+                                case PREDAVANJA -> new Color(255, 0, 0, 90);
+                                case AUDITORNE -> new Color(0, 100, 255, 90);
+                                case LABORATORIJSKE -> new Color(0, 150, 0, 90);
+                            };
+                        }
+                        terminPanel.setBackground(background);
                         String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
                                 termin.getPredmet().getNaziv(),
                                 termin.getGrupa().getOznaka(),
