@@ -67,6 +67,30 @@ public class StudentPanel extends JPanel {
             }
         });
 
+        JToggleButton themeToggleBtn = new JToggleButton("🌙 Tamna Tema");
+        themeToggleBtn.setSelected(false);
+
+        themeToggleBtn.addActionListener(e -> {
+            try {
+                if (themeToggleBtn.isSelected()) {
+                    UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatDarkLaf());
+                    themeToggleBtn.setText("☀️ Svijetla Tema");
+                } else {
+                    UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatLightLaf());
+                    themeToggleBtn.setText("🌙 Tamna Tema");
+                }
+
+                JFrame topFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+                SwingUtilities.updateComponentTreeUI(topFrame);
+                schedulePanel.postaviBojeZaTemu(themeToggleBtn.isSelected());
+
+            } catch (Exception ex) {
+                System.err.println("Greška prilikom promjene teme: " + ex.getMessage());
+            }
+        });
+
+        buttonPanel.add(themeToggleBtn);
+
         JButton resetujFiltereBtn = new JButton("↩️ Resetuj filtere");
         buttonPanel.add(resetujFiltereBtn);
         resetujFiltereBtn.addActionListener(e -> resetFilters());
@@ -219,6 +243,15 @@ public class StudentPanel extends JPanel {
         private final LocalTime pocetakRasporeda = LocalTime.parse("08:00");
         private final LocalTime krajRasporeda = LocalTime.parse("20:00");
 
+        private Color pozadinaRasporeda = Color.WHITE;
+        private Color bojaGridLinija = Color.LIGHT_GRAY;
+        private Color bojaTeksta = Color.BLACK;
+        private Color bojaSlotPozadine = new Color(210, 210, 210);
+        private Color bojaDanaPozadine = new Color(230, 230, 230);
+        private boolean tamnaTemaAktivna = false;
+        private Color bojaBorderaTermina = Color.DARK_GRAY;
+        private Color bojaHoverBorderaTermina = Color.BLACK;
+
         public SchedulePanel() {
             setLayout(null);
             setBackground(Color.WHITE);
@@ -270,6 +303,32 @@ public class StudentPanel extends JPanel {
             }
         }
 
+        public void postaviBojeZaTemu(boolean tamnaTema) {
+            tamnaTemaAktivna = tamnaTema;
+
+            if (tamnaTema) {
+                pozadinaRasporeda = Color.BLACK;
+                bojaGridLinija = Color.darkGray;
+                bojaTeksta = Color.GRAY;
+                bojaSlotPozadine = new Color(50, 50, 50);
+                bojaDanaPozadine = new Color(70, 70, 70);
+                bojaBorderaTermina = Color.WHITE;
+                bojaHoverBorderaTermina = new Color(255, 255, 255);
+            } else {
+                pozadinaRasporeda = Color.WHITE;
+                bojaGridLinija = Color.LIGHT_GRAY;
+                bojaTeksta = Color.BLACK;
+                bojaSlotPozadine = new Color(210, 210, 210);
+                bojaDanaPozadine = new Color(230, 230, 230);
+                bojaBorderaTermina = Color.DARK_GRAY;
+                bojaHoverBorderaTermina = Color.BLACK;
+            }
+
+            setBackground(pozadinaRasporeda);
+            nacrtajPrazanRaspored();
+            refreshSchedule(service.getSviTerminiRasporedaDTO());
+        }
+
         private double getPixelsPerMinute() {
             long totalMinutes = ChronoUnit.MINUTES.between(pocetakRasporeda, krajRasporeda);
             int totalPixelHeight = vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT;
@@ -294,8 +353,9 @@ public class StudentPanel extends JPanel {
                 JLabel slotLabel = new JLabel("<html><div style='text-align:center;'>" + vremenskiSlotovi[i][0] +
                         "<br>" + vremenskiSlotovi[i][1] + "</div></html>", SwingConstants.CENTER);
                 slotLabel.setOpaque(true);
-                slotLabel.setBackground(new Color(210, 210, 210));
-                slotLabel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+                slotLabel.setBackground(bojaSlotPozadine);
+                slotLabel.setForeground(bojaTeksta);
+                slotLabel.setBorder(BorderFactory.createLineBorder(bojaGridLinija));
                 slotLabel.setBounds(0, y, HEADER_WIDTH, CELL_HEIGHT_PER_SLOT);
                 add(slotLabel);
             }
@@ -305,8 +365,9 @@ public class StudentPanel extends JPanel {
                 int x = HEADER_WIDTH + i * colWidth;
                 JLabel danLabel = new JLabel("<html><center>" + dani[i] + "</center></html>", SwingConstants.CENTER);
                 danLabel.setOpaque(true);
-                danLabel.setBackground(new Color(230, 230, 230));
-                danLabel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+                danLabel.setBackground(bojaDanaPozadine);
+                danLabel.setForeground(bojaTeksta);
+                danLabel.setBorder(BorderFactory.createLineBorder(bojaGridLinija));
                 danLabel.setBounds(x, 0, colWidth, HEADER_HEIGHT);
                 add(danLabel);
             }
@@ -405,8 +466,9 @@ public class StudentPanel extends JPanel {
 
                         JLabel label = new JLabel(text, SwingConstants.CENTER);
                         label.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                        label.setForeground(bojaTeksta);
                         terminPanel.add(label, BorderLayout.CENTER);
-
+                        terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
                         terminPanel.setBounds(x, y, w, h);
                         add(terminPanel);
                     }
