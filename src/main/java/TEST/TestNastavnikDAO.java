@@ -14,10 +14,10 @@ public class TestNastavnikDAO {
             em.getTransaction().begin();
             //TEST CREATE
             Nastavnik novi=new Nastavnik();
-            novi.setUsername("Irmel");
-            novi.setPassword("1234");
-            novi.setZvanje("vanredni");
-            novi.setOdsjek("TK");
+            novi.setUsername("Huso");
+            novi.setPassword("123");
+            novi.setZvanje("doktor");
+            novi.setOdsjek("RI");
 
             dao.insert(novi);
             System.out.println("✔ Nastavnik dodat.");
