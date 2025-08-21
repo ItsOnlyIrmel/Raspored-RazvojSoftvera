@@ -11,9 +11,16 @@ public class Rezervacija {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false)
     private LocalDate datum;
+
+    @Column(nullable = false)
     private LocalTime vrijeme_pocetka;
+
+    @Column(nullable = false)
     private LocalTime vrijeme_kraja;
+
+    @Column(nullable = false)
     private String svrha;
 
     @ManyToOne
@@ -22,7 +29,6 @@ public class Rezervacija {
     @ManyToOne
     private Nastavnik nastavnik;
 
-    // Getteri i setteri...
     public Integer getId() { return id; }
     public void setDatum(LocalDate datum) { this.datum = datum; }
     public void setVrijemePocetka(LocalTime vrijeme_pocetka) { this.vrijeme_pocetka = vrijeme_pocetka; }

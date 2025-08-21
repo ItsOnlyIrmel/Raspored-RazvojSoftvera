@@ -13,12 +13,10 @@ public class StudentDAO {
         this.em = em;
     }
 
-    // CREATE
     public void insert(Student s) {
         em.persist(s);
     }
 
-    // READ
     public Student findById(Integer id) {
         return em.find(Student.class, id);
     }
@@ -45,7 +43,6 @@ public class StudentDAO {
         return em.createQuery("SELECT s FROM Student s", Student.class).getResultList();
     }
 
-    // UPDATE
     public void updateById(Integer id, String noviUsername, String noviPassword) {
         Student student = findById(id);
         if (student != null) {
@@ -61,7 +58,6 @@ public class StudentDAO {
         }
     }
 
-    // DELETE
     public void deleteById(Integer id) {
         Student student = findById(id);
         if (student != null) {

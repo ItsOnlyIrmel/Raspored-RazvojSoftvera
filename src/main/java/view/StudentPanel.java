@@ -1,10 +1,7 @@
 package view;
 
 import controller.*;
-import dto.GrupaDTO;
 import dto.RasporedDTO;
-import mapper.GrupaMapper;
-import mapper.RasporedMapper;
 import model.*;
 import service.ProdekanService;
 
@@ -12,8 +9,6 @@ import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.ItemListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -339,7 +334,7 @@ public class StudentPanel extends JPanel {
             removeAll();
 
 
-            int panelWidth = getWidth() > 0 ? getWidth() : 800; // fallback ako još nije renderovan
+            int panelWidth = getWidth() > 0 ? getWidth() : 800;
             int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
             int panelHeight = HEADER_HEIGHT + (vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT);
 

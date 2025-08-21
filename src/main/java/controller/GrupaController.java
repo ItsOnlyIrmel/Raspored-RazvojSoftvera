@@ -1,18 +1,10 @@
 package controller;
 
 
-import dao.PredmetDAO;
 import dto.GrupaDTO;
-import dto.UsmjerenjeDTO;
-import jakarta.persistence.EntityManager;
-import mapper.GrupaMapper;
 import model.*;
 import service.ProdekanService;
-import util.JPAUtil;
-
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class GrupaController {
     private final ProdekanService service;
@@ -30,10 +22,6 @@ public class GrupaController {
     public void obrisiGrupu(Integer grupaId){
         service.obrisiGrupu(grupaId);
     }
-
-//    public List<Grupa> getGrupeZaPredmetISemestar(Integer predmetId, Integer semestarId) {
-//        return service.getGrupeZaPredmetISemestar(predmetId, semestarId);
-//    }
 
     public List<Grupa> getGrupeZaSemestar(Integer semestarId) {
         return service.getGrupeZaSemestar(semestarId);

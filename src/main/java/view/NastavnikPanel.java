@@ -2,16 +2,11 @@ package view;
 
 import controller.RezervacijaController;
 import dto.RezervacijaDTO;
-import jakarta.persistence.EntityManager;
 import model.*;
-import service.IzvjestajGenerator;
 import service.NastavnikService;
-import util.JPAUtil;
-
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.text.html.parser.Entity;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,7 +18,7 @@ import java.util.Map;
 import java.util.Random;
 
 public class NastavnikPanel extends JPanel {
-    private Nastavnik nastavnik;  // The logged-in nastavnik
+    private Nastavnik nastavnik;
     private NastavnikService nastavnikService;
     private RezervacijaController rezervacijaController;
     private CardLayout cardLayout;

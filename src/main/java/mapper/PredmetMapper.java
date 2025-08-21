@@ -8,7 +8,6 @@ import java.util.stream.Collectors;
 
 public class PredmetMapper {
 
-    // Mapiranje iz entiteta u DTO
     public static PredmetDTO toDTO(Predmet p) {
         List<String> usmjerenjaNazivi = p.getUsmjerenja()
                 .stream()
@@ -23,7 +22,6 @@ public class PredmetMapper {
         );
     }
 
-    // Mapiranje iz DTO u entitet
     public static Predmet fromDTO(PredmetDTO dto) {
         Predmet p = new Predmet();
         p.setId(dto.getId());

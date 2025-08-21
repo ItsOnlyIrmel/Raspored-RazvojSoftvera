@@ -49,14 +49,12 @@ public class LoginController {
             return;
         }
 
-        // Pretpostavimo da KorisnikDAO.login(username, password) vraća korisnika ako su podaci ispravni
         Korisnik loginKorisnik = KorisnikDAO.login(username, password);
         if (loginKorisnik == null) {
             JOptionPane.showMessageDialog(loginFrame, "Pogrešna šifra.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        // Ako je došlo do uspešnog logina:
         loginFrame.dispose();
         switch (loginKorisnik.getUloga()) {
             case "prodekan":

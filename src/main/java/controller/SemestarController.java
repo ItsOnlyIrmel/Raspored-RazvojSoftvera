@@ -31,14 +31,4 @@ public class SemestarController {
     public void obrisiSemestar(Integer id) {
         service.obrisiSemestar(id);
     }
-
-//    public List<SemestarDTO> dohvatiSveSemestre() {
-//        List<Semestar> semesters = service.getAllSemesters();
-//        return semesters.stream().map(SemestarMapper::toDTO).collect(Collectors.toList());
-//    }
-//
-//    public SemestarDTO dohvatiSemestarPoId(Integer id) {
-//        Semestar semestar = service.getById(id);
-//        return SemestarMapper.toDTO(semestar);
-//    }
 }

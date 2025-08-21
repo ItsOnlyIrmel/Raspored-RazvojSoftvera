@@ -1,7 +1,6 @@
 package view.ProdekanPanel;
 
 import javax.swing.*;
-import javax.swing.border.Border;
 import javax.swing.border.LineBorder;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
@@ -12,17 +11,10 @@ import java.util.*;
 import java.util.List;
 
 import controller.*;
-import dto.GrupaDTO;
 import jakarta.persistence.EntityManager;
-import mapper.GrupaMapper;
 import model.Prodekan;
 import util.JPAUtil;
-import view.ProdekanPanel.ZgradeISalePanel;
-import view.ProdekanPanel.PredmetiPanel;
-import view.ProdekanPanel.TerminiIGrupePanel;
-import view.ProdekanPanel.TerminiPanel;
 import view.LoginFrame;
-import view.ProdekanPanel.AkademskeGodineSemestriPanel;
 import model.Raspored;
 import service.ProdekanService;
 
@@ -30,7 +22,6 @@ public class ProdekanPanel extends JPanel {
     private final Prodekan prodekan;
     private final ProdekanService service;
 
-    // Reference na panele (da možemo pozivati refresh)
     private ZgradeISalePanel zgradePanel;
     private PredmetiPanel predmetiPanel;
     private TerminiIGrupePanel grupePanel;

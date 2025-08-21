@@ -35,7 +35,6 @@ public class PredmetiPanel extends JPanel {
 
     private Integer primarnoUsmjerenjeId = null;
     private final Map<Integer, Integer> predmetPrimarnoUsmjerenjeMap = new HashMap<>();
-    // key: predmetId, value: primarnoUsmjerenjeId (prvo dodano)
     public PredmetiPanel(PredmetController controller, Runnable onUpdateSchedule) {
         this.predmetController = controller;
         this.onUpdateSchedule = onUpdateSchedule;

@@ -12,12 +12,10 @@ public class PredmetDAO {
     public PredmetDAO(EntityManager em) {
         this.em = em;
     }
-    //CREATE
     public void insert(Predmet predmet) {
         em.persist(predmet);
     }
 
-    //READ
     public Predmet findId(int id) {
         return em.createQuery(
                         "SELECT p FROM Predmet p LEFT JOIN FETCH p.usmjerenja WHERE p.id = :id", Predmet.class
@@ -43,7 +41,6 @@ public class PredmetDAO {
         ).getResultList();
     }
 
-    //UPDATE
     public void updateById(Integer id, String noviNaziv, Integer noviSemestar) {
         Predmet p = findId(id);
         if (p != null) {
@@ -56,7 +53,6 @@ public class PredmetDAO {
         }
     }
 
-    //DELETE
     public void deleteById(Integer id) {
         Predmet p = findId(id);
         if (p != null) {

@@ -29,6 +29,6 @@ public class UsmjerenjeDTO {
 
     @Override
     public String toString() {
-        return naziv; // Koristi se u ComboBox-ovima za prikaz naziva
+        return naziv;
     }
 }

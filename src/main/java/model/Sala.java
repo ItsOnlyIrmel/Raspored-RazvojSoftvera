@@ -11,12 +11,13 @@ public class Sala {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false)
     private String naziv;
+
     @ManyToOne
     @JoinColumn(name = "zgrada_id")
     private Zgrada zgrada;
 
-    // Getteri i setteri
 
     public Integer getId() {
         return id;

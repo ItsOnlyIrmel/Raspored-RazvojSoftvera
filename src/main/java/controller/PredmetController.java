@@ -1,10 +1,8 @@
 package controller;
 
 import dto.PredmetDTO;
-//import dto.UsmjerenjeDTO;
 import dto.UsmjerenjeDTO;
 import mapper.PredmetMapper;
-import model.Usmjerenje;
 import service.ProdekanService;
 
 import java.util.List;
@@ -37,18 +35,6 @@ public class PredmetController {
                 .map(PredmetMapper::toDTO)
                 .collect(Collectors.toList());
     }
-
-//    public List<PredmetDTO> filtrirajPoUsmjerenju(String nazivUsmjerenja) {
-//        return service.filtrirajPredmetePoUsmjerenju(nazivUsmjerenja).stream()
-//                .map(PredmetMapper::toDTO)
-//                .collect(Collectors.toList());
-//    }
-//
-//    public List<PredmetDTO> filtrirajPoSemestru(int semestar) {
-//        return service.filtrirajPredmetePoSemestru(semestar).stream()
-//                .map(PredmetMapper::toDTO)
-//                .collect(Collectors.toList());
-//    }
 
     public List<UsmjerenjeDTO> getAllUsmjerenja() {
         return service.getAllUsmjerenja();

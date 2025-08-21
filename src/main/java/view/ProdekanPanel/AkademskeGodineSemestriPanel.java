@@ -2,15 +2,12 @@ package view.ProdekanPanel;
 
 import controller.SemestarController;
 import dto.SemestarDTO;
-import jakarta.persistence.EntityManager;
 import mapper.SemestarMapper;
 import service.ProdekanService;
 import model.Semestar;
-import util.JPAUtil;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
 import java.util.List;
 
 public class AkademskeGodineSemestriPanel extends JPanel {

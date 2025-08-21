@@ -3,7 +3,6 @@ package service;
 import dto.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
 import mapper.SalaMapper;
@@ -460,17 +459,13 @@ public class ProdekanService {
         SemestarDAO semestarDAO = new SemestarDAO(em);
         NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
 
-        //Predmet predmet = predmetDAO.findId(predmetId);
         Semestar semestar = semestarDAO.findById(semestarId);
-        //Nastavnik nastavnik = nastavnikDAO.findById(nastavnikId);
 
         if (semestar != null) {
             Grupa g = new Grupa();
             g.setOznaka(oznaka);
             g.setTip(tip);
-            //g.setPredmet(predmet);
             g.setSemestar(semestar);
-            //g.setNastavnik(nastavnik);
 
             em.getTransaction().begin();
             try {
@@ -520,8 +515,6 @@ public class ProdekanService {
             }
             postojeca.setOznaka(grupa.getOznaka());
             postojeca.setTip(grupa.getTip());
-            //postojeca.setPredmet(grupa.getPredmet());
-           // postojeca.setNastavnik(grupa.getNastavnik());
             postojeca.setSemestar(grupa.getSemestar());
 
             dao.update(postojeca);
@@ -555,19 +548,6 @@ public class ProdekanService {
             em.close();
         }
     }
-
-
-//    public List<Grupa> getGrupeZaPredmetISemestar(Integer predmetId, Integer semestarId) {
-//        EntityManager em = JPAUtil.getEntityManager();
-//        try {
-//            return em.createQuery("SELECT g FROM Grupa g WHERE g.predmet.id = :pid AND g.semestar.id = :sid", Grupa.class)
-//                    .setParameter("pid", predmetId)
-//                    .setParameter("sid", semestarId)
-//                    .getResultList();
-//        } finally {
-//            em.close();
-//        }
-//    }
 
     public List<Grupa> getGrupeZaSemestar(Integer semestarId) {
         EntityManager em = JPAUtil.getEntityManager();
@@ -654,7 +634,7 @@ public class ProdekanService {
             Zgrada zgrada = zgradaDAO.findByNaziv(nazivZgrade);
 
             if (zgrada != null) {
-                System.out.println("Zgrada '" + nazivZgrade + "' već postoji.");//privremeno, treba ispisivati u GUI
+                System.out.println("Zgrada '" + nazivZgrade + "' već postoji.");
                 em.getTransaction().rollback();
                 return;
             }

@@ -2,7 +2,6 @@ package dao;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import model.Nastavnik;
 
 import java.util.List;
@@ -14,12 +13,10 @@ public class NastavnikDAO {
         this.em = em;
     }
 
-    //CREATE
     public void insert(Nastavnik n) {
         em.persist(n);
     }
 
-    //READ
     public Nastavnik findById(Integer id){
         return em.find(Nastavnik.class,id);
     }
@@ -40,7 +37,7 @@ public class NastavnikDAO {
     public List<Nastavnik> findAll(){
         return em.createQuery("SELECT n FROM Nastavnik n",Nastavnik.class).getResultList();
     }
-    //UPDATE
+
     public void updateById(Integer id,String noviUsername,String noviPassword){
         Nastavnik nastavnik=findById(id);
         if(nastavnik!=null){
@@ -57,7 +54,6 @@ public class NastavnikDAO {
         }
     }
 
-    //DELETE
     public void deleteById(Integer id){
         Nastavnik nastavnik=findById(id);
         if(nastavnik!=null){
@@ -67,7 +63,6 @@ public class NastavnikDAO {
 
     public List<Nastavnik> findNastavniciByPredmetId(Integer predmetId) {
         try {
-            // JPQL upit koji koristi navigaciju kroz entitete definisanu u @ManyToMany vezi
             String jpql = "SELECT n FROM Nastavnik n JOIN n.predmeti p WHERE p.id = :predmetId";
 
             TypedQuery<Nastavnik> query = em.createQuery(jpql, Nastavnik.class);
@@ -75,9 +70,8 @@ public class NastavnikDAO {
 
             return query.getResultList();
         } catch (Exception e) {
-            // Logujte grešku
             e.printStackTrace();
-            return List.of(); // Vrati praznu listu u slučaju greške
+            return List.of();
         }
     }
 }

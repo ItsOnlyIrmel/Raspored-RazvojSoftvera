@@ -2,7 +2,6 @@ package dao;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import model.Predmet;
 import model.Prodekan;
 
 import java.util.List;
@@ -13,13 +12,11 @@ public class ProdekanDAO {
     public ProdekanDAO(EntityManager em) {
         this.em = em;
     }
-    //CRUD
-    //CREATE-INSERT
-    //Dodavanje prodekana
+
     public void insert(Prodekan p) {
         em.persist(p);
     }
-    //READ-SELECT
+
     public Prodekan findById(Integer id) {
         return em.find(Prodekan.class, id);
     }
@@ -47,7 +44,7 @@ public class ProdekanDAO {
     public List<Prodekan> findAll() {
         return em.createQuery("SELECT p FROM Prodekan p", Prodekan.class).getResultList();
     }
-    //UPDATE-UPDATE
+
     public void updateById(Integer id, String noviUsername, String novaLozinka) {
         Prodekan p = findById(id);
         if (p != null) {
@@ -63,7 +60,6 @@ public class ProdekanDAO {
         }
     }
 
-    //DELETE-DELETE
     public void deleteById(Integer id) {
         Prodekan p = findById(id);
         if (p != null) {

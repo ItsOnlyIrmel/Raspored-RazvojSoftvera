@@ -1,7 +1,5 @@
 package dto;
 
-import model.Usmjerenje;
-
 import java.util.List;
 
 public class PredmetDTO {

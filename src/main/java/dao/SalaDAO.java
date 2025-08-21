@@ -3,7 +3,6 @@ package dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import model.Sala;
 import model.Zgrada;
 
@@ -16,17 +15,16 @@ public class SalaDAO {
         this.em = em;
     }
 
-    //CREATE
     public void insert(Sala sala) {
         em.persist(sala);
     }
+
     public void merge(Sala sala) {em.merge(sala);}
-    //READ
+
     public Sala findById(Integer id) {
         return em.find(Sala.class, id);
     }
 
-    // Pronalazak po nazivu + zgradi
     public Sala findByNazivIZgrada(String naziv, String nazivZgrade) {
         TypedQuery<Sala> query = em.createQuery(
                 "SELECT s FROM Sala s WHERE s.naziv = :naziv AND s.zgrada.naziv = :nazivZgrade",
@@ -37,7 +35,6 @@ public class SalaDAO {
         return query.getResultStream().findFirst().orElse(null);
     }
 
-    // Pronalazak po nazivu
     public Sala findByNaziv(String naziv) {
         TypedQuery<Sala> query = em.createQuery(
                 "SELECT s FROM Sala s WHERE s.naziv = :naziv",
@@ -47,14 +44,10 @@ public class SalaDAO {
         return query.getResultStream().findFirst().orElse(null);
     }
 
-    //Pronadji sve
     public List<Sala> findAll() {
         return em.createQuery("SELECT s FROM Sala s", Sala.class).getResultList();
     }
 
-
-    //ja dodala
-    // Pronalazak svih sala za datu zgradu
     public List<Sala> findByZgrada(Zgrada zgrada) {
     TypedQuery<Sala> query = em.createQuery(
             "SELECT s FROM Sala s WHERE s.zgrada = :zgrada",
@@ -64,19 +57,14 @@ public class SalaDAO {
     return query.getResultList();
     }
 
-
-    //UPDATE
     public void updateById(Integer id, String noviNaziv, String nazivZgrade) {
         Sala sala = em.find(Sala.class, id);
         if (sala != null) {
-            // Ažuriraj naziv sale
             if (noviNaziv != null && !noviNaziv.isBlank()) {
                 sala.setNaziv(noviNaziv);
             }
 
-            // Ažuriraj zgradu ako je potrebno
             if (nazivZgrade != null && !nazivZgrade.isBlank()) {
-                // Pronađi zgradu po nazivu (ili kreiraj novu)
                 Zgrada zgrada = em.createQuery("SELECT z FROM Zgrada z WHERE z.naziv = :naziv", Zgrada.class)
                         .setParameter("naziv", nazivZgrade)
                         .getResultStream()
@@ -98,7 +86,6 @@ public class SalaDAO {
         }
     }
 
-    // DELETE
     public void deleteById(Integer id) {
         Sala sala = findById(id);
         if (sala != null) {

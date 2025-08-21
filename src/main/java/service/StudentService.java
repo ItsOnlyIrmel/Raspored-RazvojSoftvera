@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class StudentService {
-   // private EntityManagerFactory emf = Persistence.createEntityManagerFactory();
     public List<Raspored> filtrirajRaspored(String godina, String usmjerenje, String predmet, String nastavnik, String dan, String tipCasa) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
@@ -63,7 +62,6 @@ public class StudentService {
             PredmetDTO dto = new PredmetDTO();
             dto.setId(p.getId());
             dto.setNaziv(p.getNaziv());
-            // Ostala polja ako treba
             dtoList.add(dto);
         }
         return dtoList;
@@ -76,7 +74,7 @@ public class StudentService {
         for (Nastavnik n : nastavnici) {
             NastavnikDTO dto = new NastavnikDTO();
             dto.setId(n.getId());
-            dto.setUsername(n.getUsername()); // ili getUsername ako želiš
+            dto.setUsername(n.getUsername());
             dtoList.add(dto);
         }
         return dtoList;
@@ -91,9 +89,7 @@ public class StudentService {
             dto.setId(g.getId());
             dto.setOznaka(g.getOznaka());
             dto.setTip(g.getTip());
-            //dto.setPredmet(g.getPredmet());
             dto.setSemestar(g.getSemestar());
-            //dto.setNastavnik(g.getNastavnik());
             dtoList.add(dto);
         }
         return dtoList;
@@ -232,8 +228,8 @@ public class StudentService {
             return filtrirajRaspored1(
                     predmetIds,
                     nastavnikIds,
-                    null, // salaIds
-                    null, // grupaIds
+                    null,
+                    null,
                     tipoviCasa,
                     godine,
                     usmjerenjeIds,
@@ -241,7 +237,7 @@ public class StudentService {
             );
 
         } catch (NoResultException e) {
-            return new ArrayList<>(); // nijedan rezultat
+            return new ArrayList<>();
         } finally {
             em.close();
         }

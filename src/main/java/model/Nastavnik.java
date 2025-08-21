@@ -11,9 +11,9 @@ public class Nastavnik extends Korisnik {
     private String zvanje;
     private String odsjek;
 
-    @ManyToMany(fetch = FetchType.LAZY) // LAZY je preporučen za performanse
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "nastavnik_predmet", // Ime vaše pomoćne (join) tabele
+            name = "nastavnik_predmet",
             joinColumns = @JoinColumn(name = "nastavnik_id"),
             inverseJoinColumns = @JoinColumn(name = "predmet_id")
     )

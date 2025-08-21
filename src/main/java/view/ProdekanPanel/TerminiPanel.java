@@ -4,10 +4,8 @@ import controller.RasporedController;
 import dto.GrupaDTO;
 import dto.PredmetDTO;
 import dto.RasporedDTO;
-import dto.SemestarDTO;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
-import mapper.SemestarMapper;
 import model.*;
 import service.ProdekanService;
 

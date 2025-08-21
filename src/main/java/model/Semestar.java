@@ -10,9 +10,13 @@ public class Semestar {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false)
     private String naziv;
+
+    @Column(nullable = false)
     private Integer akademska_godina;
 
+    @Column(unique = true, nullable = false)
     private Integer broj; 
 
     @OneToMany(mappedBy = "semestar")

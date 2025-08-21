@@ -2,29 +2,21 @@ package view.ProdekanPanel;
 
 import controller.GrupaController;
 import dto.GrupaDTO;
-import dto.PredmetDTO;
-import dto.SemestarDTO;
 import mapper.GrupaMapper;
-import mapper.PredmetMapper;
-import mapper.SemestarMapper;
 import model.*;
 import service.ProdekanService;
-import util.JPAUtil;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
-import java.awt.event.*;
 import java.util.List;
 
 public class TerminiIGrupePanel extends JPanel {
     private final ProdekanService service;
     private final GrupaController grupaController;
-    //private final JComboBox<Predmet> predmetComboBox = new JComboBox<>();
     private final JComboBox<Semestar> semestarComboBox = new JComboBox<>();
     private final JComboBox<TipGrupe> tipGrupeComboBox = new JComboBox<>(TipGrupe.values());
     private final JTextField oznakaGrupeField = new JTextField(10);
-    //private final JComboBox<Nastavnik> nastavnikComboBox = new JComboBox<>();
     private final JButton dodajGrupuBtn = new JButton("✅ Dodaj grupu");
     private final JButton obrisiGrupuBtn = new JButton("🗑 Obriši selektovanu grupu");
 
@@ -38,7 +30,7 @@ public class TerminiIGrupePanel extends JPanel {
         setLayout(new BorderLayout(15, 15));
         setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        // --- Gornji panel za unos ---
+        // Gornji panel za unos
         JPanel formPanel = new JPanel(new GridBagLayout());
         formPanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(),
                 "📚 Kreiranje grupa za predmete", TitledBorder.LEFT, TitledBorder.TOP));
@@ -65,17 +57,6 @@ public class TerminiIGrupePanel extends JPanel {
         gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
         formPanel.add(semestarComboBox, gbc);
 
-        // Oznaka grupe
-//        gbc.gridx = 0; gbc.gridy = 3; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-//        formPanel.add(new JLabel("Oznaka grupe:"), gbc);
-//        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
-//        formPanel.add(oznakaGrupeField, gbc);
-
-        // Nastavnik
-//        gbc.gridx = 0; gbc.gridy = 4; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
-//        formPanel.add(new JLabel("Nastavnik za grupu:"), gbc);
-//        gbc.gridx = 1; gbc.fill = GridBagConstraints.HORIZONTAL; gbc.weightx = 1.0;
-//        formPanel.add(nastavnikComboBox, gbc);
 
         // Dugmad
         gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.NONE; gbc.weightx = 0;
@@ -88,7 +69,7 @@ public class TerminiIGrupePanel extends JPanel {
 
         add(formPanel, BorderLayout.NORTH);
 
-        // --- Donji panel za prikaz grupa ---
+        // Donji panel za prikaz grupa
         JPanel grupePanel = new JPanel(new BorderLayout());
         grupePanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(),
                 "📋 Postojeće grupe za izabrani predmet i semestar"));
@@ -100,13 +81,10 @@ public class TerminiIGrupePanel extends JPanel {
 
         add(grupePanel, BorderLayout.CENTER);
 
-        // --- Učitavanja podataka ---
-        //ucitajPredmete();
         ucitajSemestre();
-        //ucitajNastavnike();
+
 
         // Osvježavanje grupa kada se promijeni predmet ili semestar
-        //predmetComboBox.addActionListener(e -> ucitajGrupe());
         ucitajGrupe();
         semestarComboBox.addActionListener(e -> ucitajGrupe());
 
@@ -117,13 +95,6 @@ public class TerminiIGrupePanel extends JPanel {
         obrisiGrupuBtn.addActionListener(e -> obrisiGrupu());
     }
 
-//    private void ucitajPredmete() {
-//        predmetComboBox.removeAllItems();
-//        List<Predmet> predmeti = grupaController.getAllPredmeti();
-//        for (Predmet p : predmeti) {
-//            predmetComboBox.addItem(p);
-//        }
-//    }
 
     private void ucitajSemestre() {
         semestarComboBox.removeAllItems();
@@ -133,22 +104,9 @@ public class TerminiIGrupePanel extends JPanel {
         }
     }
 
-//    private void ucitajNastavnike() {
-//        nastavnikComboBox.removeAllItems();
-//        List<Nastavnik> nastavnici = grupaController.getSviNastavnici();
-//        for (Nastavnik n : nastavnici) {
-//            nastavnikComboBox.addItem(n);
-//        }
-//    }
 
     private void ucitajGrupe() {
         grupeModel.clear();
-        //Predmet predmet = (Predmet) predmetComboBox.getSelectedItem();
-        //Semestar semestar = (Semestar) semestarComboBox.getSelectedItem();
-        //if (semestar == null) return;
-
-        //PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
-        //SemestarDTO semestarDTO = SemestarMapper.toDTO(semestar);
 
         List<Grupa> grupe = grupaController.getSveGrupe();
 
@@ -158,14 +116,12 @@ public class TerminiIGrupePanel extends JPanel {
     }
 
     private void dodajGrupu() {
-        //Predmet predmet = (Predmet) predmetComboBox.getSelectedItem();
         Semestar semestar = (Semestar) semestarComboBox.getSelectedItem();
 
         TipGrupe tip = (TipGrupe) tipGrupeComboBox.getSelectedItem();
         String oznaka = oznakaGrupeField.getText().trim();
         assert semestar != null;
         List<Grupa> testne = service.getGrupeZaOznakuITipISemestar(oznaka, tip, semestar.getId());
-        //Nastavnik nastavnik = (Nastavnik) nastavnikComboBox.getSelectedItem();
 
         if (tip == null || oznaka.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Popunite sva polja.", "Greška", JOptionPane.ERROR_MESSAGE);
@@ -176,11 +132,9 @@ public class TerminiIGrupePanel extends JPanel {
             return;
         }
         GrupaDTO dto = new GrupaDTO();
-        //dto.setPredmet(predmet);
         dto.setSemestar(semestar);
         dto.setTip(tip);
         dto.setOznaka(oznaka);
-        //.setNastavnik(nastavnik);
 
         try {
             grupaController.dodajGrupu(dto);
@@ -217,9 +171,7 @@ public class TerminiIGrupePanel extends JPanel {
     }
 
     public void refresh() {
-        //ucitajPredmete();
         ucitajSemestre();
-        //ucitajNastavnike();
         ucitajGrupe(); // osvježi grupe za trenutno selektovane predmet i semestar
     }
     

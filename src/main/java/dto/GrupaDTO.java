@@ -1,5 +1,5 @@
 package dto;
-import jakarta.persistence.*;
+
 import model.Nastavnik;
 import model.Predmet;
 import model.Semestar;
@@ -50,7 +50,6 @@ public class GrupaDTO {
     public Nastavnik getNastavnik() {
         return nastavnik;
     }
-
 
     @Override
     public String toString() {

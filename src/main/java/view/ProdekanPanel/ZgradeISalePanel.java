@@ -38,7 +38,6 @@ public class ZgradeISalePanel extends JPanel {
         dodajZgraduBtn.addActionListener(e -> {
             String naziv = JOptionPane.showInputDialog(this, "Unesite naziv nove zgrade:");
             if (naziv != null && !naziv.isBlank()) {
-                // PROVJERA jedinstvenosti imena zgrade
                 if (service.zgradaExists(naziv)) {
                     JOptionPane.showMessageDialog(this, "Zgrada sa nazivom '" + naziv + "' već postoji.", "Greška", JOptionPane.ERROR_MESSAGE);
                     return;

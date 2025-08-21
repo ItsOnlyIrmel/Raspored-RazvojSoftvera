@@ -1,11 +1,9 @@
 package dao;
 
-import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import model.Zgrada;
-import model.Sala;
 
 import java.util.List;
 
@@ -16,17 +14,16 @@ public class ZgradaDAO {
         this.em = em;
     }
 
-    // CREATE
     public void insert(Zgrada zgrada) {
         em.persist(zgrada);
     }
+
     public void merge(Zgrada zgrada) {em.merge(zgrada);}
-    // READ
+
     public Zgrada findById(Integer id) {
         return em.find(Zgrada.class, id);
     }
 
-    // Pronalazak po nazivu
     public Zgrada findByNaziv(String naziv) {
         TypedQuery<Zgrada> query = em.createQuery(
                 "SELECT z FROM Zgrada z WHERE z.naziv = :naziv",
@@ -36,12 +33,10 @@ public class ZgradaDAO {
         return query.getResultStream().findFirst().orElse(null);
     }
 
-    // Pronadji sve
     public List<Zgrada> findAll() {
         return em.createQuery("SELECT z FROM Zgrada z", Zgrada.class).getResultList();
     }
 
-    // UPDATE
     public void updateById(Integer id, String noviNaziv) {
         Zgrada zgrada = em.find(Zgrada.class, id);
         if (zgrada != null) {
@@ -55,7 +50,6 @@ public class ZgradaDAO {
         }
     }
 
-    // DELETE
     public void deleteById(Integer id) {
         Zgrada zgrada = findById(id);
         if (zgrada != null) {

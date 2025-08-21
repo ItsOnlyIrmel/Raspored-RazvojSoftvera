@@ -33,7 +33,7 @@ public class TestProdekanDAO {
             }
 
             //UPDATE
-            dao.updateById(novi.getID(), "hazim_updated", "nova123");
+            dao.updateById(novi.getID(), "hazim", "nova123");
             System.out.println("✔ Ažuriran prodekan.");
 
             //DELETE

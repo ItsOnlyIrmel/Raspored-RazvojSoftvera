@@ -14,6 +14,7 @@ public class Predmet {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false)
     private String naziv;
 
     private int semestar;
@@ -27,13 +28,9 @@ public class Predmet {
     )
     private List<Usmjerenje> usmjerenja = new ArrayList<>();
 
-//    @OneToMany(mappedBy = "predmet", cascade = CascadeType.ALL)
-//    private List<Grupa> grupe;
-
-    @ManyToMany(mappedBy = "predmeti") // 'mappedBy' ukazuje da je veza definisana u Nastavnik klasi
+    @ManyToMany(mappedBy = "predmeti")
     private Set<Nastavnik> nastavnici;
 
-//    // Getteri i setteri
 
     public Integer getId() {
         return id;

@@ -11,7 +11,11 @@ public abstract class Korisnik {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     protected Integer id;
 
+    @Column(unique = true, nullable = false)
     protected String username;
+
+    @Column(nullable = false)
+
     protected String password;
     public Korisnik() {}
 
