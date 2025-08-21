@@ -9,5 +9,5 @@ target/
 .DS_Store
 Thumbs.db
 
-src/main/resources/META-INF/
-!src/main/resources/.gitkeep
+#src/main/resources/META-INF/
+#!src/main/resources/.gitkeep
