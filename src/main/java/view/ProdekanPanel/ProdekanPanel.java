@@ -17,6 +17,7 @@ import util.JPAUtil;
 import view.LoginFrame;
 import model.Raspored;
 import service.ProdekanService;
+import java.time.format.DateTimeParseException;
 
 public class ProdekanPanel extends JPanel {
     private final Prodekan prodekan;
@@ -462,14 +463,32 @@ public class ProdekanPanel extends JPanel {
             JButton sacuvajBtn = new JButton("Sačuvaj izmjene");
             sacuvajBtn.addActionListener(ev -> {
                 try {
+                    LocalTime pocetak = LocalTime.parse(pocetakField.getText().trim());
+                    LocalTime kraj = LocalTime.parse(krajField.getText().trim());
+
+                    LocalTime minVrijeme = LocalTime.of(8, 0);
+                    LocalTime maxVrijeme = LocalTime.of(20, 0);
+
+                    if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
+                        JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                        JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
                     String noviDan = (String) danComboBox.getSelectedItem();
                     termin.setDan(noviDan);
-                    termin.setVrijemePocetka(LocalTime.parse(pocetakField.getText().trim()));
-                    termin.setVrijemeKraja(LocalTime.parse(krajField.getText().trim()));
+                    termin.setVrijemePocetka(pocetak);
+                    termin.setVrijemeKraja(kraj);
 
                     service.azurirajTermin(termin);
                     refreshSchedule(service);
                     dialog.dispose();
+                } catch (DateTimeParseException dtpe) {
+                    JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
                 }
