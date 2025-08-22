@@ -118,12 +118,14 @@ public class PredmetiPanel extends JPanel {
                     poruka("Naziv ne može biti prazan.");
                     return;
                 }
-                boolean isChanged = !noviNaziv.equalsIgnoreCase(selected.getNaziv()) || !noviSemestar.equals(selected.getSemestar());
 
-                if (isChanged && predmetPostoji(noviNaziv, noviSemestar)) {
-                    poruka("Predmet sa nazivom '" + noviNaziv + "' već postoji u semestru " + noviSemestar + ".");
-                    return;
+                if (!noviNaziv.equalsIgnoreCase(selected.getNaziv())) {
+                    if (predmetPostoji(noviNaziv)) {
+                        poruka("Predmet s nazivom '" + noviNaziv + "' već postoji.");
+                        return;
+                    }
                 }
+
                 try {
                     predmetController.izmijeniPredmet(selected.getNaziv(), selected.getSemestar(), noviNaziv, noviSemestar);
                     ucitajSvePredmete();
@@ -156,7 +158,6 @@ public class PredmetiPanel extends JPanel {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
-        // Unos predmeta
         JPanel unosPredmetaPanel = new JPanel(new GridLayout(0, 2, 5, 5));
         unosPredmetaPanel.setBorder(BorderFactory.createTitledBorder("\u2795 Novi predmet"));
 
@@ -180,8 +181,8 @@ public class PredmetiPanel extends JPanel {
                 poruka("Popunite sva polja za unos predmeta.");
                 return;
             }
-            if (predmetPostoji(naziv, semestar)) {
-                poruka("Predmet već postoji u datom semestru.");
+            if (predmetPostoji(naziv)) {
+                poruka("Predmet s tim nazivom već postoji.");
                 return;
             }
 
@@ -367,9 +368,9 @@ public class PredmetiPanel extends JPanel {
         usmjerenjaCheckboxes.values().forEach(cb -> cb.setSelected(false));
     }
 
-    private boolean predmetPostoji(String naziv, int semestar) {
+    private boolean predmetPostoji(String naziv) {
         return predmetController.getAllPredmeti().stream()
-                .anyMatch(p -> p.getNaziv().equalsIgnoreCase(naziv) && p.getSemestar() == semestar);
+                .anyMatch(p -> p.getNaziv().equalsIgnoreCase(naziv));
     }
 
     private void poruka(String s) {
