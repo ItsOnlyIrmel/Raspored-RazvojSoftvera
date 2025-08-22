@@ -438,7 +438,11 @@ public class ProdekanPanel extends JPanel {
             grupaField.setEditable(false);
             JTextField salaField = new JTextField(termin.getSala().getNaziv());
             salaField.setEditable(false);
-            JTextField danField = new JTextField(termin.getDan());
+
+            String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
+            JComboBox<String> danComboBox = new JComboBox<>(dani);
+            danComboBox.setSelectedItem(termin.getDan());
+
             JTextField pocetakField = new JTextField(termin.getVrijemePocetka().toString());
             JTextField krajField = new JTextField(termin.getVrijemeKraja().toString());
 
@@ -449,7 +453,7 @@ public class ProdekanPanel extends JPanel {
             panel.add(new JLabel("Sala:"));
             panel.add(salaField);
             panel.add(new JLabel("Dan:"));
-            panel.add(danField);
+            panel.add(danComboBox);
             panel.add(new JLabel("Početak:"));
             panel.add(pocetakField);
             panel.add(new JLabel("Kraj:"));
@@ -458,7 +462,8 @@ public class ProdekanPanel extends JPanel {
             JButton sacuvajBtn = new JButton("Sačuvaj izmjene");
             sacuvajBtn.addActionListener(ev -> {
                 try {
-                    termin.setDan(danField.getText().trim());
+                    String noviDan = (String) danComboBox.getSelectedItem();
+                    termin.setDan(noviDan);
                     termin.setVrijemePocetka(LocalTime.parse(pocetakField.getText().trim()));
                     termin.setVrijemeKraja(LocalTime.parse(krajField.getText().trim()));
 
@@ -493,6 +498,7 @@ public class ProdekanPanel extends JPanel {
             dialog.setLocationRelativeTo(this);
             dialog.setVisible(true);
         }
+
     }
 }
 
