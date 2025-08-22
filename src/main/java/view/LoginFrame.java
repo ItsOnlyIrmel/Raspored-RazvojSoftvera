@@ -45,6 +45,7 @@ public class LoginFrame extends JFrame {
         buttonPanel.add(loginButton);
         add(buttonPanel, BorderLayout.SOUTH);
 
+        getRootPane().setDefaultButton(loginButton);
         setVisible(true);
     }
 }

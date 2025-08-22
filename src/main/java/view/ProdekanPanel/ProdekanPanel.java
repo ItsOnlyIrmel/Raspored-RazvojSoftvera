@@ -53,6 +53,8 @@ public class ProdekanPanel extends JPanel {
 
         schedulePanel = new SchedulePanel();
         schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Trenutni raspored"));
+        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+        schedulePanel.postaviBojeZaTemu(isDark);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton isprazniBtn = new JButton("🗑️ Isprazni raspored");
@@ -90,8 +92,10 @@ public class ProdekanPanel extends JPanel {
             }
         });
 
-        JToggleButton themeToggleBtn = new JToggleButton("🌙 Tamna Tema");
-        themeToggleBtn.setSelected(false);
+        JToggleButton themeToggleBtn = new JToggleButton();
+        boolean dark = com.formdev.flatlaf.FlatLaf.isLafDark();
+        themeToggleBtn.setSelected(dark);
+        themeToggleBtn.setText(dark ? "☀️ Svijetla Tema" : "🌙 Tamna Tema");
 
         themeToggleBtn.addActionListener(e -> {
             try {

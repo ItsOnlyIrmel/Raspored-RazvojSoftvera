@@ -8,6 +8,7 @@ import service.ProdekanService;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.ItemListener;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
@@ -47,8 +48,8 @@ public class StudentPanel extends JPanel {
         setLayout(new BorderLayout());
 
         schedulePanel = new SchedulePanel();
-        schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Trenutni raspored"));
-
+        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+        schedulePanel.postaviBojeZaTemu(isDark);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
@@ -62,8 +63,10 @@ public class StudentPanel extends JPanel {
             }
         });
 
-        JToggleButton themeToggleBtn = new JToggleButton("🌙 Tamna Tema");
-        themeToggleBtn.setSelected(false);
+        JToggleButton themeToggleBtn = new JToggleButton();
+        boolean dark = com.formdev.flatlaf.FlatLaf.isLafDark();
+        themeToggleBtn.setSelected(dark);
+        themeToggleBtn.setText(dark ? "☀️ Svijetla Tema" : "🌙 Tamna Tema");
 
         themeToggleBtn.addActionListener(e -> {
             try {
