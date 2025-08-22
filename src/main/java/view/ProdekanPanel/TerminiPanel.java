@@ -64,20 +64,36 @@ public class TerminiPanel extends JPanel {
         dodajBtn.addActionListener(e -> {
             try {
                 Predmet predmet = (Predmet) predmetBox.getSelectedItem();
-                PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
                 Sala sala = (Sala) salaBox.getSelectedItem();
                 Grupa grupa = (Grupa) grupaBox.getSelectedItem();
-                GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
                 Nastavnik nastavnik = (Nastavnik) nastavnikBox.getSelectedItem();
-                String dan = (String) danBox.getSelectedItem();
-                LocalTime pocetak = LocalTime.parse(pocetakField.getText());
-                LocalTime kraj = LocalTime.parse(krajField.getText());
-                TipGrupe tip = grupa.getTip();
 
-                if (predmet == null || sala == null || grupa == null || nastavnik == null || tip == null) {
-                    JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.");
+                if (predmet == null || sala == null || grupa == null || nastavnik == null) {
+                    JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
+
+                LocalTime pocetak = LocalTime.parse(pocetakField.getText());
+                LocalTime kraj = LocalTime.parse(krajField.getText());
+
+                LocalTime minVrijeme = LocalTime.of(8, 0);
+                LocalTime maxVrijeme = LocalTime.of(20, 0);
+
+                if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
+                    JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                    JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
+                GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
+                String dan = (String) danBox.getSelectedItem();
+                TipGrupe tip = grupa.getTip();
+
                 RasporedDTO dto = new RasporedDTO();
                 dto.setPredmetId(predmetDTO.getId());
                 dto.setSalaId(sala.getId());
@@ -93,11 +109,11 @@ public class TerminiPanel extends JPanel {
                     JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
                     onTerminAdded.run();
                 } catch (RuntimeException konfliktEx) {
-                    JOptionPane.showMessageDialog(this,
-                        "⚠ " + konfliktEx.getMessage(),
-                        "Konflikt", JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
                 }
 
+            } catch (java.time.format.DateTimeParseException dtpe) {
+                JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 ex.printStackTrace();
                 JOptionPane.showMessageDialog(this, "⚠ Greška pri unosu termina: " + ex.getMessage());
