@@ -11,7 +11,9 @@ import service.ProdekanService;
 
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,28 +21,30 @@ public class TerminiPanel extends JPanel {
     private final ProdekanService service;
     private final RasporedController rasporedController;
     private final Runnable onTerminAdded;
+    private final ProdekanPanel prodekanPanel;
 
     private JComboBox<Predmet> predmetBox;
     private JComboBox<Sala> salaBox;
     private JComboBox<Grupa> grupaBox;
     private JComboBox<Nastavnik> nastavnikBox;
+    private JComboBox<String> danBox;
 
-    public TerminiPanel(RasporedController controller, Runnable onTerminAdded) {
+    public TerminiPanel(RasporedController controller, Runnable onTerminAdded, ProdekanPanel prodekanPanel) {
         this.service = new ProdekanService();
         this.rasporedController = controller;
         this.onTerminAdded = onTerminAdded;
+        this.prodekanPanel = prodekanPanel;
 
         setLayout(new GridLayout(10, 2, 5, 5));
 
         predmetBox = new JComboBox<>();
         predmetBox.addActionListener(e -> filtrirajGrupePoSemestru());
-;
 
         salaBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
         nastavnikBox = new JComboBox<>();
+        danBox = new JComboBox<>(new String[]{"PON", "UTO", "SRI", "ČET", "PET", "SUB"});
 
-        JComboBox<String> danBox = new JComboBox<>(new String[]{"PON", "UTO", "SRI", "CET", "PET", "SUB"});
         JTextField pocetakField = new JTextField("08:00");
         JTextField krajField = new JTextField("09:30");
         JComboBox<TipGrupe> tipBox = new JComboBox<>(TipGrupe.values());
@@ -93,6 +97,21 @@ public class TerminiPanel extends JPanel {
                 GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
                 String dan = (String) danBox.getSelectedItem();
                 TipGrupe tip = grupa.getTip();
+                DayOfWeek dayOfWeek;
+                switch (dan.toUpperCase()) {
+                    case "PON": dayOfWeek = DayOfWeek.MONDAY; break;
+                    case "UTO": dayOfWeek = DayOfWeek.TUESDAY; break;
+                    case "SRI": dayOfWeek = DayOfWeek.WEDNESDAY; break;
+                    case "ČET":
+                    case "CET": dayOfWeek = DayOfWeek.THURSDAY; break;
+                    case "PET": dayOfWeek = DayOfWeek.FRIDAY; break;
+                    case "SUB": dayOfWeek = DayOfWeek.SATURDAY; break;
+                    default: throw new IllegalArgumentException("Nepoznat dan u sedmici: " + dan);
+                }
+
+                LocalDate odabraniDatum = prodekanPanel.getTrenutniPocetniDatumSedmice()
+                        .with(dayOfWeek);
+                // ---------------------------------------------
 
                 RasporedDTO dto = new RasporedDTO();
                 dto.setPredmetId(predmetDTO.getId());
@@ -103,6 +122,7 @@ public class TerminiPanel extends JPanel {
                 dto.setVrijemePocetka(pocetak);
                 dto.setVrijemeKraja(kraj);
                 dto.setTipCasa(tip);
+                dto.setDatum(odabraniDatum);
 
                 try {
                     rasporedController.dodajTerminURaspored(dto);
@@ -178,7 +198,6 @@ public class TerminiPanel extends JPanel {
     }
 
 }
-
 
 
 

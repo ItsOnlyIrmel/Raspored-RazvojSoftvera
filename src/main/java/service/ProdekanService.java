@@ -11,6 +11,7 @@ import model.*;
 import dao.*;
 import util.JPAUtil;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -571,23 +572,24 @@ public class ProdekanService {
     }
 
     public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
-                                     String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa) {
+                                     String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa, LocalDate datum) {
+
         EntityManager em = JPAUtil.getEntityManager();
         RasporedDAO dao = new RasporedDAO(em);
         PredmetDAO predmetDAO = new PredmetDAO(em);
         SalaDAO salaDAO = new SalaDAO(em);
         GrupaDAO grupaDAO = new GrupaDAO(em);
         NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
+
         try {
             em.getTransaction().begin();
 
             TypedQuery<Raspored> query = em.createQuery(
-                    "SELECT r FROM Raspored r JOIN FETCH r.grupa g WHERE r.dan = :dan AND " +
+                    "SELECT r FROM Raspored r JOIN FETCH r.grupa g WHERE r.datum = :datum AND " +
                             "((r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak) AND " +
                             "(r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
                     Raspored.class);
-
-            query.setParameter("dan", dan);
+            query.setParameter("datum", datum);
             query.setParameter("pocetak", pocetak);
             query.setParameter("kraj", kraj);
             query.setParameter("salaId", salaId);
@@ -601,8 +603,9 @@ public class ProdekanService {
                 throw new RuntimeException("Konflikt u rasporedu: sala, nastavnik ili grupa zauzeti u ovom terminu.");
             }
 
-
             Raspored r = new Raspored();
+
+            r.setDatum(datum);
             r.setDan(dan);
             r.setVrijemePocetka(pocetak);
             r.setVrijemeKraja(kraj);

@@ -27,7 +27,6 @@ public class AkademskeGodineSemestriPanel extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
 
-        // Lijevi dio - lista semestara
         listaModel = new DefaultListModel<>();
         listaSemestara = new JList<>(listaModel);
         listaSemestara.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -35,15 +34,12 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         listaScroll.setPreferredSize(new Dimension(250, 400));
         add(listaScroll, BorderLayout.WEST);
 
-        // Desni dio - forma za unos
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5,5,5,5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
-
-        // Akademska godina labela i polje
         gbc.gridx = 0;
         gbc.gridy = 0;
         formPanel.add(new JLabel("Akademska godina:"), gbc);
@@ -53,7 +49,6 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         gbc.weightx = 1;
         formPanel.add(akademskaGodinaField, gbc);
 
-        // Semestar labela i combo box
         gbc.weightx = 0;
         gbc.gridx = 0;
         gbc.gridy = 1;
@@ -64,26 +59,23 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         gbc.weightx = 1;
         formPanel.add(semestarComboBox, gbc);
 
-        // Dugme za dodavanje
         dodajButton = new JButton("Dodaj semestar");
         gbc.gridx = 0;
         gbc.gridy = 2;
         gbc.gridwidth = 2;
         formPanel.add(dodajButton, gbc);
 
-        // Dugme za brisanje selektovanog
         obrisiButton = new JButton("Obriši selektovani semestar");
         gbc.gridy = 3;
         formPanel.add(obrisiButton, gbc);
 
         add(formPanel, BorderLayout.CENTER);
 
-        // Učitaj postojeće semestri u listu
         refreshSemestriLista();
 
         dodajButton.addActionListener(e -> {
-            Integer godina = Integer.valueOf(akademskaGodinaField.getText().trim()); // npr. "1", "2", "3"
-            String tip = (String) semestarComboBox.getSelectedItem(); // "Zimski" ili "Ljetni"
+            Integer godina = Integer.valueOf(akademskaGodinaField.getText().trim());
+            String tip = (String) semestarComboBox.getSelectedItem();
 
             if (godina == null) {
                 JOptionPane.showMessageDialog(this, "Unesite redni broj godine (1, 2, 3...)", "Greška", JOptionPane.ERROR_MESSAGE);
@@ -102,7 +94,6 @@ public class AkademskeGodineSemestriPanel extends JPanel {
             noviSemestar.setNaziv(tip);
             noviSemestar.setAkademskaGodina(godina);
 
-            // Automatski izračun broja semestra
             int brojSemestra = (redniBrojGodine - 1) * 2 + (tip.equalsIgnoreCase("Zimski") ? 1 : 2);
             noviSemestar.setBroj(brojSemestra);
 
@@ -119,8 +110,6 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         });
 
 
-
-        // Akcija za brisanje
         obrisiButton.addActionListener(e -> {
             Semestar selektovani = listaSemestara.getSelectedValue();
             if (selektovani == null) {

@@ -1,6 +1,8 @@
 package model;
+
 import jakarta.persistence.*;
 import java.time.LocalTime;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "raspored")
@@ -8,6 +10,9 @@ public class Raspored {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
+
+    @Column(name = "datum", nullable = false)
+    private LocalDate datum;
 
     @Column(nullable = false)
     private String dan;
@@ -30,7 +35,6 @@ public class Raspored {
     @JoinColumn(name = "grupa_id")
     private Grupa grupa;
 
-
     @ManyToOne
     @JoinColumn(name = "predmet_id")
     private Predmet predmet;
@@ -39,16 +43,17 @@ public class Raspored {
     @JoinColumn(name = "nastavnik_id")
     private Nastavnik nastavnik;
 
+    public LocalDate getDatum() { return datum; }
+    public void setDatum(LocalDate datum) { this.datum = datum; }
 
-    public void setDan(String dan) {this.dan = dan;}
-    public void setVrijemePocetka(LocalTime pocetak) {this.vrijemePocetka = pocetak;}
-    public void setVrijemeKraja(LocalTime kraj) {this.vrijemeKraja = kraj;}
-    public void setSala(Sala sala) {this.sala = sala;}
-    public void setGrupa(Grupa grupa) {this.grupa = grupa;}
-    public void setTipCasa(TipGrupe tipCasa) {this.tipCasa = tipCasa;}
+    public void setDan(String dan) { this.dan = dan; }
+    public void setVrijemePocetka(LocalTime pocetak) { this.vrijemePocetka = pocetak; }
+    public void setVrijemeKraja(LocalTime kraj) { this.vrijemeKraja = kraj; }
+    public void setSala(Sala sala) { this.sala = sala; }
+    public void setGrupa(Grupa grupa) { this.grupa = grupa; }
+    public void setTipCasa(TipGrupe tipCasa) { this.tipCasa = tipCasa; }
     public void setPredmet(Predmet predmet) { this.predmet = predmet; }
     public void setNastavnik(Nastavnik nastavnik) { this.nastavnik = nastavnik; }
-
 
     public Integer getId() { return id; }
     public String getDan() { return dan; }

@@ -5,7 +5,6 @@ import mapper.RasporedMapper;
 import model.TipGrupe;
 import service.ProdekanService;
 import service.StudentService;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,10 +21,20 @@ public class RasporedController {
         this.studentService = service;
         this.prodekanService = new ProdekanService();
     }
-    public void dodajTerminURaspored(RasporedDTO dto) {
-        prodekanService.dodajTerminURaspored(dto.getPredmetId(), dto.getSalaId(), dto.getGrupaId(), dto.getNastavnikId(), dto.getDan(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), dto.getTipCasa());
-    }
 
+    public void dodajTerminURaspored(RasporedDTO dto) {
+        prodekanService.dodajTerminURaspored(
+                dto.getPredmetId(),
+                dto.getSalaId(),
+                dto.getGrupaId(),
+                dto.getNastavnikId(),
+                dto.getDan(),
+                dto.getVrijemePocetka(),
+                dto.getVrijemeKraja(),
+                dto.getTipCasa(),
+                dto.getDatum()
+        );
+    }
 
     public List<RasporedDTO> filtrirajPoKombinaciji(
             List<Integer> predmetIds,
@@ -40,4 +49,4 @@ public class RasporedController {
     ) {
         return prodekanService.filtrirajPoKombinaciji(predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa, godineIds, usmjerenjeIds, zgradaIds, salaIds);
     }
-};
+}
