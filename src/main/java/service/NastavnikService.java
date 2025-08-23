@@ -125,15 +125,19 @@ public class NastavnikService {
 
     public List<Raspored> getRasporedZaMjesec(int nastavnikId, int mjesec, int godina) {
         EntityManager em = JPAUtil.getEntityManager();
-        Set<String> daniUMjesecu = getDayNamesForMonth(mjesec, godina);
+        YearMonth ym = YearMonth.of(godina, mjesec);
+        LocalDate start = ym.atDay(1);
+        LocalDate end = ym.atEndOfMonth();
 
         return em.createQuery("""
-            SELECT r FROM Raspored r
-            WHERE r.nastavnik.id = :nastavnikId
-            AND r.dan IN :dani
-            """, Raspored.class)
+        SELECT r FROM Raspored r
+        WHERE r.nastavnik.id = :nastavnikId
+        AND r.datum >= :start AND r.datum <= :end
+        ORDER BY r.datum, r.vrijemePocetka
+        """, Raspored.class)
                 .setParameter("nastavnikId", nastavnikId)
-                .setParameter("dani", daniUMjesecu)
+                .setParameter("start", start)
+                .setParameter("end", end)
                 .getResultList();
     }
 
