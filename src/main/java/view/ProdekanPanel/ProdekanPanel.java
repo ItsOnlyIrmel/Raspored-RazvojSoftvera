@@ -68,7 +68,7 @@ public class ProdekanPanel extends JPanel {
         this.zgradaController = new ZgradaController(service);
         this.salaController = new SalaController(service);
 
-        this.trenutniPocetniDatumSedmice = LocalDate.now().with(DayOfWeek.MONDAY);
+        this.trenutniPocetniDatumSedmice = LocalDate.of(2019, 1, 7);
 
         setLayout(new BorderLayout());
 

@@ -160,12 +160,52 @@ public class SchedulePanel extends JPanel {
         removeAll();
         nacrtajPrazanRaspored();
 
-        LocalDate endDate = startDate.plusDays(5);
+        LocalDate pocetakSedmice = startDate.with(DayOfWeek.MONDAY);
+        LocalDate krajSedmice = pocetakSedmice.plusDays(5); // Pon-Sub
 
         List<Raspored> sviTermini = prodekanService.getSviTerminiRasporeda();
 
         List<Raspored> filtriraniTermini = sviTermini.stream()
-                .filter(termin -> !termin.getDatum().isBefore(startDate) && !termin.getDatum().isAfter(endDate))
+                .filter(termin -> {
+                    if (termin.getDatum() != null) {
+                        return !termin.getDatum().isBefore(pocetakSedmice) && !termin.getDatum().isAfter(krajSedmice);
+                    } else {
+                        String dan = termin.getDan();
+                        DayOfWeek dayOfWeek = null;
+                        switch (dan.toUpperCase()) {
+                            case "PON":
+                            case "MONDAY":
+                                dayOfWeek = DayOfWeek.MONDAY;
+                                break;
+                            case "UTO":
+                            case "TUESDAY":
+                                dayOfWeek = DayOfWeek.TUESDAY;
+                                break;
+                            case "SRI":
+                            case "WEDNESDAY":
+                                dayOfWeek = DayOfWeek.WEDNESDAY;
+                                break;
+                            case "ČET":
+                            case "CET":
+                            case "THURSDAY":
+                                dayOfWeek = DayOfWeek.THURSDAY;
+                                break;
+                            case "PET":
+                            case "FRIDAY":
+                                dayOfWeek = DayOfWeek.FRIDAY;
+                                break;
+                            case "SUB":
+                            case "SATURDAY":
+                                dayOfWeek = DayOfWeek.SATURDAY;
+                                break;
+                        }
+
+                        if (dayOfWeek != null) {
+                            return dayOfWeek.getValue() >= pocetakSedmice.getDayOfWeek().getValue() && dayOfWeek.getValue() <= krajSedmice.getDayOfWeek().getValue();
+                        }
+                        return false;
+                    }
+                })
                 .collect(Collectors.toList());
 
         renderRaspored(filtriraniTermini);
