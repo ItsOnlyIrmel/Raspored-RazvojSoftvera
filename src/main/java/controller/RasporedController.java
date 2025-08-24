@@ -3,6 +3,7 @@ package controller;
 import dto.RasporedDTO;
 import mapper.RasporedMapper;
 import model.TipGrupe;
+import service.NastavnikService;
 import service.ProdekanService;
 import service.StudentService;
 import java.util.List;
@@ -11,6 +12,8 @@ import java.util.stream.Collectors;
 public class RasporedController {
     private ProdekanService prodekanService;
     private StudentService studentService;
+    private NastavnikService nastavnikService;
+
 
     public RasporedController(ProdekanService service) {
         this.prodekanService = service;
@@ -21,6 +24,13 @@ public class RasporedController {
         this.studentService = service;
         this.prodekanService = new ProdekanService();
     }
+
+    public RasporedController(NastavnikService service) {
+        this.nastavnikService = service;
+        this.prodekanService = new ProdekanService();
+        this.studentService = new StudentService();
+    }
+
 
     public void dodajTerminURaspored(RasporedDTO dto) {
         prodekanService.dodajTerminURaspored(

@@ -1,541 +1,147 @@
 package view;
 
-import controller.RezervacijaController;
-import dto.RezervacijaDTO;
-import model.*;
+import controller.RasporedController;
+import model.Nastavnik;
+import model.Raspored;
+import model.Rezervacija;
 import service.NastavnikService;
+import service.ProdekanService;
+import view.ProdekanPanel.TerminiPanel;
+
 import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.border.LineBorder;
 import java.awt.*;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 public class NastavnikPanel extends JPanel {
     private Nastavnik nastavnik;
     private NastavnikService nastavnikService;
-    private RezervacijaController rezervacijaController;
-    private CardLayout cardLayout;
-    private JPanel cardsPanel;
-    private JPanel rasporedView;
-    private JPanel startView;
-    private JPanel rezervacijeView;
-    private JPanel reservationTableOnlyPanel;
-    private JTable rasporedTable;
-    private DefaultTableModel rasporedModel;
+    private ProdekanService prodekanService;
 
-    private JComboBox<Sala> roomComboBox;
-    private JTextField timeField;
-    private JComboBox<String> typeComboBox;
-    private JTextField professorField;
-    private JTable scheduleTable;
-    private DefaultTableModel scheduleModel;
+    private SchedulePanel schedulePanel;
+    private TerminiPanel terminiPanel;
 
-    private JButton createOrUpdateButton;
-    private boolean editMode = false;
-    private int editingRow = -1;
-    private Integer editingReservationId = null;
-
-    private final DateTimeFormatter dtFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private JCheckBox mineReservationsCheckBox;
+    private JCheckBox allReservationsCheckBox;
 
     public NastavnikPanel(Nastavnik nastavnik, NastavnikService nastavnikService) {
         this.nastavnik = nastavnik;
         this.nastavnikService = nastavnikService;
-        this.rezervacijaController = new RezervacijaController(nastavnikService);
+        this.prodekanService = new ProdekanService();
+
         setLayout(new BorderLayout());
 
-        // ==== Top Buttons ====
-        //JPanel topButtonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        //JButton rasporedButton = new JButton("Raspored");
-        //JButton rezervacijeButton = new JButton("Rezervacije");
+        createSchedulePanel();
+        add(schedulePanel, BorderLayout.NORTH);
 
-        //topButtonPanel.add(rasporedButton);
-        //topButtonPanel.add(rezervacijeButton);
+        JTabbedPane tabbedPane = new JTabbedPane();
+        tabbedPane.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        createReservationTab(tabbedPane);
+        createReportTab(tabbedPane);
+        add(tabbedPane, BorderLayout.CENTER);
 
-        // ==== Card Layout Panel ====
-        cardLayout = new CardLayout();
-        cardsPanel = new JPanel(cardLayout);
-
-        createRasporedView();
-        createRezervacijeView();
-        createStartview();
-        cardsPanel.add(startView, "start");
-        cardsPanel.add(rezervacijeView, "rezervacije");
-        cardsPanel.add(rasporedView, "raspored");
-
-        //rasporedButton.addActionListener(e -> {
-        //  loadRasporedForNastavnik();  // load schedule on demand
-        //   cardLayout.show(cardsPanel, "raspored");
-        //});
-
-        //rezervacijeButton.addActionListener(e -> {
-        //    loadFullSchedule();
-        //    cardLayout.show(cardsPanel, "rezervacije");
-        //});
-
-        //add(topButtonPanel, BorderLayout.NORTH);
-        //add(cardsPanel, BorderLayout.CENTER);
-
-        // Set professorField to logged-in nastavnik username (or name)
-        professorField.setText(nastavnik.getUsername());
-        professorField.setEditable(false); // prevent editing if desired
-
-        // Load rooms from DB into comboBox
-        loadRoomsFromDB();
-        loadFullSchedule();
-        add(cardsPanel, BorderLayout.CENTER);
-        cardLayout.show(cardsPanel, "start");
+        SwingUtilities.invokeLater(() -> {
+            loadMySchedule();
+        });
     }
 
-    private void createStartview() {
-        startView = new JPanel();
-        startView.setLayout(new BoxLayout(startView, BoxLayout.Y_AXIS));
-        startView.setBorder(BorderFactory.createEmptyBorder(100, 200, 100, 200));
-
-        JButton rasporedBtn = new JButton("Raspored");
-        JButton rezervacijeBtn = new JButton("Rezervacije");
-        JButton sviRasporediBtn = new JButton("Svi rasporedi");
-
-        // Uniform button size
-        Dimension buttonSize = new Dimension(200, 50);
-        rasporedBtn.setMaximumSize(buttonSize);
-        rezervacijeBtn.setMaximumSize(buttonSize);
-        sviRasporediBtn.setMaximumSize(buttonSize);
-
-        // Add spacing and alignment
-        rasporedBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        rezervacijeBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        sviRasporediBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        startView.add(rasporedBtn);
-        startView.add(Box.createRigidArea(new Dimension(0, 20)));
-        startView.add(rezervacijeBtn);
-        startView.add(Box.createRigidArea(new Dimension(0, 20)));
-        startView.add(sviRasporediBtn);
-
-        // Actions
-        rasporedBtn.addActionListener(e -> {
-            loadRasporedForNastavnik();
-            cardLayout.show(cardsPanel, "raspored");
-        });
-
-        rezervacijeBtn.addActionListener(e -> {
-            loadFullSchedule();
-            cardLayout.show(cardsPanel, "rezervacije");
-        });
-
-        // sviRasporediBtn has no action yet
+    private void createSchedulePanel() {
+        schedulePanel = new SchedulePanel(this.nastavnik);
+        schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Raspored časova"));
+        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+        schedulePanel.postaviBojeZaTemu(isDark);
+        schedulePanel.setPreferredSize(new Dimension(800, 420));
     }
 
+    private void createReservationTab(JTabbedPane tabbedPane) {
+        JPanel reservationTab = new JPanel(new BorderLayout(10, 10));
 
-
-    private void createRasporedView() {
-        rasporedView = new JPanel(new BorderLayout(20, 20));
-        rasporedView.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
-
-        // ==== Top Buttons Centered ====
-        JPanel topButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
-        JButton rasporedButton = new JButton("Raspored");
-        JButton rezervacijeButton = new JButton("Rezervacije");
-
-        // Style buttons (optional color customization)
-        Color accentColor = new Color(70, 130, 180); // SteelBlue
-        rasporedButton.setBackground(accentColor);
-        rasporedButton.setForeground(Color.WHITE);
-        rasporedButton.setFocusPainted(false);
-        rasporedButton.setFont(new Font("SansSerif", Font.BOLD, 13));
-
-        rezervacijeButton.setBackground(accentColor);
-        rezervacijeButton.setForeground(Color.WHITE);
-        rezervacijeButton.setFocusPainted(false);
-        rezervacijeButton.setFont(new Font("SansSerif", Font.BOLD, 13));
-
-        rasporedButton.addActionListener(e -> {
-            loadRasporedForNastavnik();
-            cardLayout.show(cardsPanel, "raspored");
-        });
-
-        rezervacijeButton.addActionListener(e -> {
-            loadFullSchedule();
-            cardLayout.show(cardsPanel, "rezervacije");
-        });
-
-        topButtonPanel.add(rasporedButton);
-        topButtonPanel.add(rezervacijeButton);
-        rasporedView.add(topButtonPanel, BorderLayout.NORTH);
-
-        // === Table Data ===
-        String[] days = {"Ponedjeljak", "Utorak", "Srijeda", "Četvrtak", "Petak"};
-        String[] hours = {"08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"};
-        String[][] data = new String[hours.length][days.length];
-
-        rasporedModel = new DefaultTableModel(data, days) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        rasporedTable = new JTable(rasporedModel);
-        rasporedTable.setRowHeight(40);
-        rasporedTable.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 13));
-        rasporedTable.getTableHeader().setBackground(new Color(220, 230, 240));
-        rasporedTable.getTableHeader().setOpaque(true);
-        rasporedTable.setGridColor(new Color(180, 180, 180));
-        rasporedTable.setDefaultRenderer(Object.class, new ColoredCellRenderer());
-        rasporedTable.setShowGrid(true);
-
-        // === Row Header (for hours) ===
-        JList<String> rowHeader = new JList<>(hours);
-        rowHeader.setFixedCellWidth(60);
-        rowHeader.setFixedCellHeight(rasporedTable.getRowHeight());
-        rowHeader.setCellRenderer(new RowHeaderRenderer(rasporedTable));
-        rowHeader.setBackground(new Color(240, 240, 240));
-        rowHeader.setFont(new Font("SansSerif", Font.PLAIN, 12));
-
-        // === Scroll Pane with Table ===
-        JScrollPane scrollPane = new JScrollPane(rasporedTable);
-        scrollPane.setRowHeaderView(rowHeader);
-        scrollPane.setBorder(BorderFactory.createTitledBorder("Raspored časova"));
-
-        rasporedView.add(scrollPane, BorderLayout.CENTER);
-
-    }
-
-    private static class ColoredCellRenderer extends DefaultTableCellRenderer {
-        private final Map<String, Color> colorMap = new HashMap<>();
-        private final Random random = new Random();
-
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value,
-                                                       boolean isSelected, boolean hasFocus, int row, int column) {
-
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-
-            if (value != null && !value.toString().trim().isEmpty()) {
-                String stringValue = value.toString();
-
-                // If we haven't assigned a color for this value, generate and store one
-                colorMap.computeIfAbsent(stringValue, k -> new Color(
-                        150 + random.nextInt(100),
-                        150 + random.nextInt(100),
-                        150 + random.nextInt(100)
-                ));
-
-                c.setBackground(colorMap.get(stringValue));
-                c.setForeground(Color.BLACK);
-            } else {
-                c.setBackground(Color.WHITE);
-                c.setForeground(Color.BLACK);
-            }
-
-            return c;
-        }
-    }
-
-
-    private void createRezervacijeView() {
-        rezervacijeView = new JPanel(new BorderLayout(20, 20));
-        rezervacijeView.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30)); // Padding
-
-        // === Top Navigation Buttons ===
-        JPanel topButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
-        JButton rasporedButton = new JButton("Raspored");
-        JButton rezervacijeButton = new JButton("Rezervacije");
-
-        topButtonPanel.add(rasporedButton);
-        topButtonPanel.add(rezervacijeButton);
-
-        rasporedButton.addActionListener(e -> {
-            loadRasporedForNastavnik();
-            cardLayout.show(cardsPanel, "raspored");
-        });
-
-        rezervacijeButton.addActionListener(e -> {
-            loadFullSchedule();
-            cardLayout.show(cardsPanel, "rezervacije");
-        });
-
-        // === Form Panel ===
-        JPanel formPanel = new JPanel();
-        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
-        formPanel.setBorder(BorderFactory.createTitledBorder("Nova rezervacija"));
-
-        JPanel gridPanel = new JPanel(new GridLayout(4, 2, 10, 10));
-        roomComboBox = new JComboBox<>();
-        timeField = new JTextField("YYYY-MM-DD HH:MM");
-        typeComboBox = new JComboBox<>(new String[]{"Nadoknada", "Simpozij", "Seminar", "Odbrana rada", "Drugo"});
-        professorField = new JTextField(nastavnik.getUsername());
-        professorField.setEditable(false);
-
-        gridPanel.add(new JLabel("Sala:"));
-        gridPanel.add(roomComboBox);
-        gridPanel.add(new JLabel("Termin:"));
-        gridPanel.add(timeField);
-        gridPanel.add(new JLabel("Svrha:"));
-        gridPanel.add(typeComboBox);
-        gridPanel.add(new JLabel("Odgovorna osoba:"));
-        gridPanel.add(professorField);
-
-        gridPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        formPanel.add(gridPanel);
-
-        // Form Buttons
-        JPanel formButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
-        createOrUpdateButton = new JButton("Kreiraj rezervaciju");
-        createOrUpdateButton.addActionListener(e -> {
-            if (editMode) {
-                saveEditedReservation();
-            } else {
-                createReservation();
-            }
-        });
-
-        JButton editButton = new JButton("Izmijeni rezervaciju");
-        editButton.addActionListener(e -> prepareReservationEdit());
-
-        formButtons.add(createOrUpdateButton);
-        formButtons.add(editButton);
-        formPanel.add(Box.createVerticalStrut(10));
-        formPanel.add(formButtons);
-
-        // === Table Panel ===
-        scheduleModel = new DefaultTableModel(new Object[]{"ID", "Sala", "Termin", "Nastavnik", "Svrha"}, 0);
-        scheduleTable = new JTable(scheduleModel);
-        scheduleTable.setRowHeight(24);
-        scheduleTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        scheduleTable.removeColumn(scheduleTable.getColumnModel().getColumn(0)); // Hide ID column
-
-        JScrollPane tableScrollPane = new JScrollPane(scheduleTable);
-        tableScrollPane.setBorder(BorderFactory.createTitledBorder("Rezervisani termini"));
-
-        // === Bottom Action Buttons ===
-        JPanel bottomButtons = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
-        JButton refreshButton = new JButton("Osvježi");
-        JButton deleteButton = new JButton("Obriši rezervaciju");
-        JButton reportButton = new JButton("Mjesečni izvještaj");
-        JButton allReservationsButton = new JButton("Sve rezervacije");
-
-        refreshButton.addActionListener(e -> loadFullSchedule());
-        deleteButton.addActionListener(e -> deleteOwnReservation());
-        reportButton.addActionListener(e -> generateMonthlyReport());
-        allReservationsButton.addActionListener(e -> loadAllReservations());
-
-        bottomButtons.add(refreshButton);
-        bottomButtons.add(deleteButton);
-        bottomButtons.add(reportButton);
-        bottomButtons.add(allReservationsButton);
-
-        // === Layout Assembly ===
-        rezervacijeView.add(topButtonPanel, BorderLayout.NORTH);
-        rezervacijeView.add(formPanel, BorderLayout.WEST);
-        rezervacijeView.add(tableScrollPane, BorderLayout.CENTER);
-        rezervacijeView.add(bottomButtons, BorderLayout.SOUTH);
-    }
-
-    private void loadRoomsFromDB() {
-        roomComboBox.removeAllItems();
-        List<Sala> sale = nastavnikService.getSveSale();
-        for (Sala s : sale) {
-            roomComboBox.addItem(s);
-        }
-    }
-
-    private void createReservation() {
-        Sala sala = (Sala) roomComboBox.getSelectedItem();
-        String terminText = timeField.getText().trim();
-        String svrha = (String) typeComboBox.getSelectedItem();
-
-        if (sala == null) {
-            JOptionPane.showMessageDialog(this, "Odaberite salu.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        if (terminText.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Unesite termin.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        LocalDateTime termin;
-        try {
-            termin = LocalDateTime.parse(terminText, dtFormatter);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Neispravan format termina. Koristite yyyy-MM-dd HH:mm", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        LocalDate datum = termin.toLocalDate();
-        LocalTime pocetak = termin.toLocalTime();
-        LocalTime kraj = pocetak.plusHours(1); // assuming 1-hour reservation; adjust if you want user to input end time separately
-
-        RezervacijaDTO dto = new RezervacijaDTO();
-        dto.setDatum(datum);
-        dto.setVrijemePocetka(pocetak);
-        dto.setVrijemeKraja(kraj);
-        dto.setSvrha(svrha);
-        dto.setSalaId(sala.getId());
-        boolean success = rezervacijaController.dodajRezervaciju(dto);
-        if (success) {
-            JOptionPane.showMessageDialog(this, "Rezervacija uspješno kreirana.");
-            clearFormFields();
-            loadFullSchedule();
-        } else {
-            JOptionPane.showMessageDialog(this, "Termin je zauzet ili nevažeći.", "Greška", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-
-
-
-    private void loadRasporedForNastavnik() {
-        List<Raspored> rasporedi = nastavnikService.getRasporedZaNastavnika(nastavnik.getId());
-
-        String[] days = {"Ponedjeljak", "Utorak", "Srijeda", "Četvrtak", "Petak"};
-        String[] hours = {
-                "08:00", "09:00", "10:00", "11:00", "12:00",
-                "13:00", "14:00", "15:00", "16:00", "17:00"
-        };
-
-        for (int i = 0; i < hours.length; i++) {
-            for (int j = 0; j < days.length; j++) {
-                rasporedModel.setValueAt("", i, j);
-            }
-        }
-
-        Map<String, Integer> dayToCol = new HashMap<>();
-        for (int i = 0; i < days.length; i++) {
-            dayToCol.put(days[i].toLowerCase(), i);
-        }
-
-        Map<String, Integer> hourToRow = new HashMap<>();
-        for (int i = 0; i < hours.length; i++) {
-            hourToRow.put(hours[i], i);
-        }
-
-        for (Raspored r : rasporedi) {
-            String dan = r.getDan().toLowerCase();
-            LocalTime start = r.getVrijemePocetka();
-            LocalTime end = r.getVrijemeKraja();
-            Predmet predmet = r.getPredmet();
-
-            Integer col = dayToCol.get(dan);
-            if (col == null) {
-                System.err.println("Nepoznat dan: " + dan);
-                continue;
-            }
-
-            // Fill all relevant rows based on time span
-            for (LocalTime time = start; time.isBefore(end); time = time.plusHours(1)) {
-                String hourStr = time.toString().substring(0, 5);
-                Integer row = hourToRow.get(hourStr);
-                if (row == null) {
-                    System.err.println("Nepoznato vrijeme: " + hourStr);
-                    continue;
+        terminiPanel = new TerminiPanel(
+                this.nastavnik,
+                new RasporedController(nastavnikService),
+                () -> {
+                    if (mineReservationsCheckBox.isSelected()) {
+                        loadMySchedule();
+                    } else {
+                        loadAllSchedule();
+                    }
+                    JOptionPane.showMessageDialog(this, "Rezervacija je uspješno dodana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
                 }
-                rasporedModel.setValueAt(predmet != null ? predmet.getNaziv() : "", row, col);
+        );
+        JScrollPane terminiScrollPane = new JScrollPane(terminiPanel);
+        terminiScrollPane.setBorder(BorderFactory.createTitledBorder("Kreiraj Rezervaciju"));
+
+        JPanel filterPanel = new JPanel();
+        filterPanel.setLayout(new BoxLayout(filterPanel, BoxLayout.Y_AXIS));
+        filterPanel.setBorder(BorderFactory.createTitledBorder("Filteri"));
+        filterPanel.setAlignmentY(Component.TOP_ALIGNMENT);
+
+        mineReservationsCheckBox = new JCheckBox("Moje rezervacije");
+        allReservationsCheckBox = new JCheckBox("Sve rezervacije");
+
+        ButtonGroup group = new ButtonGroup();
+        group.add(mineReservationsCheckBox);
+        group.add(allReservationsCheckBox);
+        mineReservationsCheckBox.setSelected(true);
+
+        mineReservationsCheckBox.addActionListener(e -> {
+            if (mineReservationsCheckBox.isSelected()) {
+                loadMySchedule();
             }
-        }
+        });
 
-        rasporedModel.fireTableDataChanged();
+        allReservationsCheckBox.addActionListener(e -> {
+            if (allReservationsCheckBox.isSelected()) {
+                loadAllSchedule();
+            }
+        });
+
+        filterPanel.add(mineReservationsCheckBox);
+        filterPanel.add(allReservationsCheckBox);
+
+        JPanel creationPanel = new JPanel(new BorderLayout());
+        creationPanel.add(filterPanel, BorderLayout.NORTH);
+        creationPanel.add(terminiScrollPane, BorderLayout.CENTER);
+
+        tabbedPane.addTab("Kreiraj Rezervaciju", creationPanel);
     }
 
+    private void createReportTab(JTabbedPane tabbedPane) {
+        JPanel reportTab = new JPanel(new BorderLayout());
+        reportTab.setBorder(BorderFactory.createEmptyBorder(50, 50, 50, 50));
+        reportTab.add(new JLabel("Funkcionalnost izvještaja još nije implementirana.", SwingConstants.CENTER), BorderLayout.CENTER);
 
+        JButton reportButton = new JButton("Generiraj Izvještaj");
+        reportButton.setEnabled(false);
+        JPanel buttonPanel = new JPanel();
+        buttonPanel.add(reportButton);
+        reportTab.add(buttonPanel, BorderLayout.SOUTH);
 
-    private void prepareReservationEdit() {
-        int selectedRow = scheduleTable.getSelectedRow();
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Molimo izaberite rezervaciju iz tabele za izmjenu.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        Integer reservationId = (Integer) scheduleModel.getValueAt(selectedRow, 0);
-        Rezervacija rez = nastavnikService.findRezervacijaById(reservationId);
-        if (rez == null) {
-            JOptionPane.showMessageDialog(this, "Rezervacija nije pronađena u bazi.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        roomComboBox.setSelectedItem(rez.getSala());
-        LocalDateTime termin = LocalDateTime.of(rez.getDatum(), rez.getVrijemePocetka());
-        timeField.setText(termin.format(dtFormatter));
-        professorField.setText(nastavnik.getUsername());
-        typeComboBox.setSelectedItem(rez.getSvrha());
-
-        editMode = true;
-        editingRow = selectedRow;
-        editingReservationId = reservationId;
-        createOrUpdateButton.setText("Sačuvaj izmjene");
+        tabbedPane.addTab("Generiraj Izvještaj", reportTab);
     }
 
-    private void saveEditedReservation() {
-        if (editingRow == -1 || editingReservationId == null) return;
-
-        Sala sala = (Sala) roomComboBox.getSelectedItem();
-        String terminText = timeField.getText().trim();
-        String svrha = (String) typeComboBox.getSelectedItem();
-
-        if (sala == null) {
-            JOptionPane.showMessageDialog(this, "Odaberite salu.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        if (terminText.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Unesite termin.", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        LocalDateTime termin;
-        try {
-            termin = LocalDateTime.parse(terminText, dtFormatter);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Neispravan format termina. Koristite yyyy-MM-dd HH:mm", "Greška", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        LocalDate datum = termin.toLocalDate();
-        LocalTime pocetak = termin.toLocalTime();
-        LocalTime kraj = pocetak.plusHours(1); // or handle separately
-
-        RezervacijaDTO dto = new RezervacijaDTO();
-        dto.setId(editingReservationId);
-        dto.setDatum(datum);
-        dto.setVrijemePocetka(pocetak);
-        dto.setVrijemeKraja(kraj);
-        dto.setSvrha(svrha);
-        boolean success = rezervacijaController.izmijeniRezervaciju(dto);
-        if (success) {
-            JOptionPane.showMessageDialog(this, "Rezervacija uspješno izmijenjena.");
-            clearFormFields();
-            loadFullSchedule();
-
-            editMode = false;
-            editingRow = -1;
-            editingReservationId = null;
-            createOrUpdateButton.setText("Kreiraj rezervaciju");
-        } else {
-            JOptionPane.showMessageDialog(this, "Nije moguće sačuvati izmjene.", "Greška", JOptionPane.ERROR_MESSAGE);
-        }
+    private void loadMySchedule() {
+        List<Raspored> rasporedi = nastavnikService.getRasporedZaNastavnika(nastavnik.getId());
+        schedulePanel.refreshWithGivenSchedules(rasporedi);
     }
 
-    private void clearFormFields() {
-        timeField.setText("YYYY-MM-DD HH:MM");
-        if (roomComboBox.getItemCount() > 0) {
-            roomComboBox.setSelectedIndex(0);
-        }
-        typeComboBox.setSelectedIndex(0);
+    private void loadAllSchedule() {
+        List<Raspored> rasporedi = prodekanService.getSviTerminiRasporeda();
+        schedulePanel.refreshWithGivenSchedules(rasporedi);
     }
 
-    private void deleteOwnReservation() {
-        int selectedRow = scheduleTable.getSelectedRow();
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Molimo izaberite rezervaciju za brisanje.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        int modelRow = scheduleTable.convertRowIndexToModel(selectedRow);
-        Integer reservationId = (Integer) scheduleModel.getValueAt(modelRow, 0);
+    private void deleteOwnReservation(Integer reservationId) {
         Rezervacija rez = nastavnikService.findRezervacijaById(reservationId);
 
         if (rez == null || !rez.getNastavnik().equals(nastavnik)) {
@@ -548,99 +154,398 @@ public class NastavnikPanel extends JPanel {
             boolean success = nastavnikService.obrisiRezervaciju(reservationId);
             if (success) {
                 JOptionPane.showMessageDialog(this, "Rezervacija obrisana.");
-                loadFullSchedule();
+                if (mineReservationsCheckBox.isSelected()) {
+                    loadMySchedule();
+                } else {
+                    loadAllSchedule();
+                }
             } else {
                 JOptionPane.showMessageDialog(this, "Greška pri brisanju rezervacije.", "Greška", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
-    private void loadAllReservations() {
-        scheduleModel.setRowCount(0); // clear current rows
-        List<Rezervacija> rezervacije = nastavnikService.getSveRezervacije();
-        for (Rezervacija rez : rezervacije) {
-            scheduleModel.addRow(new Object[]{
-                    rez.getId(),
-                    rez.getSala(),
-                    rez.getDatum() + " " + rez.getVrijemePocetka(),
-                    rez.getNastavnik().getUsername(),
-                    rez.getSvrha()
-            });
-        }
-    }
+    private class SchedulePanel extends JPanel {
+        private final Nastavnik loggedInNastavnik;
+        private final String[] dani = { "PON", "UTO", "SRI", "CET", "PET", "SUB" };
+        private final String[][] vremenskiSlotovi = {
+                { "08:00", "10:00" }, { "10:00", "12:00" }, { "12:00", "14:00" },
+                { "14:00", "16:00" }, { "16:00", "18:00" }, { "18:00", "20:00" }
+        };
 
-    private void loadFullSchedule() {
-        scheduleModel.setRowCount(0); // clear current rows
-        List<Rezervacija> rezervacije = nastavnikService.getMojeRezervacije();
-        for (Rezervacija rez : rezervacije) {
-            scheduleModel.addRow(new Object[]{
-                    rez.getId(),
-                    rez.getSala(),
-                    rez.getDatum() + " " + rez.getVrijemePocetka(),
-                    rez.getNastavnik().getUsername(),
-                    rez.getSvrha()
-            });
-        }
-    }
+        private final int HEADER_HEIGHT = 30;
+        private final int HEADER_WIDTH = 80;
+        private final int CELL_HEIGHT_PER_SLOT = 65;
+        private final LocalTime pocetakRasporeda = LocalTime.parse("08:00");
+        private final LocalTime krajRasporeda = LocalTime.parse("20:00");
 
-    private void generateMonthlyReport() {
-        try {
-            // 1. Ask user for month and year (simple input dialogs)
-            String mjesecStr = JOptionPane.showInputDialog(rezervacijeView, "Unesite broj mjeseca (1-12):", "Mjesečni izvještaj", JOptionPane.QUESTION_MESSAGE);
-            if (mjesecStr == null) return; // user canceled
-            int mjesec = Integer.parseInt(mjesecStr);
-            if (mjesec < 1 || mjesec > 12) {
-                JOptionPane.showMessageDialog(rezervacijeView, "Neispravan mjesec!", "Greška", JOptionPane.ERROR_MESSAGE);
-                return;
+        private Color pozadinaRasporeda = Color.WHITE;
+        private Color bojaGridLinija = Color.LIGHT_GRAY;
+        private Color bojaTeksta = Color.BLACK;
+        private Color bojaSlotPozadine = new Color(210, 210, 210);
+        private Color bojaDanaPozadine = new Color(230, 230, 230);
+        private boolean tamnaTemaAktivna = false;
+        private Color bojaBorderaTermina = Color.DARK_GRAY;
+        private Color bojaHoverBorderaTermina = Color.BLACK;
+
+        public SchedulePanel(Nastavnik nastavnik) {
+            this.loggedInNastavnik = nastavnik;
+            setLayout(null);
+            setBackground(Color.WHITE);
+
+            addComponentListener(new java.awt.event.ComponentAdapter() {
+                @Override
+                public void componentResized(java.awt.event.ComponentEvent e) {
+                    SwingUtilities.invokeLater(() -> {
+                        removeAll();
+                        nacrtajPrazanRaspored();
+
+                        if (NastavnikPanel.this.mineReservationsCheckBox != null && NastavnikPanel.this.mineReservationsCheckBox.isSelected()) {
+                            loadMySchedule();
+                        } else if (NastavnikPanel.this.allReservationsCheckBox != null && NastavnikPanel.this.allReservationsCheckBox.isSelected()){
+                            loadAllSchedule();
+                        } else {
+                            refreshSchedule(NastavnikPanel.this.prodekanService);
+                        }
+
+                        revalidate();
+                        repaint();
+                    });
+                }
+            });
+
+            nacrtajPrazanRaspored();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g;
+            g2.setColor(bojaGridLinija);
+
+            int startHour = 8;
+            int endHour = 20;
+            int numHours = endHour - startHour;
+            int hourHeight = CELL_HEIGHT_PER_SLOT;
+
+            int panelWidth = getWidth();
+            int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
+
+            for (int i = 0; i <= numHours; i++) {
+                int y = HEADER_HEIGHT + i * hourHeight;
+                g2.drawLine(HEADER_WIDTH, y, panelWidth, y);
             }
 
-            String godinaStr = JOptionPane.showInputDialog(rezervacijeView, "Unesite godinu (npr. 2025):", "Mjesečni izvještaj", JOptionPane.QUESTION_MESSAGE);
-            if (godinaStr == null) return;
-            int godina = Integer.parseInt(godinaStr);
-
-            // 2. Get raspored and rezervacije for the month from service
-            List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesec(nastavnik.getId(), mjesec, godina);
-            List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
-
-            // 3. Define path to save PDF (for example, user's home directory + fixed filename)
-            String userHome = System.getProperty("user.home");
-            String putanja = userHome + "/izvjestaj_" + mjesec + "_" + godina + ".pdf";
-
-            // 4. Call IzvjestajGenerator to create PDF
-            service.IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, String.valueOf(mjesec), godina);
-
-            // 5. Notify user
-            JOptionPane.showMessageDialog(rezervacijeView, "Izvještaj je uspješno generisan:\n" + putanja, "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
-
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(rezervacijeView, "Unesite validne numeričke vrijednosti za mjesec i godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(rezervacijeView, "Greška pri generisanju izvještaja:\n" + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
-        }
-    }
-
-
-    private void showOnlyReservations() {
-        // This can filter or display all reservations.
-        // Here we just reload all from DB
-        loadFullSchedule();
-    }
-
-    // Renderer for the row header in raspored view
-    static class RowHeaderRenderer extends JLabel implements ListCellRenderer<String> {
-        RowHeaderRenderer(JTable table) {
-            setOpaque(true);
-            setHorizontalAlignment(CENTER);
-            setForeground(table.getTableHeader().getForeground());
-            setBackground(table.getTableHeader().getBackground());
-            setFont(table.getTableHeader().getFont());
+            for (int i = 0; i <= dani.length; i++) {
+                int x = HEADER_WIDTH + i * colWidth;
+                g2.drawLine(x, HEADER_HEIGHT, x, HEADER_HEIGHT + numHours * hourHeight);
+            }
         }
 
-        public Component getListCellRendererComponent(JList<? extends String> list, String value, int index,
-                                                      boolean isSelected, boolean cellHasFocus) {
-            setText(value);
-            return this;
+        public void postaviBojeZaTemu(boolean tamnaTema) {
+            tamnaTemaAktivna = tamnaTema;
+
+            if (tamnaTema) {
+                pozadinaRasporeda = Color.BLACK;
+                bojaGridLinija = Color.WHITE;
+                bojaTeksta = Color.WHITE;
+                bojaSlotPozadine = new Color(50, 50, 50);
+                bojaDanaPozadine = new Color(70, 70, 70);
+                bojaBorderaTermina = Color.WHITE;
+                bojaHoverBorderaTermina = Color.WHITE;
+            } else {
+                pozadinaRasporeda = Color.WHITE;
+                bojaGridLinija = Color.LIGHT_GRAY;
+                bojaTeksta = Color.BLACK;
+                bojaSlotPozadine = new Color(210, 210, 210);
+                bojaDanaPozadine = new Color(230, 230, 230);
+                bojaBorderaTermina = Color.DARK_GRAY;
+                bojaHoverBorderaTermina = Color.BLACK;
+            }
+
+            setBackground(pozadinaRasporeda);
+            nacrtajPrazanRaspored();
+            if (NastavnikPanel.this.mineReservationsCheckBox != null && NastavnikPanel.this.mineReservationsCheckBox.isSelected()) {
+                loadMySchedule();
+            } else if (NastavnikPanel.this.allReservationsCheckBox != null && NastavnikPanel.this.allReservationsCheckBox.isSelected()){
+                loadAllSchedule();
+            } else {
+                refreshSchedule(prodekanService);
+            }
+        }
+
+        private double getPixelsPerMinute() {
+            long totalMinutes = ChronoUnit.MINUTES.between(pocetakRasporeda, krajRasporeda);
+            int totalPixelHeight = vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT;
+            return (double) totalPixelHeight / totalMinutes;
+        }
+
+        private void nacrtajPrazanRaspored() {
+            removeAll();
+
+            int panelWidth = getWidth() > 0 ? getWidth() : 800;
+            int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
+            int panelHeight = HEADER_HEIGHT + (vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT);
+
+
+            for (int i = 0; i < vremenskiSlotovi.length; i++) {
+                int y = HEADER_HEIGHT + i * CELL_HEIGHT_PER_SLOT;
+
+                JLabel slotLabel = new JLabel("<html><div style='text-align:center;'>" + vremenskiSlotovi[i][0] +
+                        "<br>" + vremenskiSlotovi[i][1] + "</div></html>", SwingConstants.CENTER);
+                slotLabel.setOpaque(true);
+                slotLabel.setBackground(bojaSlotPozadine);
+                slotLabel.setForeground(bojaTeksta);
+                slotLabel.setBorder(BorderFactory.createLineBorder(bojaGridLinija));
+                slotLabel.setBounds(0, y, HEADER_WIDTH, CELL_HEIGHT_PER_SLOT);
+                add(slotLabel);
+            }
+
+            for (int i = 0; i < dani.length; i++) {
+                int x = HEADER_WIDTH + i * colWidth;
+                JLabel danLabel = new JLabel("<html><center>" + dani[i] + "</center></html>", SwingConstants.CENTER);
+                danLabel.setOpaque(true);
+                danLabel.setBackground(bojaDanaPozadine);
+                danLabel.setForeground(bojaTeksta);
+                danLabel.setBorder(BorderFactory.createLineBorder(bojaGridLinija));
+                danLabel.setBounds(x, 0, colWidth, HEADER_HEIGHT);
+                add(danLabel);
+            }
+        }
+
+        public void refreshWithGivenSchedules(List<Raspored> schedules) {
+            removeAll();
+            nacrtajPrazanRaspored();
+
+            double pixelsPerMinute = getPixelsPerMinute();
+
+            Map<Integer, List<Raspored>> danToTermini = new HashMap<>();
+            for (int i = 0; i < dani.length; i++) danToTermini.put(i, new ArrayList<>());
+            for (Raspored r : schedules) {
+                int idx = danIndex(r.getDan());
+                if (idx != -1) danToTermini.get(idx).add(r);
+            }
+
+            for (int danIdx = 0; danIdx < dani.length; danIdx++) {
+                List<Raspored> termini = danToTermini.get(danIdx);
+                termini.sort(Comparator.comparing(Raspored::getVrijemePocetka));
+
+                int panelWidth = getWidth();
+                int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
+
+                List<List<Raspored>> kolone = new ArrayList<>();
+
+                for (Raspored novi : termini) {
+                    boolean smjesten = false;
+
+                    for (List<Raspored> kolona : kolone) {
+                        boolean konflikt = false;
+                        for (Raspored postojeci : kolona) {
+                            boolean sePreklapaju =
+                                    !(novi.getVrijemePocetka().equals(postojeci.getVrijemeKraja()) ||
+                                            novi.getVrijemeKraja().equals(postojeci.getVrijemePocetka())) &&
+                                            novi.getVrijemePocetka().isBefore(postojeci.getVrijemeKraja()) &&
+                                            novi.getVrijemeKraja().isAfter(postojeci.getVrijemePocetka());
+
+                            if (sePreklapaju) {
+                                konflikt = true;
+                                break;
+                            }
+                        }
+
+                        if (!konflikt) {
+                            kolona.add(novi);
+                            smjesten = true;
+                            break;
+                        }
+                    }
+
+                    if (!smjesten) {
+                        List<Raspored> novaKolona = new ArrayList<>();
+                        novaKolona.add(novi);
+                        kolone.add(novaKolona);
+                    }
+                }
+
+                int totalKolona = kolone.size();
+                for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
+                    for (Raspored termin : kolone.get(colIdx)) {
+                        long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES));
+                        long durMin = ChronoUnit.MINUTES.between(
+                                termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES),
+                                termin.getVrijemeKraja().truncatedTo(ChronoUnit.MINUTES)
+                        );
+                        int x = HEADER_WIDTH + danIdx * colWidth + colIdx * (colWidth / totalKolona);
+                        int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
+                        int w = colWidth / totalKolona;
+                        int h = (int) (durMin * pixelsPerMinute);
+
+                        JPanel terminPanel = new JPanel(new BorderLayout());
+
+                        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+                        Color background;
+                        if (isDark) {
+                            background = switch (termin.getTipCasa()) {
+                                case PREDAVANJA -> new Color(255, 100, 100);
+                                case AUDITORNE -> new Color(100, 150, 255);
+                                case LABORATORIJSKE -> new Color(100, 220, 100);
+                            };
+                        } else {
+                            background = switch (termin.getTipCasa()) {
+                                case PREDAVANJA -> new Color(255, 125, 125);
+                                case AUDITORNE -> new Color(120, 150, 255);
+                                case LABORATORIJSKE -> new Color(125, 255, 125);
+                            };
+                        }
+                        terminPanel.setBackground(background);
+                        terminPanel.setOpaque(true);
+                        String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
+                                termin.getPredmet().getNaziv(),
+                                termin.getGrupa().getOznaka(),
+                                termin.getSala().getNaziv(),
+                                termin.getVrijemePocetka(), termin.getVrijemeKraja());
+
+                        JLabel label = new JLabel(text, SwingConstants.CENTER);
+                        label.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                        label.setForeground(bojaTeksta);
+                        terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
+                        terminPanel.setBounds(x, y, w, h);
+                        terminPanel.add(label, BorderLayout.CENTER);
+                        add(terminPanel);
+
+                        terminPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                        terminPanel.addMouseListener(new MouseAdapter() {
+                            @Override
+                            public void mouseEntered(MouseEvent e) {
+                                terminPanel.setBorder(BorderFactory.createLineBorder(bojaHoverBorderaTermina, 2));
+                            }
+
+                            @Override
+                            public void mouseExited(MouseEvent e) {
+                                terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
+                            }
+
+                            @Override
+                            public void mouseClicked(MouseEvent e) {
+                                if (termin.getNastavnik() != null && Objects.equals(termin.getNastavnik().getId(), loggedInNastavnik.getId())) {
+                                    otvoriDijalogZaUredjivanje(termin);
+                                } else {
+                                    JOptionPane.showMessageDialog(SchedulePanel.this,
+                                            "Ne možete mijenjati rezervacije koje nisu vaše.",
+                                            "Pristup odbijen",
+                                            JOptionPane.ERROR_MESSAGE);
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+            revalidate();
+            repaint();
+        }
+
+        public void refreshSchedule(ProdekanService service) {
+            removeAll();
+            nacrtajPrazanRaspored();
+            List<Raspored> sviTermini = service.getSviTerminiRasporeda();
+            refreshWithGivenSchedules(sviTermini);
+        }
+
+        private int danIndex(String dan) {
+            for (int i = 0; i < dani.length; i++) if (dani[i].equalsIgnoreCase(dan)) return i;
+            return -1;
+        }
+
+        private void otvoriDijalogZaUredjivanje(Raspored termin) {
+            JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi termin", Dialog.ModalityType.APPLICATION_MODAL);
+            dialog.setSize(400, 300);
+            dialog.setLayout(new BorderLayout());
+
+            JPanel panel = new JPanel(new GridLayout(0, 2, 10, 5));
+
+            JTextField predmetField = new JTextField(termin.getPredmet().getNaziv());
+            predmetField.setEditable(false);
+            JTextField grupaField = new JTextField(termin.getGrupa().getOznaka());
+            grupaField.setEditable(false);
+            JTextField salaField = new JTextField(termin.getSala().getNaziv());
+            salaField.setEditable(false);
+
+            String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
+            JComboBox<String> danComboBox = new JComboBox<>(dani);
+            danComboBox.setSelectedItem(termin.getDan());
+
+            JTextField pocetakField = new JTextField(termin.getVrijemePocetka().toString());
+            JTextField krajField = new JTextField(termin.getVrijemeKraja().toString());
+
+            panel.add(new JLabel("Predmet:"));
+            panel.add(predmetField);
+            panel.add(new JLabel("Grupa:"));
+            panel.add(grupaField);
+            panel.add(new JLabel("Sala:"));
+            panel.add(salaField);
+            panel.add(new JLabel("Dan:"));
+            panel.add(danComboBox);
+            panel.add(new JLabel("Početak:"));
+            panel.add(pocetakField);
+            panel.add(new JLabel("Kraj:"));
+            panel.add(krajField);
+
+            JButton sacuvajBtn = new JButton("Sačuvaj izmjene");
+            sacuvajBtn.addActionListener(ev -> {
+                try {
+                    LocalTime pocetak = LocalTime.parse(pocetakField.getText().trim());
+                    LocalTime kraj = LocalTime.parse(krajField.getText().trim());
+
+                    LocalTime minVrijeme = LocalTime.of(8, 0);
+                    LocalTime maxVrijeme = LocalTime.of(20, 0);
+
+                    if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
+                        JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                        JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                        return;
+                    }
+
+                    String noviDan = (String) danComboBox.getSelectedItem();
+                    termin.setDan(noviDan);
+                    termin.setVrijemePocetka(pocetak);
+                    termin.setVrijemeKraja(kraj);
+
+                    prodekanService.azurirajTermin(termin);
+                    refreshSchedule(prodekanService);
+                    dialog.dispose();
+                } catch (DateTimeParseException dtpe) {
+                    JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+
+            JButton obrisiBtn = new JButton("Obriši termin");
+            obrisiBtn.setForeground(Color.RED);
+            obrisiBtn.addActionListener(ev -> {
+                int potvrda = JOptionPane.showConfirmDialog(this,
+                        "Da li ste sigurni da želite obrisati ovaj termin?",
+                        "Potvrda brisanja",
+                        JOptionPane.YES_NO_OPTION);
+                if (potvrda == JOptionPane.YES_OPTION) {
+                    prodekanService.izbrisiTermin(termin);
+                    refreshSchedule(prodekanService);
+                    dialog.dispose();
+                }
+            });
+
+            JPanel bottom = new JPanel();
+            bottom.add(sacuvajBtn);
+            bottom.add(obrisiBtn);
+
+            dialog.add(panel, BorderLayout.CENTER);
+            dialog.add(bottom, BorderLayout.SOUTH);
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
         }
     }
 }

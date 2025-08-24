@@ -29,6 +29,10 @@ public class TerminiPanel extends JPanel {
     private JComboBox<Nastavnik> nastavnikBox;
     private JComboBox<String> danBox;
 
+    private boolean isForNastavnik = false;
+
+
+
     public TerminiPanel(RasporedController controller, Runnable onTerminAdded, ProdekanPanel prodekanPanel) {
         this.service = new ProdekanService();
         this.rasporedController = controller;
@@ -145,6 +149,125 @@ public class TerminiPanel extends JPanel {
 
         refreshComboBoxes();
     }
+
+    public TerminiPanel(RasporedController controller, Runnable onTerminAdded) {
+        this(null, controller, onTerminAdded);
+    }
+
+    public TerminiPanel(Nastavnik loggedInNastavnik, RasporedController controller, Runnable onTerminAdded) {
+        this.service = new ProdekanService();
+        this.rasporedController = controller;
+        this.onTerminAdded = onTerminAdded;
+        this.isForNastavnik = loggedInNastavnik != null;
+        this.prodekanPanel = null;
+        setLayout(new GridLayout(10, 2, 5, 5));
+
+        predmetBox = new JComboBox<>();
+        predmetBox.addActionListener(e -> filtrirajGrupePoSemestru());
+
+        salaBox = new JComboBox<>();
+        grupaBox = new JComboBox<>();
+        nastavnikBox = new JComboBox<>();
+
+        JComboBox<String> danBox = new JComboBox<>(new String[]{"PON", "UTO", "SRI", "CET", "PET", "SUB"});
+        JTextField pocetakField = new JTextField("08:00");
+        JTextField krajField = new JTextField("09:30");
+        JComboBox<TipGrupe> tipBox = new JComboBox<>(TipGrupe.values());
+
+        add(new JLabel("Predmet:"));
+        add(predmetBox);
+        add(new JLabel("Sala:"));
+        add(salaBox);
+        add(new JLabel("Grupa:"));
+        add(grupaBox);
+
+        if (isForNastavnik) {
+            nastavnikBox.addItem(loggedInNastavnik);
+            nastavnikBox.setEnabled(false);
+            nastavnikBox.setEditable(false);
+            add(new JLabel("Nastavnik:"));
+            add(nastavnikBox);
+        } else {
+            add(new JLabel("Nastavnik:"));
+            add(nastavnikBox);
+        }
+
+        add(new JLabel("Dan:"));
+        add(danBox);
+        add(new JLabel("Vrijeme početka (hh:mm):"));
+        add(pocetakField);
+        add(new JLabel("Vrijeme kraja (hh:mm):"));
+        add(krajField);
+
+        JButton dodajBtn = new JButton("➕ Dodaj termin");
+        dodajBtn.addActionListener(e -> {
+            try {
+                Predmet predmet = (Predmet) predmetBox.getSelectedItem();
+                Sala sala = (Sala) salaBox.getSelectedItem();
+                Grupa grupa = (Grupa) grupaBox.getSelectedItem();
+
+                Nastavnik nastavnik = isForNastavnik
+                        ? (Nastavnik) nastavnikBox.getItemAt(0)
+                        : (Nastavnik) nastavnikBox.getSelectedItem();
+
+                if (predmet == null || sala == null || grupa == null || nastavnik == null) {
+                    JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                LocalTime pocetak = LocalTime.parse(pocetakField.getText());
+                LocalTime kraj = LocalTime.parse(krajField.getText());
+
+                LocalTime minVrijeme = LocalTime.of(8, 0);
+                LocalTime maxVrijeme = LocalTime.of(20, 0);
+
+                if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
+                    JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                    JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
+                GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
+                String dan = (String) danBox.getSelectedItem();
+                TipGrupe tip = grupa.getTip();
+
+                RasporedDTO dto = new RasporedDTO();
+                dto.setPredmetId(predmetDTO.getId());
+                dto.setSalaId(sala.getId());
+                dto.setGrupaId(grupaDTO.getId());
+                dto.setNastavnikId(nastavnik.getId());
+                dto.setDan(dan);
+                dto.setVrijemePocetka(pocetak);
+                dto.setVrijemeKraja(kraj);
+                dto.setTipCasa(tip);
+
+                try {
+                    rasporedController.dodajTerminURaspored(dto);
+                    JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
+                    onTerminAdded.run();
+                } catch (RuntimeException konfliktEx) {
+                    JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
+                }
+
+            } catch (java.time.format.DateTimeParseException dtpe) {
+                JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this, "⚠ Greška pri unosu termina: " + ex.getMessage());
+            }
+        });
+
+        add(new JLabel());
+        add(dodajBtn);
+
+        refreshComboBoxes();
+    }
+
 
     private void azurirajNastavnike() {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
