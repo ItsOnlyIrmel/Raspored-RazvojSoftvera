@@ -7,9 +7,13 @@ import service.NastavnikService;
 import java.util.List;
 public class RezervacijaController {
     private final NastavnikService service;
+    private final Integer nastavnikId;
 
-    public RezervacijaController(NastavnikService service) {
+
+    public RezervacijaController(NastavnikService service, Integer nastavnikId) {
+
         this.service = service;
+        this.nastavnikId = nastavnikId;
     }
 
     public boolean dodajRezervaciju(RezervacijaDTO dto) {
@@ -24,11 +28,11 @@ public class RezervacijaController {
     }
 
     public List<Rezervacija> getMojeRezervacije() {
-        return service.getMojeRezervacije();
+        return service.getMojeRezervacije(this.nastavnikId);
     }
 
-    public void obrisiRezervaciju(int id) {
-        service.obrisiRezervaciju(id);
+    public boolean obrisiRezervaciju(int id) {
+        return service.obrisiRezervaciju(id);
     }
 
 

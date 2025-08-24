@@ -67,5 +67,8 @@ public class RezervacijaDAO {
         em.merge(r);
     }
 
-    public void delete(Rezervacija r) {em.remove(r);}
+    public void delete(Rezervacija r) {
+        em.remove(em.contains(r) ? r : em.merge(r));
+    }
+
 }

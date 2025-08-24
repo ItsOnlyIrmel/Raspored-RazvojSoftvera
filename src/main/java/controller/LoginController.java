@@ -67,7 +67,7 @@ public class LoginController {
                 break;
             case "nastavnik":
                 EntityManager em = emf.createEntityManager();
-                NastavnikService nastavnikService = new NastavnikService(em, (Nastavnik) loginKorisnik);
+                NastavnikService nastavnikService = new NastavnikService((Nastavnik) loginKorisnik);
                 JFrame nastavnikFrame = new JFrame("Panel nastavnika");
                 nastavnikFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
                 nastavnikFrame.setSize(900, 700);

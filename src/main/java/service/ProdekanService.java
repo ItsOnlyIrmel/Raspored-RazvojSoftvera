@@ -815,8 +815,10 @@ public class ProdekanService {
     public List<Raspored> filtrirajPoNastavniku(String imeNastavnika) {
         EntityManager em = JPAUtil.getEntityManager();
         RasporedDAO dao = new RasporedDAO(em);
+        NastavnikDAO ndao = new NastavnikDAO(em);
+        Nastavnik n = ndao.findByUsername(imeNastavnika);
         try {
-            return dao.findByNastavnik(imeNastavnika);
+            return dao.findByNastavnik(n.getId());
         } finally {
             em.close();
         }
