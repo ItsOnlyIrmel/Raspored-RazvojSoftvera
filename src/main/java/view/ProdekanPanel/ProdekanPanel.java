@@ -68,7 +68,7 @@ public class ProdekanPanel extends JPanel {
         this.zgradaController = new ZgradaController(service);
         this.salaController = new SalaController(service);
 
-        this.trenutniPocetniDatumSedmice = LocalDate.of(2019, 1, 7);
+        this.trenutniPocetniDatumSedmice = LocalDate.of(2019, 1, 1);
 
         setLayout(new BorderLayout());
 
@@ -76,6 +76,28 @@ public class ProdekanPanel extends JPanel {
         schedulePanel.setBorder(BorderFactory.createTitledBorder("Trenutni raspored"));
         boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
         schedulePanel.postaviBojeZaTemu(isDark);
+
+        JPanel datumControlsPanel = new JPanel();
+        datumControlsPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
+
+        JComboBox<Integer> godinaComboBox = new JComboBox<>(new Integer[]{2019,2020,2021,2022,2023,2024,2025,2026});
+        JComboBox<String> mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
+        JComboBox<Integer> sedmicaComboBox = new JComboBox<>();
+
+        JButton prikaziBtn = new JButton("Prikaži raspored");
+
+        datumControlsPanel.add(new JLabel("Godina:"));
+        datumControlsPanel.add(godinaComboBox);
+        datumControlsPanel.add(new JLabel("Mjesec:"));
+        datumControlsPanel.add(mjesecComboBox);
+        datumControlsPanel.add(new JLabel("Sedmica:"));
+        datumControlsPanel.add(sedmicaComboBox);
+        datumControlsPanel.add(prikaziBtn);
+
+
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.add(datumControlsPanel, BorderLayout.NORTH);
+        topPanel.add(schedulePanel, BorderLayout.CENTER);
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton isprazniBtn = new JButton("🗑Isprazni raspored");
@@ -138,9 +160,6 @@ public class ProdekanPanel extends JPanel {
         });
 
         buttonPanel.add(themeToggleBtn);
-
-        JPanel topPanel = new JPanel(new BorderLayout());
-        topPanel.add(schedulePanel, BorderLayout.CENTER);
         topPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         add(topPanel, BorderLayout.NORTH);
@@ -164,10 +183,6 @@ public class ProdekanPanel extends JPanel {
         tabbedPane.addTab("Grupe", new JScrollPane(grupePanel));
         tabbedPane.addTab("Unos termina", new JScrollPane(terminiPanel));
 
-        // DatumPanel sada prima referencu na 'this'
-        tabbedPane.addTab("Datum", new JScrollPane(new DatumPanel(this)));
-
-
         tabbedPane.addChangeListener(e -> {
             int selectedIndex = tabbedPane.getSelectedIndex();
             String selectedTitle = tabbedPane.getTitleAt(selectedIndex);
@@ -182,8 +197,59 @@ public class ProdekanPanel extends JPanel {
         });
 
         add(tabbedPane, BorderLayout.CENTER);
+
+        Runnable popuniSedmice = () -> {
+            sedmicaComboBox.removeAllItems();
+            int godina = (int) godinaComboBox.getSelectedItem();
+            int mjesec = mjesecComboBox.getSelectedIndex() + 1;
+            LocalDate prviDanMjeseca = LocalDate.of(godina, mjesec, 1);
+
+            LocalDate prviPonedjeljak = prviDanMjeseca;
+            while(prviPonedjeljak.getDayOfWeek() != DayOfWeek.MONDAY) {
+                prviPonedjeljak = prviPonedjeljak.plusDays(1);
+            }
+
+            int brojacSedmica = 1;
+            while (prviPonedjeljak.getMonthValue() == mjesec || (prviPonedjeljak.getMonthValue() == mjesec + 1 && prviPonedjeljak.getYear() == godina && prviPonedjeljak.with(DayOfWeek.MONDAY).getMonthValue() == mjesec)) {
+                LocalDate krajSedmice = prviPonedjeljak.plusDays(5);
+                if (krajSedmice.getMonthValue() == mjesec || prviPonedjeljak.getMonthValue() == mjesec) {
+                    sedmicaComboBox.addItem(brojacSedmica);
+                }
+                brojacSedmica++;
+                prviPonedjeljak = prviPonedjeljak.plusWeeks(1);
+            }
+        };
+
+        Runnable prikaziRasporedZaOdabranuSedmicu = () -> {
+            if (godinaComboBox.getSelectedItem() == null || mjesecComboBox.getSelectedItem() == null || sedmicaComboBox.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "Odaberite godinu, mjesec i sedmicu.", "Greška", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            int godina = (int) godinaComboBox.getSelectedItem();
+            int mjesec = mjesecComboBox.getSelectedIndex() + 1;
+            int sedmica = (int) sedmicaComboBox.getSelectedItem();
+
+            LocalDate prviDanMjeseca = LocalDate.of(godina, mjesec, 1);
+
+            LocalDate pocetakSedmice = prviDanMjeseca;
+            while(pocetakSedmice.getDayOfWeek() != DayOfWeek.MONDAY) {
+                pocetakSedmice = pocetakSedmice.plusDays(1);
+            }
+
+            pocetakSedmice = pocetakSedmice.plusWeeks(sedmica - 1);
+
+            refreshScheduleByDates(pocetakSedmice);
+        };
+
+        godinaComboBox.addActionListener(e -> popuniSedmice.run());
+        mjesecComboBox.addActionListener(e -> popuniSedmice.run());
+        prikaziBtn.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu.run());
+
+        popuniSedmice.run();
+
         SwingUtilities.invokeLater(() -> {
-            schedulePanel.refreshSchedule();
+            prikaziRasporedZaOdabranuSedmicu.run();
         });
     }
 }
