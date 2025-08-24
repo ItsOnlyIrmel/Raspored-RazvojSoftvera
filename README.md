@@ -1,65 +1,57 @@
-# ProjekatRazvojSoftvera
+# 📘 Projekat Razvoj Softvera
 
+## 📝 Opis
+Projekat predstavlja implementaciju **dinamičkog rasporeda časova i termina za fakultet**.
 
+Postoje **3 različite uloge** kojima se na osnovu login logike omogućava pristup i upravljanje funkcionalnostima:
 
+- **👨‍💼 Prodekan** – zadužen za unos prostorija, grupa, semestara, predmeta te termina u raspored.
+- **👨‍🏫 Nastavnik** – zadužen za rezervacije različitih svrha, kao i generisanje mjesečnog izvještaja o nastavi.
+- **👩‍🎓 Student (neregistrovani korisnik)** – ima mogućnost pregleda rasporeda i kombinovanog filtriranja.
 
-## Add your files
+- Korisniku je omogućena promjena teme.
+### Prodekan panel
+![Prodekan Panel](slike/slika1.png)
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+![Prodekan Panel](slike/slika2.png)
+---
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/irmel.haskic/projekatrazvojsoftvera.git
-git branch -M main
-git push -uf origin main
-```
+## ⚙️ Funkcionalnosti
+Projekat je implementiran uz pomoć:
+- **IntelliJ IDEA**
+- **Maven plugina i dependency-ja**
+- **H2 baze podataka** i **web servera**
 
+Struktura projekta organizovana je u više slojeva:
 
-## Projekat Raspored Asistent
+- **Model entiteti**: Raspored, Nastavnik, Rezervacija, ...
+- **DAO sloj**: omogućava osnovne pristupe i upite ka bazi (`RasporedDAO`, `ProdekanDAO`, ...).
+- **DTO sloj**: poveznica između DAO fajlova i front-end logike (`RezervacijaDTO`, `PredmetDTO`, ...).
+- **Service sloj**: implementira većinu funkcija koje izvršavaju transakcije u bazi (`ProdekanService`, ...).
+- **Controller i Mapper sloj**: dodatni sloj za čišći kod i sigurnost (`RasporedController`).
 
-## Opis
+U paketu **`org.example`** nalaze se test fajlovi za unos pojedinačnih entiteta u bazu (npr. `Nastavnik`).  
+Jedan od njih je **`TestZaTermin`**, koji sadrži osnovne podatke za testiranje kompletnog projekta.
 
-Ovaj projekat je Java desktop aplikacija za upravljanje rasporedom na fakultetu.  
-Omogucava:
-- Dodavanje nastavnika, prodekana i studenata
-- Kreiranje zgrada i sala
-- Upravljanje semestrima i usmjerenjima
-- Kreiranje predmeta i njihovo povezivanje sa usmjerenjima
-- Jednostavan pregled i manipulaciju rasporedom
+Konfiguracije Mavena i Java projekta (**JDBC drajver, MySQL i H2 pluginovi**) nalaze se u fajlovima **`pom.xml`** i **`persistence.xml`**.
 
-## Tehnologije
+➡️ Projekat osigurava da korisnici imaju pristup samo podacima koji su smisleni za njihovu ulogu.  
+Na primjer: prilikom unosa termina i odabira predmeta, u polju **Semestri** učitavaju se samo oni semestri u kojima je predmet definisan.  
+Brisanje entiteta sa više veza nije dozvoljeno dok se sve veze ručno ne uklone od strane korisnika.
 
-- Java 23
-- Maven
-- Hibernate 6 (JPA)
-- H2 baza podataka (u memoriji i sa web konzolom)
-- OpenPDF za generisanje PDF izvjestaja
+---
 
-## 3. Pokretanje projekta
+## 🚀 Uputstvo za pokretanje
 
-#### 1. U IDE-u (IntelliJ/Eclipse) napravi Maven projekat i importuj dependencies.
+1. **Unos testnih podataka**
+    - Pokrenuti fajl: `src/main/java/TEST/TestZaTermin.java`
 
-Pokreni TestZaTermin.java kako bi ubacio pocetne podatke u bazu.
+2. **Pokretanje osnovnog dijela programa (Login Screen)**
+    - Pokrenuti fajl: `src/main/java/org/example/Main.java`
 
-#### 2. Podaci koji se ubacuju:
+3. **Pokretanje H2 baze podataka i Maven Web Servera**
+    - U IntelliJ-u otvoriti **Maven postavke** (ikonica desno).
+    - Odabrati **plugins → exec:java** i pokrenuti.
+    - U terminalu će se pojaviti **hyperlink** do web servera. Klikom na njega otvara se GUI u browseru.
 
-- Nastavnici: hasan, husejn, omer
-- Prodekani: adel, bajro, cemal
-- Studenti: amir, sara, nina
-- Zgrade: Elektrotehnicki fakultet, Tehnoloski fakultet
-- Sale: Amfiteatar 1, Amfiteatar 2 (vezano za zgrade)
-- Semestri: 1-8 (4 godine, zimski i ljetni semestar)
-- Usmjerenja: RI, AR, TK, EEMS, ESKE
-- Predmeti: Programiranje, Baze podataka, Fizika
-
-#### 3. Nakon sto se podaci ubace, mozes pokrenuti glavnu aplikaciju koja koristi ovu bazu.
-
-## 4. Pokretanje web konzole H2
-
-*(maven->provjera-baze->Plugins->exec->exec:java)*
-http://127.0.1.1:8082
-
-- JDBC URL: jdbc:h2:~/raspored_db;MODE=MySQL;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
-- Korisnik: rs
-- Lozinka: (bez lozinke)
+---
