@@ -958,6 +958,7 @@ public class ProdekanService {
                 dto.setGrupa(GrupaMapper.toDTO(r.getGrupa()));
                 dto.setGrupaId(r.getGrupa().getId());
                 dto.setOznakaGrupe(r.getGrupa().getOznaka());
+                dto.setDatum(r.getDatum());
                 return dto;
             }).toList();
 

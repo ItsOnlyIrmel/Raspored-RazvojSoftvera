@@ -8,13 +8,19 @@ import service.ProdekanService;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
-import java.awt.event.HierarchyEvent;
 import java.awt.event.ItemListener;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Month;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class StudentPanel extends JPanel {
     private final Student student;
@@ -22,10 +28,11 @@ public class StudentPanel extends JPanel {
 
     private SchedulePanel schedulePanel;
 
-    private final PredmetController predmetController;
-    private final Nastavnik nastavnikController;
-    private final GrupaController grupaController;
-    private final SemestarController semestarController;
+    private JComboBox<Integer> godinaComboBox;
+    private JComboBox<Month> mjesecComboBox;
+    private JComboBox<WeekItem> sedmicaComboBox;
+
+    private LocalDate trenutniPocetniDatumSedmice;
 
     private CheckBoxList predmetFilter;
     private CheckBoxList nastavnikFilter;
@@ -37,22 +44,66 @@ public class StudentPanel extends JPanel {
     private CheckBoxList zgradaFilter;
     private CheckBoxList salaFilter;
 
+    private boolean isInitializing = true;
+
+    private static class WeekItem {
+        private final String displayText;
+        private final LocalDate startDate;
+
+        public WeekItem(String displayText, LocalDate startDate) {
+            this.displayText = displayText;
+            this.startDate = startDate;
+        }
+
+        public LocalDate getStartDate() {
+            return startDate;
+        }
+
+        @Override
+        public String toString() {
+            return displayText;
+        }
+    }
+
     public StudentPanel(Student student) {
         this.service = new ProdekanService();
         this.student = student;
-        this.predmetController = new PredmetController(service);
-        this.nastavnikController = new Nastavnik();
-        this.grupaController = new GrupaController(service);
-        this.semestarController = new SemestarController(service);
 
         setLayout(new BorderLayout());
+
+        this.trenutniPocetniDatumSedmice = LocalDate.now().with(DayOfWeek.MONDAY);
+
+        JPanel centerPanel = new JPanel(new BorderLayout());
 
         schedulePanel = new SchedulePanel();
         boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
         schedulePanel.postaviBojeZaTemu(isDark);
+        centerPanel.add(schedulePanel, BorderLayout.CENTER);
+
+        JPanel topPanel = new JPanel(new BorderLayout());
+
+        JPanel dateSelectionPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        dateSelectionPanel.setBorder(BorderFactory.createTitledBorder("Odabir sedmice"));
+
+        godinaComboBox = new JComboBox<>();
+        mjesecComboBox = new JComboBox<>();
+        sedmicaComboBox = new JComboBox<>();
+
+        godinaComboBox.setPreferredSize(new Dimension(80, 25));
+        mjesecComboBox.setPreferredSize(new Dimension(120, 25));
+        sedmicaComboBox.setPreferredSize(new Dimension(200, 25));
+
+        dateSelectionPanel.add(new JLabel("Godina:"));
+        dateSelectionPanel.add(godinaComboBox);
+        dateSelectionPanel.add(new JLabel("Mjesec:"));
+        dateSelectionPanel.add(mjesecComboBox);
+        dateSelectionPanel.add(new JLabel("Sedmica:"));
+        dateSelectionPanel.add(sedmicaComboBox);
+
+        topPanel.add(dateSelectionPanel, BorderLayout.NORTH);
+
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-
         JButton logoutBtn = new JButton("🔒 Odjavi se");
         buttonPanel.add(logoutBtn);
         logoutBtn.addActionListener(e -> {
@@ -67,7 +118,6 @@ public class StudentPanel extends JPanel {
         boolean dark = com.formdev.flatlaf.FlatLaf.isLafDark();
         themeToggleBtn.setSelected(dark);
         themeToggleBtn.setText(dark ? "☀️ Svijetla Tema" : "🌙 Tamna Tema");
-
         themeToggleBtn.addActionListener(e -> {
             try {
                 if (themeToggleBtn.isSelected()) {
@@ -77,68 +127,47 @@ public class StudentPanel extends JPanel {
                     UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatLightLaf());
                     themeToggleBtn.setText("🌙 Tamna Tema");
                 }
-
-                JFrame topFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
-                SwingUtilities.updateComponentTreeUI(topFrame);
+                SwingUtilities.updateComponentTreeUI(SwingUtilities.getWindowAncestor(this));
                 schedulePanel.postaviBojeZaTemu(themeToggleBtn.isSelected());
-
             } catch (Exception ex) {
                 System.err.println("Greška prilikom promjene teme: " + ex.getMessage());
             }
         });
-
         buttonPanel.add(themeToggleBtn);
 
         JButton resetujFiltereBtn = new JButton("↩️ Resetuj filtere");
         buttonPanel.add(resetujFiltereBtn);
-        resetujFiltereBtn.addActionListener(e -> resetFilters());
+        resetujFiltereBtn.addActionListener(e -> {
+            resetFilters();
+            filtriraj();
+        });
 
         JButton filtrirajBtn = new JButton("🔍 Filtriraj");
         buttonPanel.add(filtrirajBtn);
         filtrirajBtn.addActionListener(e -> filtriraj());
 
+        topPanel.add(buttonPanel, BorderLayout.SOUTH);
+
 
         JPanel filtersPanel = new JPanel(new GridLayout(2, 4, 10, 10));
         filtersPanel.setBorder(BorderFactory.createTitledBorder("Filtriranje (više odabira moguće)"));
-
-        predmetFilter = new CheckBoxList(service.getAllPredmeti().stream()
-                .sorted(Comparator.comparing(p -> p.getNaziv()))
-                .collect(Collectors.toList()));
+        predmetFilter = new CheckBoxList(service.getAllPredmeti().stream().sorted(Comparator.comparing(p -> p.getNaziv())).collect(Collectors.toList()));
         predmetFilter.setBorder(BorderFactory.createTitledBorder("Predmeti"));
-
-        nastavnikFilter = new CheckBoxList(service.getSviNastavnici().stream()
-                .sorted(Comparator.comparing(n -> n.getUsername()))
-                .collect(Collectors.toList()));
+        nastavnikFilter = new CheckBoxList(service.getSviNastavnici().stream().sorted(Comparator.comparing(n -> n.getUsername())).collect(Collectors.toList()));
         nastavnikFilter.setBorder(BorderFactory.createTitledBorder("Nastavnici"));
-
-        grupaFilter = new CheckBoxList(service.getSveGrupe().stream()
-                .sorted(Comparator.comparing(g -> g.getOznaka()))
-                .collect(Collectors.toList()));
+        grupaFilter = new CheckBoxList(service.getSveGrupe().stream().sorted(Comparator.comparing(g -> g.getOznaka())).collect(Collectors.toList()));
         grupaFilter.setBorder(BorderFactory.createTitledBorder("Grupe"));
-
-        semestarFilter = new CheckBoxList(service.getSviSemestri().stream()
-                .sorted(Comparator.comparing(s -> s.getAkademskaGodina()))
-                .collect(Collectors.toList()));
+        semestarFilter = new CheckBoxList(service.getSviSemestri().stream().sorted(Comparator.comparing(s -> s.getAkademskaGodina())).collect(Collectors.toList()));
         semestarFilter.setBorder(BorderFactory.createTitledBorder("Semestar"));
-
         tipCasaFilter = new CheckBoxList(Arrays.asList(TipGrupe.values()));
         tipCasaFilter.setBorder(BorderFactory.createTitledBorder("Tip časa"));
-
-        List<Integer> godineStudija = service.getSviSemestri().stream()
-                .map(Semestar::getAkademskaGodina)
-                .distinct()
-                .sorted()
-                .collect(Collectors.toList());
-
+        List<Integer> godineStudija = service.getSviSemestri().stream().map(Semestar::getAkademskaGodina).distinct().sorted().collect(Collectors.toList());
         godinaFilter = new CheckBoxList(godineStudija);
         godinaFilter.setBorder(BorderFactory.createTitledBorder("Godina studija"));
-
         usmjerenjeFilter = new CheckBoxList(service.getSvaUsmjerenja());
         usmjerenjeFilter.setBorder(BorderFactory.createTitledBorder("Usmjerenja"));
-
         zgradaFilter = new CheckBoxList(service.getSveZgrade());
         zgradaFilter.setBorder(BorderFactory.createTitledBorder("Zgrade"));
-
         salaFilter = new CheckBoxList(service.getSveSale());
         salaFilter.setBorder(BorderFactory.createTitledBorder("Sale"));
 
@@ -147,23 +176,103 @@ public class StudentPanel extends JPanel {
         filtersPanel.add(new JScrollPane(grupaFilter));
         filtersPanel.add(new JScrollPane(semestarFilter));
         filtersPanel.add(new JScrollPane(tipCasaFilter));
-
         filtersPanel.add(new JScrollPane(godinaFilter));
         filtersPanel.add(new JScrollPane(usmjerenjeFilter));
         filtersPanel.add(new JScrollPane(zgradaFilter));
         filtersPanel.add(new JScrollPane(salaFilter));
 
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.add(schedulePanel, BorderLayout.NORTH);
-        centerPanel.add(buttonPanel, BorderLayout.CENTER);
         centerPanel.add(filtersPanel, BorderLayout.SOUTH);
 
+        add(topPanel, BorderLayout.NORTH);
         add(centerPanel, BorderLayout.CENTER);
 
-        SwingUtilities.invokeLater(() -> {
-            schedulePanel.refreshSchedule(service.getSviTerminiRasporedaDTO());
+        setupDatePickers();
+        isInitializing = false;
+
+        filtriraj();
+    }
+
+    private void setupDatePickers() {
+        int currentYear = LocalDate.now().getYear();
+        IntStream.rangeClosed(currentYear - 5, currentYear + 5).forEach(godinaComboBox::addItem);
+
+        for (Month m : Month.values()) {
+            mjesecComboBox.addItem(m);
+        }
+
+        godinaComboBox.setSelectedItem(LocalDate.now().getYear());
+        mjesecComboBox.setSelectedItem(LocalDate.now().getMonth());
+
+        updateSedmiceComboBox();
+
+        godinaComboBox.addActionListener(e -> {
+            if (!isInitializing) updateSedmiceComboBox();
+        });
+        mjesecComboBox.addActionListener(e -> {
+            if (!isInitializing) updateSedmiceComboBox();
+        });
+        sedmicaComboBox.addActionListener(e -> {
+            if (!isInitializing && sedmicaComboBox.getSelectedItem() != null) {
+                WeekItem selectedWeek = (WeekItem) sedmicaComboBox.getSelectedItem();
+                this.trenutniPocetniDatumSedmice = selectedWeek.getStartDate();
+                filtriraj();
+            }
         });
     }
+
+    private void updateSedmiceComboBox() {
+        isInitializing = true;
+        sedmicaComboBox.removeAllItems();
+
+        Integer godina = (Integer) godinaComboBox.getSelectedItem();
+        Month mjesec = (Month) mjesecComboBox.getSelectedItem();
+
+        if (godina == null || mjesec == null) return;
+
+        YearMonth yearMonth = YearMonth.of(godina, mjesec);
+        DateTimeFormatter weekFormatter = DateTimeFormatter.ofPattern("dd.MM.");
+
+        LocalDate firstOfMonth = yearMonth.atDay(1);
+        LocalDate currentMonday = firstOfMonth;
+
+        if(currentMonday.getDayOfWeek() != DayOfWeek.MONDAY){
+            currentMonday = currentMonday.with(TemporalAdjusters.previous(DayOfWeek.MONDAY));
+        }
+
+        while(currentMonday.getMonth() == mjesec || currentMonday.plusDays(6).getMonth() == mjesec){
+            LocalDate weekEnd = currentMonday.plusDays(5);
+            String displayText = "Sedmica: " + currentMonday.format(weekFormatter) + " - " + weekEnd.format(weekFormatter);
+
+            sedmicaComboBox.addItem(new WeekItem(displayText, currentMonday));
+            currentMonday = currentMonday.plusWeeks(1);
+        }
+
+        selectCurrentWeek();
+
+        isInitializing = false;
+        if (sedmicaComboBox.getItemCount() > 0) {
+            WeekItem selected = (WeekItem) sedmicaComboBox.getSelectedItem();
+            if (selected != null) {
+                this.trenutniPocetniDatumSedmice = selected.getStartDate();
+            }
+        }
+        filtriraj();
+    }
+
+    private void selectCurrentWeek() {
+        LocalDate now = LocalDate.now();
+        if (now.getYear() == (int)godinaComboBox.getSelectedItem() && now.getMonth() == (Month)mjesecComboBox.getSelectedItem()) {
+            LocalDate mondayOfThisWeek = now.with(DayOfWeek.MONDAY);
+            for (int i = 0; i < sedmicaComboBox.getItemCount(); i++) {
+                WeekItem item = sedmicaComboBox.getItemAt(i);
+                if (item.getStartDate().equals(mondayOfThisWeek)) {
+                    sedmicaComboBox.setSelectedIndex(i);
+                    return;
+                }
+            }
+        }
+    }
+
 
     private void resetFilters() {
         predmetFilter.setAllSelected(false);
@@ -175,53 +284,37 @@ public class StudentPanel extends JPanel {
         usmjerenjeFilter.setAllSelected(false);
         zgradaFilter.setAllSelected(false);
         salaFilter.setAllSelected(false);
-
-        refreshSchedule(service.getSviTerminiRasporedaDTO());
     }
 
     private void filtriraj() {
-        List<Integer> predmetIds = predmetFilter.getCheckedItems().stream()
-                .map(p -> ((model.Predmet) p).getId())
-                .collect(Collectors.toList());
+        if (isInitializing) return;
 
-        List<Integer> nastavnikIds = nastavnikFilter.getCheckedItems().stream()
-                .map(n -> ((model.Nastavnik) n).getId())
-                .collect(Collectors.toList());
+        List<Integer> predmetIds = predmetFilter.getCheckedItems().stream().map(p -> ((model.Predmet) p).getId()).collect(Collectors.toList());
+        List<Integer> nastavnikIds = nastavnikFilter.getCheckedItems().stream().map(n -> ((model.Nastavnik) n).getId()).collect(Collectors.toList());
+        List<Integer> grupaIds = grupaFilter.getCheckedItems().stream().map(g -> ((model.Grupa) g).getId()).collect(Collectors.toList());
+        List<Integer> semestarIds = semestarFilter.getCheckedItems().stream().map(s -> ((model.Semestar) s).getId()).collect(Collectors.toList());
+        List<TipGrupe> tipoviCasa = tipCasaFilter.getCheckedItems().stream().map(t -> (TipGrupe) t).collect(Collectors.toList());
+        List<Integer> godinaIds = godinaFilter.getCheckedItems().stream().map(g -> (Integer) g).collect(Collectors.toList());
+        List<Integer> usmjerenjeIds = usmjerenjeFilter.getCheckedItems().stream().map(u -> ((model.Usmjerenje) u).getId()).collect(Collectors.toList());
+        List<Integer> zgradaIds = zgradaFilter.getCheckedItems().stream().map(z -> ((model.Zgrada) z).getId()).collect(Collectors.toList());
+        List<Integer> salaIds = salaFilter.getCheckedItems().stream().map(s -> ((model.Sala) s).getId()).collect(Collectors.toList());
 
-        List<Integer> grupaIds = grupaFilter.getCheckedItems().stream()
-                .map(g -> ((model.Grupa) g).getId())
-                .collect(Collectors.toList());
-
-        List<Integer> semestarIds = semestarFilter.getCheckedItems().stream()
-                .map(s -> ((model.Semestar) s).getId())
-                .collect(Collectors.toList());
-
-        List<TipGrupe> tipoviCasa = tipCasaFilter.getCheckedItems().stream()
-                .map(t -> (TipGrupe) t)
-                .collect(Collectors.toList());
-
-        List<Integer> godinaIds = godinaFilter.getCheckedItems().stream()
-                .map(g -> (Integer) g)
-                .collect(Collectors.toList());
-
-        List<Integer> usmjerenjeIds = usmjerenjeFilter.getCheckedItems().stream()
-                .map(u -> ((model.Usmjerenje) u).getId())
-                .collect(Collectors.toList());
-
-        List<Integer> zgradaIds = zgradaFilter.getCheckedItems().stream()
-                .map(z -> ((model.Zgrada) z).getId())
-                .collect(Collectors.toList());
-
-        List<Integer> salaIds = salaFilter.getCheckedItems().stream()
-                .map(s -> ((model.Sala) s).getId())
-                .collect(Collectors.toList());
-
-        List<RasporedDTO> filtrirani = service.filtrirajPoKombinaciji(
+        List<RasporedDTO> filtriraniPoKriterijima = service.filtrirajPoKombinaciji(
                 predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa,
                 godinaIds, usmjerenjeIds, zgradaIds, salaIds
         );
 
-        refreshSchedule(filtrirani);
+        LocalDate pocetakSedmice = this.trenutniPocetniDatumSedmice;
+        LocalDate krajSedmice = pocetakSedmice.plusDays(6);
+
+        List<RasporedDTO> konacnoFiltrirani = filtriraniPoKriterijima.stream()
+                .filter(dto -> {
+                    LocalDate datumTermina = dto.getDatum();
+                    return datumTermina != null && !datumTermina.isBefore(pocetakSedmice) && !datumTermina.isAfter(krajSedmice);
+                })
+                .collect(Collectors.toList());
+
+        refreshSchedule(konacnoFiltrirani);
     }
 
     private void refreshSchedule(List<RasporedDTO> termini) {
