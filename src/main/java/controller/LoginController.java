@@ -1,6 +1,9 @@
 package controller;
 
 import dao.KorisnikDAO;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
 import model.*;
 import service.NastavnikService;
 import view.NastavnikPanel;

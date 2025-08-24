@@ -40,3 +40,4 @@ public class Grupa {
         return oznaka + " [" + tip + "], " + semestar.toString();
     }
 }
+

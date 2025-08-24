@@ -101,6 +101,7 @@ public class NastavnikService {
         List<String> dani = start.datesUntil(end.plusDays(1))
                 .map(LocalDate::getDayOfWeek)
                 .map(this::mapirajDan)
+                .map(this::mapirajDan)  // this returns strings like "Ponedjeljak"
                 .distinct()
                 .toList();
 
@@ -147,7 +148,10 @@ public class NastavnikService {
             SELECT r FROM Rezervacija r
             WHERE r.nastavnik.id = :nastavnikId
             AND r.datum >= :start AND r.datum <= :end
+
             ORDER BY r.datum, r.vrijeme_pocetka
+
+    
             """, Rezervacija.class)
                 .setParameter("nastavnikId", nastavnikId)
                 .setParameter("start", start)
@@ -174,6 +178,7 @@ public class NastavnikService {
         EntityManager em = JPAUtil.getEntityManager();
         Rezervacija r = rezervacijaDAO.findById(id);
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
+            em.refresh(r);
             em.getTransaction().begin();
             rezervacijaDAO.delete(r);
             em.getTransaction().commit();
@@ -185,6 +190,7 @@ public class NastavnikService {
     public boolean izmijeniRezervaciju(RezervacijaDTO dto) {
         EntityManager em = JPAUtil.getEntityManager();
         Rezervacija r = rezervacijaDAO.findById(dto.getId());
+
         if (r != null && r.getNastavnik().getId().equals(nastavnik.getId())) {
             em.getTransaction().begin();
             r.setDatum(dto.getDatum());

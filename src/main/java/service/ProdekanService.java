@@ -784,10 +784,16 @@ public class ProdekanService {
         }
     }
 
+<<<<<<< HEAD
     public List<Zgrada> getAllZgrade() {
+=======
+
+    public void dodajPredmet(String nazivPredmeta, int semestar, String nazivUsmjerenja) {
+>>>>>>> 7a0bb0e80a2f868417faa2190433c4dfecb78927
         EntityManager em = JPAUtil.getEntityManager();
         ZgradaDAO zgradaDAO = new ZgradaDAO(em);
         try {
+<<<<<<< HEAD
             return zgradaDAO.findAll();
         } finally {
             em.close();
@@ -958,6 +964,42 @@ public class ProdekanService {
                 return dto;
             }).toList();
 
+=======
+
+            // Provjeri da li postoji usmjerenje
+            Usmjerenje usmjerenje = usmjerenjeDAO.findByNaziv(nazivUsmjerenja);
+            if (usmjerenje == null) {
+                System.out.println("Usmjerenje '" + nazivUsmjerenja + "' ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+
+            // Provjeri da li već postoji taj predmet u tom semestru
+            Predmet p = predmetDAO.findByNazivISemestar(nazivPredmeta, semestar);
+            if (p != null) {
+                System.out.println("Predmet već postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+            // Mapper iz DTO u entitet
+            Predmet predmet = PredmetMapper.fromDTO(dto);
+            predmet.getUsmjerenja().add(usmjerenje);
+            predmetDAO.insert(predmet);
+            // Kreiraj novi predmet
+            p = new Predmet();
+            p.setNaziv(nazivPredmeta);
+            p.setSemestar(semestar);
+            p.getUsmjerenja().add(usmjerenje);
+
+            predmetDAO.insert(p);
+            em.getTransaction().commit();
+            System.out.println("Predmet dodan.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            e.printStackTrace();
+>>>>>>> 7a0bb0e80a2f868417faa2190433c4dfecb78927
         } finally {
             em.close();
         }

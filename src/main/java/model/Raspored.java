@@ -50,6 +50,7 @@ public class Raspored {
     public void setNastavnik(Nastavnik nastavnik) { this.nastavnik = nastavnik; }
 
 
+
     public Integer getId() { return id; }
     public String getDan() { return dan; }
     public LocalTime getVrijemePocetka() { return vrijemePocetka; }
@@ -60,3 +61,4 @@ public class Raspored {
     public Predmet getPredmet() { return predmet; }
     public Nastavnik getNastavnik() { return nastavnik; }
 }
+
