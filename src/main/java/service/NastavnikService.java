@@ -181,4 +181,49 @@ public class NastavnikService {
             case SUNDAY -> "NEDJELJA";
         };
     }
+    public Set<String> getDayNamesForMonth(int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
+        YearMonth ym = YearMonth.of(godina, mjesec);
+        return ym.atDay(1).datesUntil(ym.atEndOfMonth().plusDays(1))
+                .map(LocalDate::getDayOfWeek)
+                .map(this::mapirajDan)
+                .collect(Collectors.toSet());
+    }
+
+    public List<Raspored> getRasporedZaMjesec(int nastavnikId, int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
+        YearMonth ym = YearMonth.of(godina, mjesec);
+        LocalDate start = ym.atDay(1);
+        LocalDate end = ym.atEndOfMonth();
+
+        return em.createQuery("""
+        SELECT r FROM Raspored r
+        WHERE r.nastavnik.id = :nastavnikId
+        AND r.datum >= :start AND r.datum <= :end
+        ORDER BY r.datum, r.vrijemePocetka
+        """, Raspored.class)
+                .setParameter("nastavnikId", nastavnikId)
+                .setParameter("start", start)
+                .setParameter("end", end)
+                .getResultList();
+    }
+
+    public List<Rezervacija> getRezervacijeZaMjesec(int nastavnikId, int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
+        YearMonth ym = YearMonth.of(godina, mjesec);
+        LocalDate start = ym.atDay(1);
+        LocalDate end = ym.atEndOfMonth();
+
+        return em.createQuery("""
+            SELECT r FROM Rezervacija r
+            WHERE r.nastavnik.id = :nastavnikId
+            AND r.datum >= :start AND r.datum <= :end
+            ORDER BY r.datum, r.vrijeme_pocetka
+            """, Rezervacija.class)
+                .setParameter("nastavnikId", nastavnikId)
+                .setParameter("start", start)
+                .setParameter("end", end)
+                .getResultList();
+    }
+
 }

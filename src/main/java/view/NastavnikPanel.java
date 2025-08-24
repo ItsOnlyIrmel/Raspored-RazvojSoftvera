@@ -4,9 +4,11 @@ import controller.RezervacijaController;
 import model.Nastavnik;
 import model.Raspored;
 import model.Rezervacija;
+import service.IzvjestajGenerator;
 import service.NastavnikService;
 import service.ProdekanService;
 import dto.RezervacijaDTO;
+import util.JPAUtil;
 
 import javax.swing.*;
 import javax.swing.border.LineBorder;
@@ -150,19 +152,74 @@ public class NastavnikPanel extends JPanel {
                 "Prikaz za sedmicu: " + trenutniPocetniDatumSedmice.format(formatter) + " - " + krajSedmice.format(formatter)
         );
     }
+    JPanel inputPanel = new JPanel();
+    String[] mjeseci = {
+            "Januar", "Februar", "Mart", "April", "Maj", "Juni",
+            "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"
+    };
+    JComboBox<String> mjesecCombo = new JComboBox<>(mjeseci);
+    JTextField godinaField = new JTextField(String.valueOf(java.time.Year.now().getValue()), 6);
 
     private void createReportTab(JTabbedPane tabbedPane) {
         JPanel reportTab = new JPanel(new BorderLayout());
-        reportTab.setBorder(BorderFactory.createEmptyBorder(50, 50, 50, 50));
-        reportTab.add(new JLabel("Funkcionalnost izvještaja još nije implementirana.", SwingConstants.CENTER), BorderLayout.CENTER);
+        reportTab.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        inputPanel.add(new JLabel("Mjesec:"));
+        inputPanel.add(mjesecCombo);
+        inputPanel.add(new JLabel("Godina:"));
+        inputPanel.add(godinaField);
+
+        reportTab.add(inputPanel, BorderLayout.NORTH);
 
         JButton reportButton = new JButton("Generiraj Izvještaj");
-        reportButton.setEnabled(false);
+
+        reportButton.addActionListener(e -> generateMonthlyReport());
+
         JPanel buttonPanel = new JPanel();
         buttonPanel.add(reportButton);
         reportTab.add(buttonPanel, BorderLayout.SOUTH);
 
         tabbedPane.addTab("Generiraj Izvještaj", reportTab);
+    }
+    private int mjesecUBroj(String mjesecIme) {
+        Map<String, Integer> mapa = new HashMap<>();
+        mapa.put("Januar", 1);
+        mapa.put("Februar", 2);
+        mapa.put("Mart", 3);
+        mapa.put("April", 4);
+        mapa.put("Maj", 5);
+        mapa.put("Juni", 6);
+        mapa.put("Juli", 7);
+        mapa.put("August", 8);
+        mapa.put("Septembar", 9);
+        mapa.put("Oktobar", 10);
+        mapa.put("Novembar", 11);
+        mapa.put("Decembar", 12);
+
+        return mapa.getOrDefault(mjesecIme, 1);
+    }
+    private void generateMonthlyReport() {
+        try {
+            String mjesecString = (String) mjesecCombo.getSelectedItem();
+            Integer mjesec = mjesecUBroj(mjesecString);
+            int godina = Integer.parseInt(godinaField.getText().trim());
+
+            List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesec(nastavnik.getId(), mjesec, godina);
+            List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
+
+            String userHome = System.getProperty("user.home");
+            String putanja = userHome + "/izvjestaj_" + nastavnik.getUsername() + "_" + mjesec + "_" + godina + ".pdf";
+
+            service.IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, String.valueOf(mjesec), godina);
+
+            JOptionPane.showMessageDialog(this, "Izvještaj je uspješno generisan:\n" + putanja, "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Unesite validne numeričke vrijednosti za mjesec i godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Greška pri generisanju izvještaja:\n" + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+            ex.printStackTrace();
+        }
     }
 
     private void loadMySchedule() {
