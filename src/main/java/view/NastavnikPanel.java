@@ -61,19 +61,16 @@ public class NastavnikPanel extends JPanel {
         schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Raspored časova"));
         boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
         schedulePanel.postaviBojeZaTemu(isDark);
-        // Updated to a preferred height of 420
         schedulePanel.setPreferredSize(new Dimension(800, 420));
     }
 
     private void createReservationTab(JTabbedPane tabbedPane) {
         JPanel reservationTab = new JPanel(new BorderLayout(10, 10));
 
-        // Panel for creating new reservations
         terminiPanel = new TerminiPanel(
                 this.nastavnik,
                 new RasporedController(nastavnikService),
                 () -> {
-                    // This callback refreshes the schedule.
                     if (mineReservationsCheckBox.isSelected()) {
                         loadMySchedule();
                     } else {
@@ -85,7 +82,6 @@ public class NastavnikPanel extends JPanel {
         JScrollPane terminiScrollPane = new JScrollPane(terminiPanel);
         terminiScrollPane.setBorder(BorderFactory.createTitledBorder("Kreiraj Rezervaciju"));
 
-        // Panel for filters
         JPanel filterPanel = new JPanel();
         filterPanel.setLayout(new BoxLayout(filterPanel, BoxLayout.Y_AXIS));
         filterPanel.setBorder(BorderFactory.createTitledBorder("Filteri"));
@@ -114,7 +110,6 @@ public class NastavnikPanel extends JPanel {
         filterPanel.add(mineReservationsCheckBox);
         filterPanel.add(allReservationsCheckBox);
 
-        // Put terminiPanel and filterPanel in a single panel
         JPanel creationPanel = new JPanel(new BorderLayout());
         creationPanel.add(filterPanel, BorderLayout.NORTH);
         creationPanel.add(terminiScrollPane, BorderLayout.CENTER);
@@ -180,7 +175,6 @@ public class NastavnikPanel extends JPanel {
 
         private final int HEADER_HEIGHT = 30;
         private final int HEADER_WIDTH = 80;
-        // Adjusted the cell height to fit the new total height of 420
         private final int CELL_HEIGHT_PER_SLOT = 65;
         private final LocalTime pocetakRasporeda = LocalTime.parse("08:00");
         private final LocalTime krajRasporeda = LocalTime.parse("20:00");
@@ -293,8 +287,6 @@ public class NastavnikPanel extends JPanel {
             int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
             int panelHeight = HEADER_HEIGHT + (vremenskiSlotovi.length * CELL_HEIGHT_PER_SLOT);
 
-            // Removed this line to respect the preferred size set in createSchedulePanel()
-            // setPreferredSize(new Dimension(panelWidth, panelHeight));
 
             for (int i = 0; i < vremenskiSlotovi.length; i++) {
                 int y = HEADER_HEIGHT + i * CELL_HEIGHT_PER_SLOT;
