@@ -51,6 +51,10 @@ public class ProdekanPanel extends JPanel {
         return trenutniPocetniDatumSedmice;
     }
 
+    public SchedulePanel getSchedulePanel() {
+        return schedulePanel;
+    }
+
 
     public ProdekanPanel(Prodekan prodekan) {
         this.prodekan = prodekan;

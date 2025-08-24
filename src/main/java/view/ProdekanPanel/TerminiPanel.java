@@ -115,7 +115,6 @@ public class TerminiPanel extends JPanel {
 
                 LocalDate odabraniDatum = prodekanPanel.getTrenutniPocetniDatumSedmice()
                         .with(dayOfWeek);
-                // ---------------------------------------------
 
                 RasporedDTO dto = new RasporedDTO();
                 dto.setPredmetId(predmetDTO.getId());
@@ -131,7 +130,11 @@ public class TerminiPanel extends JPanel {
                 try {
                     rasporedController.dodajTerminURaspored(dto);
                     JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
-                    onTerminAdded.run();
+
+                    LocalDate trenutniDatum = prodekanPanel.getTrenutniPocetniDatumSedmice();
+                    if (trenutniDatum != null) {
+                        prodekanPanel.refreshScheduleByDates(trenutniDatum);
+                    }
                 } catch (RuntimeException konfliktEx) {
                     JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
                 }
@@ -248,17 +251,16 @@ public class TerminiPanel extends JPanel {
 
                 try {
                     rasporedController.dodajTerminURaspored(dto);
-                    JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
+                    JOptionPane.showMessageDialog(this, "Termin uspješno dodan.");
                     onTerminAdded.run();
                 } catch (RuntimeException konfliktEx) {
-                    JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "" + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
                 }
-
             } catch (java.time.format.DateTimeParseException dtpe) {
                 JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 ex.printStackTrace();
-                JOptionPane.showMessageDialog(this, "⚠ Greška pri unosu termina: " + ex.getMessage());
+                JOptionPane.showMessageDialog(this, "Greška pri unosu termina: " + ex.getMessage());
             }
         });
 
@@ -321,6 +323,7 @@ public class TerminiPanel extends JPanel {
     }
 
 }
+
 
 
 
