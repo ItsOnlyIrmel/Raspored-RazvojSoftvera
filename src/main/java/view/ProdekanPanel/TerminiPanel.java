@@ -25,16 +25,22 @@ public class TerminiPanel extends JPanel {
     private JComboBox<Grupa> grupaBox;
     private JComboBox<Nastavnik> nastavnikBox;
 
+    private boolean isForNastavnik = false;
+
     public TerminiPanel(RasporedController controller, Runnable onTerminAdded) {
+        this(null, controller, onTerminAdded);
+    }
+
+    public TerminiPanel(Nastavnik loggedInNastavnik, RasporedController controller, Runnable onTerminAdded) {
         this.service = new ProdekanService();
         this.rasporedController = controller;
         this.onTerminAdded = onTerminAdded;
+        this.isForNastavnik = loggedInNastavnik != null;
 
         setLayout(new GridLayout(10, 2, 5, 5));
 
         predmetBox = new JComboBox<>();
         predmetBox.addActionListener(e -> filtrirajGrupePoSemestru());
-;
 
         salaBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
@@ -51,8 +57,18 @@ public class TerminiPanel extends JPanel {
         add(salaBox);
         add(new JLabel("Grupa:"));
         add(grupaBox);
-        add(new JLabel("Nastavnik:"));
-        add(nastavnikBox);
+
+        if (isForNastavnik) {
+            nastavnikBox.addItem(loggedInNastavnik);
+            nastavnikBox.setEnabled(false);
+            nastavnikBox.setEditable(false);
+            add(new JLabel("Nastavnik:"));
+            add(nastavnikBox);
+        } else {
+            add(new JLabel("Nastavnik:"));
+            add(nastavnikBox);
+        }
+
         add(new JLabel("Dan:"));
         add(danBox);
         add(new JLabel("Vrijeme početka (hh:mm):"));
@@ -66,7 +82,10 @@ public class TerminiPanel extends JPanel {
                 Predmet predmet = (Predmet) predmetBox.getSelectedItem();
                 Sala sala = (Sala) salaBox.getSelectedItem();
                 Grupa grupa = (Grupa) grupaBox.getSelectedItem();
-                Nastavnik nastavnik = (Nastavnik) nastavnikBox.getSelectedItem();
+
+                Nastavnik nastavnik = isForNastavnik
+                        ? (Nastavnik) nastavnikBox.getItemAt(0)
+                        : (Nastavnik) nastavnikBox.getSelectedItem();
 
                 if (predmet == null || sala == null || grupa == null || nastavnik == null) {
                     JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
@@ -154,9 +173,11 @@ public class TerminiPanel extends JPanel {
             grupaBox.addItem(g);
         }
 
-        nastavnikBox.removeAllItems();
-        for (Nastavnik n : service.getSviNastavnici()) {
-            nastavnikBox.addItem(n);
+        if (!isForNastavnik) {
+            nastavnikBox.removeAllItems();
+            for (Nastavnik n : service.getSviNastavnici()) {
+                nastavnikBox.addItem(n);
+            }
         }
     }
 
@@ -176,9 +197,4 @@ public class TerminiPanel extends JPanel {
             }
         }
     }
-
 }
-
-
-
-
