@@ -73,6 +73,7 @@ public class ProdekanPanel extends JPanel {
         setLayout(new BorderLayout());
 
         schedulePanel = new SchedulePanel(service);
+        schedulePanel.setBorder(BorderFactory.createTitledBorder("Trenutni raspored"));
         boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
         schedulePanel.postaviBojeZaTemu(isDark);
 
@@ -252,3 +253,4 @@ public class ProdekanPanel extends JPanel {
         });
     }
 }
+

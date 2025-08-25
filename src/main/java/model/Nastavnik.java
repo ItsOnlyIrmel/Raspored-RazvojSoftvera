@@ -33,6 +33,7 @@ public class Nastavnik extends Korisnik {
         this.odsjek=odsjek;
     }
 
+
     @Override
     public String getUloga() {
         return "nastavnik";

@@ -1130,6 +1130,10 @@ public class ProdekanService {
         salaDAO.izmijeniSalu(nazivZgrade, stariNaziv, noviNaziv);
     }
 
+    public List<Rezervacija> getSveRezervacije() {
+        return em.createQuery("SELECT r FROM Rezervacija r", Rezervacija.class).getResultList();
+    }
+
 
     public boolean zgradaExists(String naziv) {
         return zgradaDAO.zgradaExists(naziv);
