@@ -64,7 +64,7 @@ public class NastavnikPanel extends JPanel {
         JPanel datumControlsPanel = new JPanel();
         datumControlsPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
 
-        godinaComboBox = new JComboBox<>(new Integer[]{2019,2020,2021,2022,2023,2024,2025,2026});
+        godinaComboBox = new JComboBox<>(new Integer[]{2021,2022,2023,2024,2025,2026,2027,2028});
         mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
         sedmicaComboBox = new JComboBox<>();
 
@@ -81,6 +81,65 @@ public class NastavnikPanel extends JPanel {
         JPanel topPanel = new JPanel(new BorderLayout());
         topPanel.add(datumControlsPanel, BorderLayout.NORTH);
         topPanel.add(schedulePanel, BorderLayout.CENTER);
+
+        // Dodavanje dugmadi za odjavu, temu i brisanje rezervacija
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton isprazniRezervacijeBtn = new JButton("🗑 Isprazni moje rezervacije");
+        buttonPanel.add(isprazniRezervacijeBtn);
+
+        isprazniRezervacijeBtn.addActionListener(e -> {
+            int potvrda = JOptionPane.showConfirmDialog(
+                    this,
+                    "Da li ste sigurni da želite obrisati sve svoje rezervacije?",
+                    "Potvrda brisanja",
+                    JOptionPane.YES_NO_OPTION
+            );
+            if (potvrda == JOptionPane.YES_OPTION) {
+                try {
+                    nastavnikService.obrisiSveRezervacijeZaNastavnika(nastavnik.getId());
+                    refreshScheduleView();
+                    JOptionPane.showMessageDialog(this, "Sve vaše rezervacije su uspješno obrisane.");
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    JOptionPane.showMessageDialog(this, "Greška prilikom brisanja rezervacija: " + ex.getMessage());
+                }
+            }
+        });
+
+        JButton logoutBtn = new JButton("Odjavi se");
+        buttonPanel.add(logoutBtn);
+
+        logoutBtn.addActionListener(e -> {
+            JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+            if (parentFrame != null) {
+                parentFrame.dispose();
+                SwingUtilities.invokeLater(() -> new LoginFrame());
+            }
+        });
+
+        JToggleButton themeToggleBtn = new JToggleButton();
+        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+        themeToggleBtn.setSelected(isDark);
+        themeToggleBtn.setText(isDark ? "☀ Svijetla Tema" : "🌙 Tamna Tema");
+
+        themeToggleBtn.addActionListener(e -> {
+            try {
+                if (themeToggleBtn.isSelected()) {
+                    UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatDarkLaf());
+                    themeToggleBtn.setText("☀ Svijetla Tema");
+                } else {
+                    UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatLightLaf());
+                    themeToggleBtn.setText("🌙 Tamna Tema");
+                }
+                JFrame topFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+                SwingUtilities.updateComponentTreeUI(topFrame);
+                schedulePanel.postaviBojeZaTemu(themeToggleBtn.isSelected());
+            } catch (Exception ex) {
+                System.err.println("Greška prilikom promjene teme: " + ex.getMessage());
+            }
+        });
+        buttonPanel.add(themeToggleBtn);
+        topPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         add(topPanel, BorderLayout.NORTH);
 

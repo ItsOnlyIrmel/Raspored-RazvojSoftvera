@@ -226,4 +226,21 @@ public class NastavnikService {
                 .getResultList();
     }
 
+    public void obrisiSveRezervacijeZaNastavnika(Integer nastavnikId) {
+        EntityTransaction transaction = em.getTransaction();
+        try {
+            transaction.begin();
+            em.createQuery("DELETE FROM Rezervacija r WHERE r.nastavnik.id = :nastavnikId")
+                    .setParameter("nastavnikId", nastavnikId)
+                    .executeUpdate();
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction.isActive()) {
+                transaction.rollback();
+            }
+            e.printStackTrace();
+            throw new RuntimeException("Greška prilikom brisanja rezervacija.");
+        }
+    }
+
 }
