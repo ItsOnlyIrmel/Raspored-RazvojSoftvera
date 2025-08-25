@@ -311,7 +311,7 @@ public class TerminiPanel extends JPanel {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
         if (odabraniPredmet == null) return;
 
-        Integer brojSemestraPredmeta = odabraniPredmet.getSemestar();
+        Integer brojSemestraPredmeta = odabraniPredmet.getSemestar().getBroj();
         if (brojSemestraPredmeta == null) return;
 
         List<Grupa> sveGrupe = service.getSveGrupe();

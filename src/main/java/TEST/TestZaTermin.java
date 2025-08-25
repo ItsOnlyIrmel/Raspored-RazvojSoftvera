@@ -150,21 +150,21 @@ public class TestZaTermin {
 
             Predmet predmet = new Predmet();
             predmet.setNaziv("Osnovi Programiranja");
-            predmet.setSemestar(2);
+            //predmet.setSemestar(2);
             predmet.getUsmjerenja().add(usmjerenje);
             em.persist(predmet);
             System.out.println("✔ Predmet dodat u bazu i povezan sa usmjerenjem.");
 
             Predmet predmet2 = new Predmet();
             predmet2.setNaziv("Baze podataka");
-            predmet2.setSemestar(4);
+            //predmet2.setSemestar(4);
             predmet2.getUsmjerenja().add(usmjerenje);
             em.persist(predmet2);
             System.out.println("✔ Drugi predmet dodat i vezan za isto usmjerenje.");
 
             Predmet predmet3 = new Predmet();
             predmet3.setNaziv("Fizika");
-            predmet3.setSemestar(4);
+            //predmet3.setSemestar(4);
             predmet3.getUsmjerenja().add(usmjerenje3);
             em.persist(predmet3);
 

@@ -29,11 +29,15 @@ public class Grupa {
     public void setOznaka(String oznaka) {this.oznaka = oznaka;}
     public void setTip(TipGrupe tip) {this.tip = tip;}
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
+    public void setPredmet(Predmet predmet) {this.predmet = predmet;}
+    public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
 
     public Integer getId() { return id; }
     public String getOznaka() { return oznaka; }
     public TipGrupe getTip() { return tip; }
     public Semestar getSemestar() { return semestar; }
+    public Predmet getPredmet() {return predmet;}
+    public Nastavnik getNastavnik() {return nastavnik;}
 
     @Override
     public String toString() {

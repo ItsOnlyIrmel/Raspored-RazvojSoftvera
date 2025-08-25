@@ -79,7 +79,7 @@ public class ProdekanService {
                 em.getTransaction().rollback();
                 return;
             }
-            Predmet postojeci = predmetDAO.findByNazivISemestar(dto.getNaziv(), dto.getSemestar());
+            Predmet postojeci = predmetDAO.findByNazivISemestar(dto.getNaziv(), dto.getSemestar().getBroj());
             if (postojeci != null) {
                 em.getTransaction().rollback();
                 return;
@@ -96,15 +96,15 @@ public class ProdekanService {
         }
     }
 
-    public void izbrisiPredmet(String naziv, int semestar) {
+    public void izbrisiPredmet(String naziv, Semestar semestar) {
         EntityManager em = JPAUtil.getEntityManager();
         PredmetDAO predmetDAO = new PredmetDAO(em);
 
         try {
             em.getTransaction().begin();
-            if (predmetDAO.isPredmetInUse(naziv, semestar))
-                throw new IllegalArgumentException("Nije moguće obrisati predmet '" + naziv + "', u semestru " + semestar + ", jer su za njega zakazani termini.");
-            Predmet p = predmetDAO.findByNazivISemestar(naziv, semestar);
+            if (predmetDAO.isPredmetInUse(naziv, semestar.getBroj()))
+                throw new IllegalArgumentException("Nije moguće obrisati predmet '" + naziv + "', u semestru " + semestar.getBroj() + ", jer su za njega zakazani termini.");
+            Predmet p = predmetDAO.findByNazivISemestar(naziv, semestar.getBroj());
             if (p == null) {
                 em.getTransaction().rollback();
                 return;
@@ -119,23 +119,23 @@ public class ProdekanService {
         }
     }
 
-    public void izmijeniPredmet(String stariNaziv, int stariSemestar, String noviNaziv, Integer noviSemestar) {
+    public void izmijeniPredmet(String stariNaziv, Semestar stariSemestar, String noviNaziv, Semestar noviSemestar) {
         EntityManager em = JPAUtil.getEntityManager();
         PredmetDAO predmetDAO = new PredmetDAO(em);
 
         try {
             em.getTransaction().begin();
-            Predmet predmetZaIzmjenu = predmetDAO.findByNazivISemestar(stariNaziv, stariSemestar);
+            Predmet predmetZaIzmjenu = predmetDAO.findByNazivISemestar(stariNaziv, stariSemestar.getBroj());
             if (predmetZaIzmjenu == null) {
                 System.err.println("Predmet koji pokušavate izmijeniti ne postoji.");
                 em.getTransaction().rollback();
                 return;
             }
 
-            Predmet postojeciPredmet = predmetDAO.findByNazivISemestar(noviNaziv, noviSemestar);
+            Predmet postojeciPredmet = predmetDAO.findByNazivISemestar(noviNaziv, noviSemestar.getBroj());
 
             if (postojeciPredmet != null && !postojeciPredmet.getId().equals(predmetZaIzmjenu.getId())) {
-                throw new IllegalStateException("Predmet sa nazivom '" + noviNaziv + "' već postoji u semestru " + noviSemestar + ".");
+                throw new IllegalStateException("Predmet sa nazivom '" + noviNaziv + "' već postoji u semestru " + noviSemestar.getBroj() + ".");
             }
 
             if (noviNaziv != null) predmetZaIzmjenu.setNaziv(noviNaziv);
@@ -453,7 +453,7 @@ public class ProdekanService {
 
 
 
-    public void dodajGrupu(String oznaka, TipGrupe tip, Integer semestarId) {
+    public void dodajGrupu(String oznaka, TipGrupe tip, Integer semestarId, Integer nastavnikId, Integer predmetId) {
         EntityManager em = JPAUtil.getEntityManager();
         GrupaDAO grupaDAO = new GrupaDAO(em);
         PredmetDAO predmetDAO = new PredmetDAO(em);
@@ -461,12 +461,16 @@ public class ProdekanService {
         NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
 
         Semestar semestar = semestarDAO.findById(semestarId);
+        Nastavnik nastavnik = nastavnikDAO.findById(nastavnikId);
+        Predmet predmet = predmetDAO.findId(predmetId);
 
-        if (semestar != null) {
+        if (semestar != null && nastavnik != null && predmet != null) {
             Grupa g = new Grupa();
             g.setOznaka(oznaka);
             g.setTip(tip);
             g.setSemestar(semestar);
+            g.setPredmet(predmet);
+            g.setNastavnik(nastavnik);
 
             em.getTransaction().begin();
             try {

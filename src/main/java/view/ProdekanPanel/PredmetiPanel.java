@@ -1,9 +1,11 @@
 package view.ProdekanPanel;
 
 import controller.PredmetController;
+import controller.SemestarController;
 import controller.UsmjerenjeController;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
+import model.Semestar;
 
 import javax.swing.*;
 import java.awt.*;
@@ -21,16 +23,15 @@ public class PredmetiPanel extends JPanel {
     private final JPanel usmjerenjaCheckboxPanel = new JPanel();
 
     private final JTextField nazivField = new JTextField(20);
-    private final JComboBox<Integer> semestarComboBox = new JComboBox<>();
+    private final JComboBox<Semestar> semestarComboBox = new JComboBox<>();
     private final JComboBox<UsmjerenjeDTO> usmjerenjeComboBox = new JComboBox<>();
 
 
     private JTextField nazivUsmjerenjaField;
     private JButton dodajUsmjerenjeBtn, urediUsmjerenjeBtn, obrisiUsmjerenjeBtn;
     private UsmjerenjeController usmjerenjeController = new UsmjerenjeController();
-
-
     private final PredmetController predmetController;
+    private SemestarController semestarController = new SemestarController();
     private Runnable onUpdateSchedule;
 
     private Integer primarnoUsmjerenjeId = null;
@@ -52,6 +53,7 @@ public class PredmetiPanel extends JPanel {
 
         ucitajSvePredmete();
         ucitajSvaUsmjerenja();
+        ucitajSveSemestre();
     }
 
     private JPanel kreirajLijeviPanel() {
@@ -99,9 +101,11 @@ public class PredmetiPanel extends JPanel {
             }
 
             JTextField nazivPolje = new JTextField(selected.getNaziv());
-            JComboBox<Integer> semestarBox = new JComboBox<>();
-            for (int i = 1; i <= 10; i++) semestarBox.addItem(i);
-            semestarBox.setSelectedItem(selected.getSemestar());
+            JComboBox<Semestar> semestarBox = new JComboBox<>();
+            List<Semestar> sviSemestri = semestarController.getSviSemestri();
+            for (Semestar s : sviSemestri) {
+                semestarBox.addItem(s);
+            }
 
             JPanel popup = new JPanel(new GridLayout(0, 1));
             popup.add(new JLabel("Novi naziv:"));
@@ -112,7 +116,7 @@ public class PredmetiPanel extends JPanel {
             int opcija = JOptionPane.showConfirmDialog(this, popup, "Izmijeni predmet", JOptionPane.OK_CANCEL_OPTION);
             if (opcija == JOptionPane.OK_OPTION) {
                 String noviNaziv = nazivPolje.getText().trim();
-                Integer noviSemestar = (Integer) semestarBox.getSelectedItem();
+                Semestar noviSemestar = (Semestar) semestarBox.getSelectedItem();
 
                 if (noviNaziv.isEmpty()) {
                     poruka("Naziv ne može biti prazan.");
@@ -165,7 +169,6 @@ public class PredmetiPanel extends JPanel {
         unosPredmetaPanel.add(nazivField);
 
         unosPredmetaPanel.add(new JLabel("Semestar:"));
-        for (int i = 1; i <= 10; i++) semestarComboBox.addItem(i);
         unosPredmetaPanel.add(semestarComboBox);
 
         unosPredmetaPanel.add(new JLabel("Primarno usmjerenje:"));
@@ -174,7 +177,7 @@ public class PredmetiPanel extends JPanel {
         JButton dodajBtn = new JButton("\u2705 Dodaj predmet");
         dodajBtn.addActionListener(e -> {
             String naziv = nazivField.getText().trim();
-            Integer semestar = (Integer) semestarComboBox.getSelectedItem();
+            Semestar semestar = (Semestar)semestarComboBox.getSelectedItem();
             UsmjerenjeDTO usmjerenje = (UsmjerenjeDTO) usmjerenjeComboBox.getSelectedItem();
 
             if (naziv.isEmpty() || semestar == null || usmjerenje == null) {
@@ -336,14 +339,24 @@ public class PredmetiPanel extends JPanel {
 
                 predmetiList.repaint();
             });
-
-
-
-
             usmjerenjaCheckboxPanel.add(cb);
         }
         usmjerenjaCheckboxPanel.revalidate();
         usmjerenjaCheckboxPanel.repaint();
+    }
+
+    private void ucitajSveSemestre() {
+        semestarComboBox.removeAllItems();
+
+        List<Semestar> sviSemestri = semestarController.getSviSemestri();
+
+        sviSemestri.sort(Comparator.comparing(Semestar::getBroj));
+
+        for (Semestar semestar : sviSemestri) {
+            semestarComboBox.addItem(semestar);
+        }
+        semestarComboBox.revalidate();
+        semestarComboBox.repaint();
     }
 
     private void updateCheckboxesZaPredmet() {
@@ -384,6 +397,7 @@ public class PredmetiPanel extends JPanel {
     public void refresh() {
         ucitajSvePredmete();
         ucitajSvaUsmjerenja();
+        ucitajSveSemestre();
         clearCheckboxes();
     }
     private boolean postojiUsmjerenjeSaImenom(String naziv) {

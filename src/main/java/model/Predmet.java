@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -17,7 +18,9 @@ public class Predmet {
     @Column(nullable = false)
     private String naziv;
 
-    private int semestar;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "semestar_id", nullable = false)
+    private Semestar semestar;
 
 
     @ManyToMany
@@ -48,11 +51,11 @@ public class Predmet {
         this.naziv = naziv;
     }
 
-    public int getSemestar() {
+    public Semestar getSemestar() {
         return semestar;
     }
 
-    public void setSemestar(int semestar) {
+    public void setSemestar(Semestar semestar) {
         this.semestar = semestar;
     }
 
@@ -67,4 +70,16 @@ public class Predmet {
         return naziv + " (semestar " + semestar + ")";
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Predmet predmet = (Predmet) o;
+        return Objects.equals(id, predmet.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 }

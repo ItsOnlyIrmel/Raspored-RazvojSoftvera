@@ -3,6 +3,7 @@ package controller;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
 import mapper.PredmetMapper;
+import model.Semestar;
 import service.ProdekanService;
 
 import java.util.List;
@@ -15,18 +16,18 @@ public class PredmetController {
         this.service = service;
     }
 
-    public void dodajPredmet(String naziv, int semestar, String usmjerenjeNaziv) {
+    public void dodajPredmet(String naziv, Semestar semestar, String usmjerenjeNaziv) {
         PredmetDTO dto = new PredmetDTO();
         dto.setNaziv(naziv);
         dto.setSemestar(semestar);
         service.dodajPredmet(dto, usmjerenjeNaziv);
     }
 
-    public void izmijeniPredmet(String stariNaziv, int stariSemestar, String noviNaziv, int noviSemestar) {
+    public void izmijeniPredmet(String stariNaziv, Semestar stariSemestar, String noviNaziv, Semestar noviSemestar) {
         service.izmijeniPredmet(stariNaziv, stariSemestar, noviNaziv, noviSemestar);
     }
 
-    public void izbrisiPredmet(String naziv, int semestar) {
+    public void izbrisiPredmet(String naziv, Semestar semestar) {
         service.izbrisiPredmet(naziv, semestar);
     }
 

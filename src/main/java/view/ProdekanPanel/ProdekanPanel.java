@@ -62,7 +62,7 @@ public class ProdekanPanel extends JPanel {
         EntityManager em = JPAUtil.getEntityManager();
         this.service = new ProdekanService();
         this.predmetController = new PredmetController(service);
-        this.semestarController = new SemestarController(service);
+        this.semestarController = new SemestarController();
         this.grupaController = new GrupaController(service);
         this.rasporedController = new RasporedController(service);
         this.zgradaController = new ZgradaController(service);

@@ -70,7 +70,7 @@ public class TestPrUsZgSaDAO {
             System.out.println("\n--- TEST PREDMET ---");
             Predmet p = new Predmet();
             p.setNaziv("Programiranje");
-            p.setSemestar(2);
+            //p.setSemestar();
             p.getUsmjerenja().add(uNadjeno);
             predmetDAO.insert(p);
             System.out.println("✔ Predmet dodat.");
@@ -80,7 +80,7 @@ public class TestPrUsZgSaDAO {
                 System.out.println("✔ Nadjen predmet: " + pNadjen.getNaziv());
             }
 
-            predmetDAO.updateById(pNadjen.getId(), "Programiranje II", 3);
+            //predmetDAO.updateById(pNadjen.getId(), "Programiranje II", 3);
 
             // Test duplikata:
             Predmet duplikat = predmetDAO.findByNazivISemestar("Programiranje II", 3);

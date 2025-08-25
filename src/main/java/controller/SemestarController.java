@@ -12,8 +12,8 @@ public class SemestarController {
 
     private final ProdekanService service;
 
-    public SemestarController(ProdekanService service) {
-        this.service = service;
+    public SemestarController() {
+        this.service = new ProdekanService();
     }
 
     public void dodajSemestar(SemestarDTO dto) {
@@ -31,4 +31,6 @@ public class SemestarController {
     public void obrisiSemestar(Integer id) {
         service.obrisiSemestar(id);
     }
+
+    public List<Semestar> getSviSemestri() {return service.getSviSemestri();}
 }

@@ -3,6 +3,7 @@ package dao;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import model.Predmet;
+import model.Semestar;
 
 import java.util.List;
 
@@ -27,7 +28,7 @@ public class PredmetDAO {
 
     public Predmet findByNazivISemestar(String naziv, int semestar) {
         TypedQuery<Predmet> query = em.createQuery(
-                "SELECT p FROM Predmet p WHERE p.naziv = :naziv AND p.semestar = :semestar",
+                "SELECT p FROM Predmet p WHERE p.naziv = :naziv AND p.semestar.broj = :semestar",
                 Predmet.class
         );
         query.setParameter("naziv", naziv);
@@ -41,7 +42,7 @@ public class PredmetDAO {
         ).getResultList();
     }
 
-    public void updateById(Integer id, String noviNaziv, Integer noviSemestar) {
+    public void updateById(Integer id, String noviNaziv, Semestar noviSemestar) {
         Predmet p = findId(id);
         if (p != null) {
             if (noviNaziv != null) p.setNaziv(noviNaziv);
