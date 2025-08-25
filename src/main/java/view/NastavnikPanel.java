@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class NastavnikPanel extends JPanel {
@@ -43,6 +44,11 @@ public class NastavnikPanel extends JPanel {
     private JLabel dateRangeLabel;
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
+    private JComboBox<Integer> godinaComboBox;
+    private JComboBox<String> mjesecComboBox;
+    private JComboBox<Integer> sedmicaComboBox;
+    private JButton prikaziBtn;
+
     public NastavnikPanel(Nastavnik nastavnik, NastavnikService nastavnikService) {
         this.nastavnik = nastavnik;
         this.nastavnikService = nastavnikService;
@@ -53,46 +59,90 @@ public class NastavnikPanel extends JPanel {
 
         setLayout(new BorderLayout());
 
-        JPanel scheduleContainer = new JPanel(new BorderLayout());
-
-
         createSchedulePanel();
-        scheduleContainer.add(createWeekNavigationPanel(), BorderLayout.NORTH); // Dodajemo navigaciju
-        scheduleContainer.add(schedulePanel, BorderLayout.CENTER);
 
-        add(schedulePanel, BorderLayout.NORTH);
+        JPanel datumControlsPanel = new JPanel();
+        datumControlsPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
+
+        godinaComboBox = new JComboBox<>(new Integer[]{2019,2020,2021,2022,2023,2024,2025,2026});
+        mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
+        sedmicaComboBox = new JComboBox<>();
+
+        prikaziBtn = new JButton("Prikaži raspored");
+
+        datumControlsPanel.add(new JLabel("Godina:"));
+        datumControlsPanel.add(godinaComboBox);
+        datumControlsPanel.add(new JLabel("Mjesec:"));
+        datumControlsPanel.add(mjesecComboBox);
+        datumControlsPanel.add(new JLabel("Sedmica:"));
+        datumControlsPanel.add(sedmicaComboBox);
+        datumControlsPanel.add(prikaziBtn);
+
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.add(datumControlsPanel, BorderLayout.NORTH);
+        topPanel.add(schedulePanel, BorderLayout.CENTER);
+
+        add(topPanel, BorderLayout.NORTH);
 
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.PLAIN, 12));
+
         createReservationTab(tabbedPane);
         createReportTab(tabbedPane);
         add(tabbedPane, BorderLayout.CENTER);
 
-        SwingUtilities.invokeLater(this::refreshScheduleView);
+        godinaComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
+        mjesecComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
+        prikaziBtn.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
 
-    }
-    private JPanel createWeekNavigationPanel() {
-        JPanel weekNavPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        JButton prevWeekBtn = new JButton("< Prethodna sedmica");
-        JButton nextWeekBtn = new JButton("Sljedeća sedmica >");
-        dateRangeLabel = new JLabel("", SwingConstants.CENTER);
-        dateRangeLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        popuniSedmice(LocalDate.now().getYear(), LocalDate.now().getMonthValue());
 
-        weekNavPanel.add(prevWeekBtn);
-        weekNavPanel.add(dateRangeLabel);
-        weekNavPanel.add(nextWeekBtn);
-
-        prevWeekBtn.addActionListener(e -> {
-            trenutniPocetniDatumSedmice = trenutniPocetniDatumSedmice.minusWeeks(1);
-            refreshScheduleView();
+        SwingUtilities.invokeLater(() -> {
+            prikaziRasporedZaOdabranuSedmicu();
         });
-        nextWeekBtn.addActionListener(e -> {
-            trenutniPocetniDatumSedmice = trenutniPocetniDatumSedmice.plusWeeks(1);
-            refreshScheduleView();
-        });
-
-        return weekNavPanel;
     }
+
+    private void popuniSedmice(int godina, int mjesec) {
+        sedmicaComboBox.removeAllItems();
+        LocalDate prviDanMjeseca = LocalDate.of(godina, mjesec, 1);
+
+        LocalDate prviPonedjeljak = prviDanMjeseca;
+        while(prviPonedjeljak.getDayOfWeek() != DayOfWeek.MONDAY) {
+            prviPonedjeljak = prviPonedjeljak.plusDays(1);
+        }
+
+        int brojacSedmica = 1;
+        while (prviPonedjeljak.getMonthValue() == mjesec || (prviPonedjeljak.getMonthValue() != mjesec && prviPonedjeljak.with(DayOfWeek.MONDAY).getMonthValue() == mjesec)) {
+            LocalDate krajSedmice = prviPonedjeljak.plusDays(5);
+            if (krajSedmice.getMonthValue() == mjesec || prviPonedjeljak.getMonthValue() == mjesec) {
+                sedmicaComboBox.addItem(brojacSedmica);
+            }
+            brojacSedmica++;
+            prviPonedjeljak = prviPonedjeljak.plusWeeks(1);
+        }
+    }
+
+    private void prikaziRasporedZaOdabranuSedmicu() {
+        if (godinaComboBox.getSelectedItem() == null || mjesecComboBox.getSelectedItem() == null || sedmicaComboBox.getSelectedItem() == null) {
+            return;
+        }
+
+        int godina = (int) godinaComboBox.getSelectedItem();
+        int mjesec = mjesecComboBox.getSelectedIndex() + 1;
+        int sedmica = (int) sedmicaComboBox.getSelectedItem();
+
+        LocalDate prviDanMjeseca = LocalDate.of(godina, mjesec, 1);
+        LocalDate pocetakSedmice = prviDanMjeseca;
+        while(pocetakSedmice.getDayOfWeek() != DayOfWeek.MONDAY) {
+            pocetakSedmice = pocetakSedmice.plusDays(1);
+        }
+
+        pocetakSedmice = pocetakSedmice.plusWeeks(sedmica - 1);
+        this.trenutniPocetniDatumSedmice = pocetakSedmice;
+
+        refreshScheduleView();
+    }
+
     private void createSchedulePanel() {
         schedulePanel = new SchedulePanel(this.nastavnik);
         schedulePanel.setBorder(BorderFactory.createTitledBorder("📅 Raspored časova"));
@@ -104,10 +154,16 @@ public class NastavnikPanel extends JPanel {
     private void createReservationTab(JTabbedPane tabbedPane) {
         JPanel reservationTab = new JPanel(new BorderLayout(10, 10));
 
+        Consumer<LocalDate> onReservationAdded = (reservationDate) -> {
+            if (!reservationDate.isBefore(trenutniPocetniDatumSedmice) && !reservationDate.isAfter(trenutniPocetniDatumSedmice.plusDays(6))) {
+                refreshScheduleView();
+            }
+        };
+
         ReservationPanel reservationPanel = new ReservationPanel(
                 this.nastavnik,
                 nastavnikService,
-                this::refreshScheduleView
+                onReservationAdded
         );
         JScrollPane reservationScrollPane = new JScrollPane(reservationPanel);
 
@@ -124,9 +180,8 @@ public class NastavnikPanel extends JPanel {
         group.add(allReservationsCheckBox);
         mineReservationsCheckBox.setSelected(true);
 
-        mineReservationsCheckBox.addActionListener(e -> refreshScheduleView());
-
-        allReservationsCheckBox.addActionListener(e -> refreshScheduleView());
+        mineReservationsCheckBox.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
+        allReservationsCheckBox.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
 
         filterPanel.add(mineReservationsCheckBox);
         filterPanel.add(allReservationsCheckBox);
@@ -139,19 +194,13 @@ public class NastavnikPanel extends JPanel {
     }
 
     private void refreshScheduleView() {
-        updateDateRangeLabel();
         if (mineReservationsCheckBox.isSelected()) {
             loadMySchedule();
         } else {
             loadAllSchedule();
         }
     }
-    private void updateDateRangeLabel() {
-        LocalDate krajSedmice = trenutniPocetniDatumSedmice.plusDays(5);
-        dateRangeLabel.setText(
-                "Prikaz za sedmicu: " + trenutniPocetniDatumSedmice.format(formatter) + " - " + krajSedmice.format(formatter)
-        );
-    }
+
     JPanel inputPanel = new JPanel();
     String[] mjeseci = {
             "Januar", "Februar", "Mart", "April", "Maj", "Juni",
@@ -210,7 +259,7 @@ public class NastavnikPanel extends JPanel {
             String userHome = System.getProperty("user.home");
             String putanja = userHome + "/izvjestaj_" + nastavnik.getUsername() + "_" + mjesec + "_" + godina + ".pdf";
 
-            service.IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, String.valueOf(mjesec), godina);
+            IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, String.valueOf(mjesec), godina);
 
             JOptionPane.showMessageDialog(this, "Izvještaj je uspješno generisan:\n" + putanja, "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
 
@@ -243,7 +292,7 @@ public class NastavnikPanel extends JPanel {
 
     private void deleteOwnReservation(Integer reservationId) {
         Rezervacija rez = nastavnikService.findRezervacijaById(reservationId);
-        if (rez == null || !rez.getNastavnik().equals(nastavnik)) {
+        if (rez == null || !rez.getNastavnik().getId().equals(nastavnik.getId())) {
             JOptionPane.showMessageDialog(this, "Ne možete obrisati rezervaciju koja nije vaša.", "Greška", JOptionPane.ERROR_MESSAGE);
             return;
         }
@@ -501,12 +550,21 @@ public class NastavnikPanel extends JPanel {
                             }
                             @Override
                             public void mouseClicked(MouseEvent e) {
-                                if (Objects.equals(terminNastavnikId, loggedInNastavnik.getId())) {
-                                    if(isReservation) {
-                                    }
+                                if (isReservation && Objects.equals(terminNastavnikId, loggedInNastavnik.getId())) {
+                                    JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(NastavnikPanel.this), "Uredi rezervaciju", Dialog.ModalityType.APPLICATION_MODAL);
+                                    dialog.setLayout(new FlowLayout());
+                                    JButton obrisiBtn = new JButton("Obriši");
+                                    obrisiBtn.addActionListener(ev -> {
+                                        deleteOwnReservation(((Rezervacija) terminObj).getId());
+                                        dialog.dispose();
+                                    });
+                                    dialog.add(obrisiBtn);
+                                    dialog.pack();
+                                    dialog.setLocationRelativeTo(NastavnikPanel.this);
+                                    dialog.setVisible(true);
                                 } else {
                                     JOptionPane.showMessageDialog(SchedulePanel.this,
-                                            "Ne možete mijenjati ili brisati rezervacije koje nisu vaše.",
+                                            "Ne možete mijenjati ili brisati tuđe termine ili rezervacije.",
                                             "Pristup odbijen",
                                             JOptionPane.ERROR_MESSAGE);
                                 }
@@ -528,7 +586,7 @@ public class NastavnikPanel extends JPanel {
     private class ReservationPanel extends JPanel {
         private Nastavnik nastavnik;
         private NastavnikService nastavnikService;
-        private Runnable onReservationAdded;
+        private Consumer<LocalDate> onReservationAdded;
         private JComboBox<String> salaComboBox;
         private JTextField datumField;
         private JTextField vrijemePocetkaField;
@@ -536,7 +594,7 @@ public class NastavnikPanel extends JPanel {
         private JTextArea svrhaTextArea;
         private JButton dodajRezervacijuBtn;
 
-        public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Runnable onReservationAdded) {
+        public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Consumer<LocalDate> onReservationAdded) {
             this.nastavnik = nastavnik;
             this.nastavnikService = nastavnikService;
             this.onReservationAdded = onReservationAdded;
@@ -610,7 +668,7 @@ public class NastavnikPanel extends JPanel {
                 boolean success = nastavnikService.dodajRezervaciju(dto);
                 if (success) {
                     JOptionPane.showMessageDialog(this, "Rezervacija je uspješno dodana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
-                    onReservationAdded.run();
+                    onReservationAdded.accept(datum);
                 } else {
                     JOptionPane.showMessageDialog(this, "Greška pri dodavanju rezervacije.", "Greška", JOptionPane.ERROR_MESSAGE);
                 }
