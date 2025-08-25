@@ -14,6 +14,7 @@ import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import model.TipGrupe;
 import service.ProdekanService;
 import model.Raspored;
 import model.Rezervacija;
@@ -294,8 +295,13 @@ public class SchedulePanel extends JPanel {
                         text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
                                 termin.getPredmet().getNaziv(), termin.getGrupa().getOznaka(), termin.getSala().getNaziv(),
                                 termin.getVrijemePocetka(), termin.getVrijemeKraja());
+                        if(termin.getGrupa().getTip() == TipGrupe.PREDAVANJA)
+                            background = tamnaTemaAktivna ? new Color(255, 100, 100) : new Color(255, 125, 125);
+                        else if(termin.getGrupa().getTip() == TipGrupe.AUDITORNE)
+                            background = tamnaTemaAktivna ? new Color(100, 150, 255) : new Color(120, 150, 255);
+                        else
+                            background = tamnaTemaAktivna ? new Color(100, 220, 100) : new Color(125, 255, 125);
 
-                        background = tamnaTemaAktivna ? new Color(135, 206, 250) : new Color(173, 216, 230);
                     }
 
                     long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, pocetak.truncatedTo(ChronoUnit.MINUTES));
