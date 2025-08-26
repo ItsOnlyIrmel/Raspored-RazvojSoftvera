@@ -55,18 +55,23 @@ public class TerminiPanel extends JPanel {
 
         add(new JLabel("Predmet:"));
         add(predmetBox);
-        add(new JLabel("Sala:"));
-        add(salaBox);
         add(new JLabel("Grupa:"));
         add(grupaBox);
         add(new JLabel("Nastavnik:"));
         add(nastavnikBox);
+        add(new JLabel("Sala:"));
+        add(salaBox);
         add(new JLabel("Dan:"));
         add(danBox);
         add(new JLabel("Vrijeme početka (hh:mm):"));
         add(pocetakField);
         add(new JLabel("Vrijeme kraja (hh:mm):"));
         add(krajField);
+
+        nastavnikBox.setEnabled(false);
+
+        predmetBox.addActionListener(e -> filtrirajGrupeNaOsnovuPredmeta());
+        grupaBox.addActionListener(e -> postaviNastavnikaNaOsnovuGrupe());
 
         JButton dodajBtn = new JButton("➕ Dodaj termin");
         dodajBtn.addActionListener(e -> {
@@ -124,7 +129,7 @@ public class TerminiPanel extends JPanel {
                 dto.setDan(dan);
                 dto.setVrijemePocetka(pocetak);
                 dto.setVrijemeKraja(kraj);
-                dto.setTipCasa(tip);
+                dto.setTipCasa(grupa.getTip());
                 dto.setDatum(odabraniDatum);
 
                 try {
@@ -284,24 +289,23 @@ public class TerminiPanel extends JPanel {
     }
 
     public void refreshComboBoxes() {
+        Object selectedPredmet = predmetBox.getSelectedItem();
+
         predmetBox.removeAllItems();
         for (Predmet p : service.getAllPredmeti()) {
             predmetBox.addItem(p);
         }
+        predmetBox.setSelectedItem(selectedPredmet);
 
         salaBox.removeAllItems();
         for (Sala s : service.getSveSale()) {
             salaBox.addItem(s);
         }
 
-        grupaBox.removeAllItems();
-        for (Grupa g : service.getSveGrupe()) {
-            grupaBox.addItem(g);
-        }
-
-        nastavnikBox.removeAllItems();
-        for (Nastavnik n : service.getSviNastavnici()) {
-            nastavnikBox.addItem(n);
+        if (predmetBox.getSelectedIndex() == -1 && predmetBox.getItemCount() > 0) {
+            predmetBox.setSelectedIndex(0);
+        } else {
+            filtrirajGrupeNaOsnovuPredmeta();
         }
     }
 
@@ -322,6 +326,38 @@ public class TerminiPanel extends JPanel {
         }
     }
 
+    private void filtrirajGrupeNaOsnovuPredmeta() {
+        Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
+
+        Object prethodnoOdabranaGrupa = grupaBox.getSelectedItem();
+
+        grupaBox.removeAllItems();
+
+        if (odabraniPredmet != null) {
+            List<Grupa> sveGrupe = service.getSveGrupe();
+            for (Grupa g : sveGrupe) {
+                if (g.getPredmet() != null && Objects.equals(g.getPredmet().getId(), odabraniPredmet.getId())) {
+                    grupaBox.addItem(g);
+                }
+            }
+            grupaBox.setSelectedItem(prethodnoOdabranaGrupa);
+        }
+
+        if (grupaBox.getSelectedIndex() == -1) {
+            postaviNastavnikaNaOsnovuGrupe();
+        }
+    }
+
+    private void postaviNastavnikaNaOsnovuGrupe() {
+        Grupa odabranaGrupa = (Grupa) grupaBox.getSelectedItem();
+        nastavnikBox.removeAllItems();
+
+        if (odabranaGrupa != null && odabranaGrupa.getNastavnik() != null) {
+            Nastavnik nastavnikZaGrupu = odabranaGrupa.getNastavnik();
+            nastavnikBox.addItem(nastavnikZaGrupu);
+            nastavnikBox.setSelectedItem(nastavnikZaGrupu);
+        }
+    }
 }
 
 
