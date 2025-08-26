@@ -44,6 +44,7 @@ public class StudentPanel extends JPanel {
     private CheckBoxList usmjerenjeFilter;
     private CheckBoxList zgradaFilter;
     private CheckBoxList salaFilter;
+    private CheckBoxList rezervacijaFilter;
 
     private boolean isInitializing = true;
 
@@ -171,6 +172,9 @@ public class StudentPanel extends JPanel {
         zgradaFilter.setBorder(BorderFactory.createTitledBorder("Zgrade"));
         salaFilter = new CheckBoxList(service.getSveSale());
         salaFilter.setBorder(BorderFactory.createTitledBorder("Sale"));
+        List<String> tipoviRezervacija = Arrays.asList("nadoknada", "simpozij", "Odbrana diplomskog rada", "Seminar");
+        rezervacijaFilter = new CheckBoxList(tipoviRezervacija);
+        rezervacijaFilter.setBorder(BorderFactory.createTitledBorder("Rezervacije"));
 
         filtersPanel.add(new JScrollPane(predmetFilter));
         filtersPanel.add(new JScrollPane(nastavnikFilter));
@@ -181,13 +185,21 @@ public class StudentPanel extends JPanel {
         filtersPanel.add(new JScrollPane(usmjerenjeFilter));
         filtersPanel.add(new JScrollPane(zgradaFilter));
         filtersPanel.add(new JScrollPane(salaFilter));
+        filtersPanel.add(new JScrollPane(rezervacijaFilter));
 
         centerPanel.add(filtersPanel, BorderLayout.SOUTH);
 
-        add(topPanel, BorderLayout.NORTH);
-        add(centerPanel, BorderLayout.CENTER);
+        add(dateSelectionPanel, BorderLayout.NORTH);
 
+        add(schedulePanel, BorderLayout.CENTER);
+
+        JPanel bottomContainer = new JPanel(new BorderLayout());
+        bottomContainer.add(buttonPanel, BorderLayout.NORTH);
+        bottomContainer.add(filtersPanel, BorderLayout.CENTER);
+
+        add(bottomContainer, BorderLayout.SOUTH);
         setupDatePickers();
+
         isInitializing = false;
 
         filtriraj();
@@ -285,6 +297,7 @@ public class StudentPanel extends JPanel {
         usmjerenjeFilter.setAllSelected(false);
         zgradaFilter.setAllSelected(false);
         salaFilter.setAllSelected(false);
+        rezervacijaFilter.setAllSelected(false);
     }
 
     private void filtriraj() {
@@ -299,18 +312,35 @@ public class StudentPanel extends JPanel {
         List<Integer> usmjerenjeIds = usmjerenjeFilter.getCheckedItems().stream().map(u -> ((model.Usmjerenje) u).getId()).collect(Collectors.toList());
         List<Integer> zgradaIds = zgradaFilter.getCheckedItems().stream().map(z -> ((model.Zgrada) z).getId()).collect(Collectors.toList());
         List<Integer> salaIds = salaFilter.getCheckedItems().stream().map(s -> ((model.Sala) s).getId()).collect(Collectors.toList());
+        List<String> odabraneSvrhe = rezervacijaFilter.getCheckedItems().stream()
+                .map(Object::toString)
+                .collect(Collectors.toList());
 
-        List<Raspored> filtriraniPoKriterijima = service.filtrirajPoKombinaciji(
-                predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa,
-                godinaIds, usmjerenjeIds, zgradaIds, salaIds
-        );
-
-        List<Rezervacija> sveRezervacije = service.getSveRezervacije();
+        boolean scheduleFiltersOn = !predmetIds.isEmpty() || !grupaIds.isEmpty() || !semestarIds.isEmpty() || !tipoviCasa.isEmpty() || !godinaIds.isEmpty() || !usmjerenjeIds.isEmpty();
+        boolean reservationFiltersOn = !odabraneSvrhe.isEmpty();
 
         List<Object> sviTermini = new ArrayList<>();
-        sviTermini.addAll(filtriraniPoKriterijima);
-        sviTermini.addAll(sveRezervacije);
-
+        if(scheduleFiltersOn && !reservationFiltersOn) {
+            List<Raspored> filtriraniPoKriterijima = service.filtrirajPoKombinaciji(
+                    predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa,
+                    godinaIds, usmjerenjeIds, zgradaIds, salaIds
+            );
+            sviTermini.addAll(filtriraniPoKriterijima);
+        }
+        else if(!scheduleFiltersOn && reservationFiltersOn) {
+            List<Rezervacija> filtriraneRezervacije = service.filtrirajRezervacije(odabraneSvrhe, nastavnikIds, zgradaIds, salaIds);
+            sviTermini.addAll(filtriraneRezervacije);
+        } else {
+            List<Raspored> filtriraniCasovi = service.filtrirajPoKombinaciji(
+                    predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa,
+                    godinaIds, usmjerenjeIds, zgradaIds, salaIds
+            );
+            List<Rezervacija> filtriraneRezervacije = service.filtrirajRezervacije(
+                    odabraneSvrhe, nastavnikIds, zgradaIds, salaIds
+            );
+            sviTermini.addAll(filtriraniCasovi);
+            sviTermini.addAll(filtriraneRezervacije);
+        }
         LocalDate pocetakSedmice = this.trenutniPocetniDatumSedmice;
         LocalDate krajSedmice = pocetakSedmice.plusDays(6);
 
