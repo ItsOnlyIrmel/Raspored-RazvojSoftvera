@@ -4,6 +4,7 @@ import controller.RezervacijaController;
 import model.Nastavnik;
 import model.Raspored;
 import model.Rezervacija;
+import model.TipGrupe;
 import service.IzvjestajGenerator;
 import service.NastavnikService;
 import service.ProdekanService;
@@ -39,6 +40,8 @@ public class NastavnikPanel extends JPanel {
     private SchedulePanel schedulePanel;
     private JCheckBox mineReservationsCheckBox;
     private JCheckBox allReservationsCheckBox;
+    private JCheckBox showAllCheckBox;
+    private JCheckBox mySubjectsCheckBox;
 
     private LocalDate trenutniPocetniDatumSedmice;
     private JLabel dateRangeLabel;
@@ -64,7 +67,7 @@ public class NastavnikPanel extends JPanel {
         JPanel datumControlsPanel = new JPanel();
         datumControlsPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
 
-        godinaComboBox = new JComboBox<>(new Integer[]{2019,2020,2021,2022,2023,2024,2025,2026});
+        godinaComboBox = new JComboBox<>(new Integer[]{2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026});        mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
         mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
         sedmicaComboBox = new JComboBox<>();
 
@@ -146,7 +149,25 @@ public class NastavnikPanel extends JPanel {
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("SansSerif", Font.PLAIN, 12));
 
-        createReservationTab(tabbedPane);
+        //createReservationTab(tabbedPane);
+        mineReservationsCheckBox = new JCheckBox("Moje rezervacije");
+        allReservationsCheckBox = new JCheckBox("Sve rezervacije");
+        showAllCheckBox = new JCheckBox("Prikaži raspored");
+        mySubjectsCheckBox = new JCheckBox("Moji predmeti");
+        showAllCheckBox.setSelected(true);
+
+        ButtonGroup group = new ButtonGroup();
+        group.add(mineReservationsCheckBox);
+        group.add(allReservationsCheckBox);
+        group.add(showAllCheckBox);
+        group.add(mySubjectsCheckBox);
+
+        mineReservationsCheckBox.addActionListener(e -> refreshScheduleView());
+        allReservationsCheckBox.addActionListener(e -> refreshScheduleView());
+        showAllCheckBox.addActionListener(e -> refreshScheduleView());
+        mySubjectsCheckBox.addActionListener(e -> refreshScheduleView());
+
+        createReservationAndFilterTab(tabbedPane);
         createReportTab(tabbedPane);
         add(tabbedPane, BorderLayout.CENTER);
 
@@ -159,6 +180,39 @@ public class NastavnikPanel extends JPanel {
         SwingUtilities.invokeLater(() -> {
             prikaziRasporedZaOdabranuSedmicu();
         });
+    }
+
+    private void createReservationAndFilterTab(JTabbedPane tabbedPane) {
+        Consumer<LocalDate> onReservationAdded = (reservationDate) -> {
+            if (!reservationDate.isBefore(trenutniPocetniDatumSedmice) && !reservationDate.isAfter(trenutniPocetniDatumSedmice.plusDays(6))) {
+                refreshScheduleView();
+            }
+        };
+
+        JPanel combinedPanel = new JPanel();
+        combinedPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 10));
+
+        ReservationPanel reservationPanel = new ReservationPanel(this.nastavnik, nastavnikService, onReservationAdded);
+        JPanel filterPanel = createFilterPanel();
+
+        combinedPanel.add(reservationPanel);
+        combinedPanel.add(filterPanel);
+
+        tabbedPane.addTab("Kreiraj Rezervaciju", new JScrollPane(combinedPanel));
+    }
+
+    private JPanel createFilterPanel() {
+        JPanel filterPanel = new JPanel();
+        filterPanel.setLayout(new BoxLayout(filterPanel, BoxLayout.Y_AXIS));
+        filterPanel.setBorder(BorderFactory.createTitledBorder("Filteri Rasporeda"));
+        filterPanel.setAlignmentY(Component.TOP_ALIGNMENT);
+
+        filterPanel.add(showAllCheckBox);
+        filterPanel.add(mineReservationsCheckBox);
+        filterPanel.add(allReservationsCheckBox);
+        filterPanel.add(mySubjectsCheckBox);
+
+        return filterPanel;
     }
 
     private void popuniSedmice(int godina, int mjesec) {
@@ -210,55 +264,22 @@ public class NastavnikPanel extends JPanel {
         schedulePanel.setPreferredSize(new Dimension(800, 420));
     }
 
-    private void createReservationTab(JTabbedPane tabbedPane) {
-        JPanel reservationTab = new JPanel(new BorderLayout(10, 10));
-
-        Consumer<LocalDate> onReservationAdded = (reservationDate) -> {
-            if (!reservationDate.isBefore(trenutniPocetniDatumSedmice) && !reservationDate.isAfter(trenutniPocetniDatumSedmice.plusDays(6))) {
-                refreshScheduleView();
-            }
-        };
-
-        ReservationPanel reservationPanel = new ReservationPanel(
-                this.nastavnik,
-                nastavnikService,
-                onReservationAdded
-        );
-        JScrollPane reservationScrollPane = new JScrollPane(reservationPanel);
-
-        JPanel filterPanel = new JPanel();
-        filterPanel.setLayout(new BoxLayout(filterPanel, BoxLayout.Y_AXIS));
-        filterPanel.setBorder(BorderFactory.createTitledBorder("Filteri"));
-        filterPanel.setAlignmentY(Component.TOP_ALIGNMENT);
-
-        mineReservationsCheckBox = new JCheckBox("Moje rezervacije");
-        allReservationsCheckBox = new JCheckBox("Sve rezervacije");
-
-        ButtonGroup group = new ButtonGroup();
-        group.add(mineReservationsCheckBox);
-        group.add(allReservationsCheckBox);
-        mineReservationsCheckBox.setSelected(true);
-
-        mineReservationsCheckBox.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
-        allReservationsCheckBox.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
-
-        filterPanel.add(mineReservationsCheckBox);
-        filterPanel.add(allReservationsCheckBox);
-
-        JPanel creationPanel = new JPanel(new BorderLayout());
-        creationPanel.add(filterPanel, BorderLayout.NORTH);
-        creationPanel.add(reservationScrollPane, BorderLayout.CENTER);
-
-        tabbedPane.addTab("Kreiraj Rezervaciju", creationPanel);
-    }
-
     private void refreshScheduleView() {
+        if (mineReservationsCheckBox == null || allReservationsCheckBox == null || showAllCheckBox == null || mySubjectsCheckBox == null) {
+            return;
+        }
+
         if (mineReservationsCheckBox.isSelected()) {
-            loadMySchedule();
+            loadMyReservationsOnly();
+        } else if (allReservationsCheckBox.isSelected()) {
+            loadAllReservationsOnly();
+        } else if (mySubjectsCheckBox.isSelected()) {
+            loadMySubjectsOnly();
         } else {
-            loadAllSchedule();
+            loadAllSchedulesOnly();
         }
     }
+
 
     JPanel inputPanel = new JPanel();
     String[] mjeseci = {
@@ -330,54 +351,52 @@ public class NastavnikPanel extends JPanel {
         }
     }
 
-    private void loadMySchedule() {
-        List<Raspored> sviRasporedi = nastavnikService.getRasporedZaNastavnika(nastavnik.getId());
 
-        List<Raspored> filtriraniRasporedi = sviRasporedi.stream()
-                .filter(r -> r.getDatum() != null) // Filtriraj rasporede koji imaju datum
-                .filter(r -> !r.getDatum().isBefore(trenutniPocetniDatumSedmice) && !r.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
-                .collect(Collectors.toList());
-
-        List<Raspored> ponavljajuciRasporedi = sviRasporedi.stream()
-                .filter(r -> r.getDatum() == null) // Filtriraj ponavljajuće rasporede (bez datuma)
-                .collect(Collectors.toList());
-
-        // Spoji sve ponavljajuće termine i one sa specifičnim datumom koji se nalaze u odabranoj sedmici
-        List<Raspored> finalniRasporedi = new ArrayList<>();
-        finalniRasporedi.addAll(filtriraniRasporedi);
-        finalniRasporedi.addAll(ponavljajuciRasporedi);
-
-        List<Rezervacija> sveMojeRezervacije = rezervacijaController.getMojeRezervacije();
-        List<Rezervacija> filtriraneRezervacije = sveMojeRezervacije.stream()
+    private List<Rezervacija> getFilteredReservations(List<Rezervacija> reservations) {
+        return reservations.stream()
                 .filter(rez -> !rez.getDatum().isBefore(trenutniPocetniDatumSedmice) && !rez.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
                 .collect(Collectors.toList());
-
-        schedulePanel.refreshWithAllSchedules(finalniRasporedi, filtriraneRezervacije);
     }
 
-    private void loadAllSchedule() {
-        List<Raspored> sviRasporedi = prodekanService.getSviTerminiRasporeda();
+    private List<Raspored> getFilteredSchedules(List<Raspored> schedules) {
+        List<Raspored> ponavljajuciRasporedi = schedules.stream()
+                .filter(r -> r.getDatum() == null)
+                .collect(Collectors.toList());
 
-        List<Raspored> filtriraniRasporedi = sviRasporedi.stream()
-                .filter(r -> r.getDatum() != null) // Filtriraj rasporede koji imaju datum
+        List<Raspored> jednokratniRasporedi = schedules.stream()
+                .filter(r -> r.getDatum() != null)
                 .filter(r -> !r.getDatum().isBefore(trenutniPocetniDatumSedmice) && !r.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
                 .collect(Collectors.toList());
 
-        List<Raspored> ponavljajuciRasporedi = sviRasporedi.stream()
-                .filter(r -> r.getDatum() == null) // Filtriraj ponavljajuće rasporede (bez datuma)
-                .collect(Collectors.toList());
-
-        // Spoji sve ponavljajuće termine i one sa specifičnim datumom koji se nalaze u odabranoj sedmici
         List<Raspored> finalniRasporedi = new ArrayList<>();
-        finalniRasporedi.addAll(filtriraniRasporedi);
+        finalniRasporedi.addAll(jednokratniRasporedi);
         finalniRasporedi.addAll(ponavljajuciRasporedi);
+        return finalniRasporedi;
+    }
 
-        List<Rezervacija> rezervacije = rezervacijaController.getSveRezervacije();
-        List<Rezervacija> filtriraneRezervacije = rezervacije.stream()
-                .filter(rez -> !rez.getDatum().isBefore(trenutniPocetniDatumSedmice) && !rez.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
-                .collect(Collectors.toList());
+    private void loadAllSchedulesOnly() {
+        List<Raspored> sviRasporedi = prodekanService.getSviTerminiRasporeda();
+        List<Raspored> finalniRasporedi = getFilteredSchedules(sviRasporedi);
+        List<Rezervacija> praznaListaRezervacija = new ArrayList<>();
+        schedulePanel.refreshWithAllSchedules(finalniRasporedi, praznaListaRezervacija);
+    }
 
-        schedulePanel.refreshWithAllSchedules(finalniRasporedi, filtriraneRezervacije);
+    private void loadMySubjectsOnly() {
+        List<Raspored> mojiPredmeti = nastavnikService.getRasporedZaNastavnika(nastavnik.getId());
+        List<Raspored> filtriraniPredmeti = getFilteredSchedules(mojiPredmeti);
+        schedulePanel.refreshWithAllSchedules(filtriraniPredmeti, new ArrayList<>());
+    }
+
+    private void loadMyReservationsOnly() {
+        List<Rezervacija> sveMojeRezervacije = rezervacijaController.getMojeRezervacije();
+        List<Rezervacija> filtriraneRezervacije = getFilteredReservations(sveMojeRezervacije);
+        schedulePanel.refreshWithAllSchedules(new ArrayList<>(), filtriraneRezervacije);
+    }
+
+    private void loadAllReservationsOnly() {
+        List<Rezervacija> sveRezervacije = rezervacijaController.getSveRezervacije();
+        List<Rezervacija> filtriraneRezervacije = getFilteredReservations(sveRezervacije);
+        schedulePanel.refreshWithAllSchedules(new ArrayList<>(), filtriraneRezervacije);
     }
 
     private void deleteOwnReservation(Integer reservationId) {
@@ -392,11 +411,7 @@ public class NastavnikPanel extends JPanel {
             boolean success = rezervacijaController.obrisiRezervaciju(reservationId);
             if (success) {
                 JOptionPane.showMessageDialog(this, "Rezervacija obrisana.");
-                if (mineReservationsCheckBox.isSelected()) {
-                    loadMySchedule();
-                } else {
-                    loadAllSchedule();
-                }
+                refreshScheduleView();
             } else {
                 JOptionPane.showMessageDialog(this, "Greška pri brisanju rezervacije.", "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -405,7 +420,7 @@ public class NastavnikPanel extends JPanel {
 
     private class SchedulePanel extends JPanel {
         private final Nastavnik loggedInNastavnik;
-        private final String[] dani = {"PON", "UTO", "SRI", "CET", "PET", "SUB"};
+        private final String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
         private final int HEADER_HEIGHT = 30;
         private final int HEADER_WIDTH = 80;
         private final int CELL_HEIGHT_PER_SLOT = 45;
@@ -429,11 +444,7 @@ public class NastavnikPanel extends JPanel {
                     SwingUtilities.invokeLater(() -> {
                         removeAll();
                         nacrtajPrazanRaspored();
-                        if (NastavnikPanel.this.mineReservationsCheckBox != null && NastavnikPanel.this.mineReservationsCheckBox.isSelected()) {
-                            loadMySchedule();
-                        } else {
-                            loadAllSchedule();
-                        }
+                        refreshScheduleView();
                         revalidate();
                         repaint();
                     });
@@ -485,11 +496,7 @@ public class NastavnikPanel extends JPanel {
             }
             setBackground(pozadinaRasporeda);
             nacrtajPrazanRaspored();
-            if (NastavnikPanel.this.mineReservationsCheckBox != null && NastavnikPanel.this.mineReservationsCheckBox.isSelected()) {
-                loadMySchedule();
-            } else {
-                loadAllSchedule();
-            }
+            refreshScheduleView();
         }
 
         private double getPixelsPerMinute() {
@@ -628,7 +635,25 @@ public class NastavnikPanel extends JPanel {
                         int w = colWidth / totalKolona;
                         int h = (int) (durMin * pixelsPerMinute);
                         JPanel terminPanel = new JPanel(new BorderLayout());
-                        Color background = isReservation ? new Color(255, 165, 0) : new Color(135, 206, 250); // Narandžasta i Svijetlo plava
+                        Color background;
+                        boolean tamnaTema = com.formdev.flatlaf.FlatLaf.isLafDark();
+
+                        if (isReservation) {
+                            background = tamnaTema ? new Color(255, 165, 0) : new Color(255, 140, 0);                        } else {
+                            Raspored termin = (Raspored) terminObj;
+
+                            switch (termin.getTipCasa()) {
+                                case TipGrupe.PREDAVANJA:
+                                    background = tamnaTema ? new Color(255, 100, 100) : new Color(255, 125, 125);                                    break;
+                                case TipGrupe.AUDITORNE:
+                                    background = tamnaTema ? new Color(100, 150, 255) : new Color(120, 150, 255);                                    break;
+                                case TipGrupe.LABORATORIJSKE:
+                                    background = tamnaTema ? new Color(100, 220, 100) : new Color(125, 255, 125);                                    break;
+                                default:
+                                    background = Color.LIGHT_GRAY;
+                                    break;
+                            }
+                        }
                         terminPanel.setBackground(background);
                         terminPanel.setOpaque(true);
                         JLabel label = new JLabel(text, SwingConstants.CENTER);
@@ -703,33 +728,60 @@ public class NastavnikPanel extends JPanel {
         }
 
         private void setupUI() {
-            setLayout(new BorderLayout(10, 10));
+            setLayout(new GridBagLayout());
             setBorder(BorderFactory.createTitledBorder("Kreiraj Rezervaciju"));
-            JPanel formPanel = new JPanel(new GridLayout(0, 2, 10, 5));
-            formPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+            GridBagConstraints gbc = new GridBagConstraints();
+            gbc.insets = new Insets(5, 5, 5, 5);
+            gbc.fill = GridBagConstraints.HORIZONTAL;
+
             salaComboBox = new JComboBox<>();
-            datumField = new JTextField(LocalDate.now().toString());
-            vrijemePocetkaField = new JTextField("08:00");
-            vrijemeKrajaField = new JTextField("10:00");
+            datumField = new JTextField(LocalDate.now().toString(), 15);
+            vrijemePocetkaField = new JTextField("08:00", 5);
+            vrijemeKrajaField = new JTextField("10:00", 5);
             svrhaTextArea = new JTextArea(3, 20);
             JScrollPane svrhaScrollPane = new JScrollPane(svrhaTextArea);
-
-            formPanel.add(new JLabel("Sala:"));
-            formPanel.add(salaComboBox);
-            formPanel.add(new JLabel("Datum (YYYY-MM-DD):"));
-            formPanel.add(datumField);
-            formPanel.add(new JLabel("Vrijeme početka (HH:mm):"));
-            formPanel.add(vrijemePocetkaField);
-            formPanel.add(new JLabel("Vrijeme kraja (HH:mm):"));
-            formPanel.add(vrijemeKrajaField);
-            formPanel.add(new JLabel("Svrha:"));
-            formPanel.add(svrhaScrollPane);
-
             dodajRezervacijuBtn = new JButton("Dodaj Rezervaciju");
+            dodajRezervacijuBtn.setPreferredSize(new Dimension(200, 30));
+
+            gbc.gridx = 0;
+            gbc.gridy = 0;
+            gbc.anchor = GridBagConstraints.EAST;
+            add(new JLabel("Sala:"), gbc);
+            gbc.gridy = 1;
+            add(new JLabel("Datum (YYYY-MM-DD):"), gbc);
+            gbc.gridy = 2;
+            add(new JLabel("Vrijeme početka (HH:mm):"), gbc);
+            gbc.gridy = 3;
+            add(new JLabel("Vrijeme kraja (HH:mm):"), gbc);
+            gbc.gridy = 4;
+            add(new JLabel("Svrha:"), gbc);
+
+            gbc.gridx = 1;
+            gbc.gridy = 0;
+            gbc.anchor = GridBagConstraints.WEST;
+            add(salaComboBox, gbc);
+            gbc.gridy = 1;
+            add(datumField, gbc);
+            gbc.gridy = 2;
+            add(vrijemePocetkaField, gbc);
+            gbc.gridy = 3;
+            add(vrijemeKrajaField, gbc);
+            gbc.gridy = 4;
+            gbc.fill = GridBagConstraints.BOTH;
+            gbc.weighty = 1.0;
+            add(svrhaScrollPane, gbc);
+
+            gbc.gridx = 0;
+            gbc.gridy = 5;
+            gbc.gridwidth = 2;
+            gbc.fill = GridBagConstraints.NONE;
+            gbc.anchor = GridBagConstraints.CENTER;
+            gbc.weighty = 0;
+            add(dodajRezervacijuBtn, gbc);
+
             dodajRezervacijuBtn.addActionListener(e -> dodajRezervaciju());
 
-            add(formPanel, BorderLayout.CENTER);
-            add(dodajRezervacijuBtn, BorderLayout.SOUTH);
         }
 
         private void loadSale() {
