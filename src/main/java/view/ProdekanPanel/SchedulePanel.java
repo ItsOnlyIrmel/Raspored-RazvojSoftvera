@@ -434,8 +434,34 @@ public class SchedulePanel extends JPanel {
                 termin.setVrijemePocetka(pocetak);
                 termin.setVrijemeKraja(kraj);
 
+                DayOfWeek dayOfWeek;
+                switch (noviDan.toUpperCase()) {
+                    case "PON":
+                        dayOfWeek = DayOfWeek.MONDAY;
+                        break;
+                    case "UTO":
+                        dayOfWeek = DayOfWeek.TUESDAY;
+                        break;
+                    case "SRI":
+                        dayOfWeek = DayOfWeek.WEDNESDAY;
+                        break;
+                    case "ČET":
+                    case "CET": // Pokriva oba slučaja
+                        dayOfWeek = DayOfWeek.THURSDAY;
+                        break;
+                    case "PET":
+                        dayOfWeek = DayOfWeek.FRIDAY;
+                        break;
+                    case "SUB":
+                        dayOfWeek = DayOfWeek.SATURDAY;
+                        break;
+                    default:
+                        throw new IllegalArgumentException("Nepoznat dan u sedmici: " + noviDan);
+                }
+                termin.setDatum(pocetniDatumPrikaza.with(dayOfWeek));
+
                 prodekanService.azurirajTermin(termin);
-                refreshSchedule();
+                refreshScheduleByDates(pocetniDatumPrikaza);
                 dialog.dispose();
             } catch (DateTimeParseException dtpe) {
                 JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
@@ -453,7 +479,7 @@ public class SchedulePanel extends JPanel {
                     JOptionPane.YES_NO_OPTION);
             if (potvrda == JOptionPane.YES_OPTION) {
                 prodekanService.izbrisiTermin(termin);
-                refreshSchedule();
+                refreshScheduleByDates(pocetniDatumPrikaza);
                 dialog.dispose();
             }
         });

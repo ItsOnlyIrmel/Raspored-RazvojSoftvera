@@ -965,6 +965,58 @@ public class ProdekanService {
         }
     }
 
+    public List<Rezervacija> filtrirajRezervacije(
+            List<String> svrhe,
+            List<Integer> nastavnikIds,
+            List<Integer> zgradaIds,
+            List<Integer> salaIds
+    ) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StringBuilder sb = new StringBuilder("SELECT DISTINCT r FROM Rezervacija r " +
+                    "LEFT JOIN FETCH r.nastavnik n " +
+                    "LEFT JOIN FETCH r.sala s " +
+                    "LEFT JOIN FETCH s.zgrada z ");
+
+            sb.append("WHERE 1=1 ");
+
+            if (svrhe != null && !svrhe.isEmpty()) {
+                sb.append("AND r.svrha IN :svrhe ");
+            }
+            if (nastavnikIds != null && !nastavnikIds.isEmpty()) {
+                sb.append("AND n.id IN :nastavnikIds ");
+            }
+            if (zgradaIds != null && !zgradaIds.isEmpty()) {
+                sb.append("AND z.id IN :zgradaIds ");
+            }
+            if (salaIds != null && !salaIds.isEmpty()) {
+                sb.append("AND s.id IN :salaIds ");
+            }
+
+            TypedQuery<Rezervacija> query = em.createQuery(sb.toString(), Rezervacija.class);
+
+            if (svrhe != null && !svrhe.isEmpty()) {
+                query.setParameter("svrhe", svrhe);
+            }
+            if (nastavnikIds != null && !nastavnikIds.isEmpty()) {
+                query.setParameter("nastavnikIds", nastavnikIds);
+            }
+            if (zgradaIds != null && !zgradaIds.isEmpty()) {
+                query.setParameter("zgradaIds", zgradaIds);
+            }
+            if (salaIds != null && !salaIds.isEmpty()) {
+                query.setParameter("salaIds", salaIds);
+            }
+
+            return query.getResultList();
+
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
 
     public List<PredmetDTO> getSviPredmetiDTO() {
         EntityManager em = JPAUtil.getEntityManager();
@@ -1086,15 +1138,59 @@ public class ProdekanService {
     }
 
     public void azurirajTermin(Raspored termin) {
+        if (termin == null || termin.getId() == null) {
+            throw new IllegalArgumentException("Termin za ažuriranje nije validan (nema ID).");
+        }
+
         EntityManager em = JPAUtil.getEntityManager();
         try {
             em.getTransaction().begin();
+
+            TypedQuery<Raspored> query = em.createQuery(
+                    "SELECT r FROM Raspored r WHERE r.datum = :datum AND " +
+                            "r.id != :terminId AND " +
+                            "((r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak) AND " +
+                            "(r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
+                    Raspored.class);
+            query.setParameter("datum", termin.getDatum());
+            query.setParameter("terminId", termin.getId());
+            query.setParameter("pocetak", termin.getVrijemePocetka());
+            query.setParameter("kraj", termin.getVrijemeKraja());
+            query.setParameter("salaId", termin.getSala().getId());
+            query.setParameter("nastId", termin.getNastavnik().getId());
+            query.setParameter("grupaId", termin.getGrupa().getId());
+
+            List<Raspored> konflikti = query.getResultList();
+
+            TypedQuery<Rezervacija> rezQuery = em.createQuery(
+                    "SELECT rez FROM Rezervacija rez WHERE rez.datum = :datum AND " +
+                            "(rez.sala.id = :salaId OR rez.nastavnik.id = :nastId) AND " +
+                            "rez.vrijeme_pocetka < :kraj AND rez.vrijeme_kraja > :pocetak",
+                    Rezervacija.class);
+            rezQuery.setParameter("datum", termin.getDatum());
+            rezQuery.setParameter("pocetak", termin.getVrijemePocetka());
+            rezQuery.setParameter("kraj", termin.getVrijemeKraja());
+            rezQuery.setParameter("salaId", termin.getSala().getId());
+            rezQuery.setParameter("nastId", termin.getNastavnik().getId());
+
+            List<Rezervacija> konfliktiRez = rezQuery.getResultList();
+
+            if (!konflikti.isEmpty() || !konfliktiRez.isEmpty()) {
+                throw new RuntimeException("Konflikt: Izmijenjeni termin se preklapa sa postojećim terminom ili rezervacijom.");
+            }
+
             em.merge(termin);
             em.getTransaction().commit();
-        } catch (Exception e) {
-            em.getTransaction().rollback();
+
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
         } finally {
-            em.close();
+            if (em.isOpen()) {
+                em.close();
+            }
         }
     }
 
