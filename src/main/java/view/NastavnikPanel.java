@@ -11,6 +11,7 @@ import service.ProdekanService;
 import dto.RezervacijaDTO;
 import util.JPAUtil;
 
+
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
@@ -29,7 +30,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
+
 
 public class NastavnikPanel extends JPanel {
     private Nastavnik nastavnik;
@@ -192,7 +195,7 @@ public class NastavnikPanel extends JPanel {
         JPanel combinedPanel = new JPanel();
         combinedPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 10));
 
-        ReservationPanel reservationPanel = new ReservationPanel(this.nastavnik, nastavnikService, onReservationAdded);
+        ReservationPanel reservationPanel = new ReservationPanel(this.nastavnik, nastavnikService, onReservationAdded, this::getTrenutniPocetniDatumSedmice);
         JPanel filterPanel = createFilterPanel();
 
         combinedPanel.add(reservationPanel);
@@ -200,6 +203,11 @@ public class NastavnikPanel extends JPanel {
 
         tabbedPane.addTab("Kreiraj Rezervaciju", new JScrollPane(combinedPanel));
     }
+
+    public LocalDate getTrenutniPocetniDatumSedmice() {
+        return this.trenutniPocetniDatumSedmice;
+    }
+
 
     private JPanel createFilterPanel() {
         JPanel filterPanel = new JPanel();
@@ -713,20 +721,21 @@ public class NastavnikPanel extends JPanel {
         private NastavnikService nastavnikService;
         private Consumer<LocalDate> onReservationAdded;
         private JComboBox<String> salaComboBox;
-        private JTextField datumField;
+        private JComboBox<String> danComboBox;
+        private Supplier<LocalDate> pocetniDatumProvider;
         private JTextField vrijemePocetkaField;
         private JTextField vrijemeKrajaField;
         private JTextArea svrhaTextArea;
         private JButton dodajRezervacijuBtn;
 
-        public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Consumer<LocalDate> onReservationAdded) {
+        public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Consumer<LocalDate> onReservationAdded, Supplier<LocalDate> pocetniDatumProvider) {
             this.nastavnik = nastavnik;
             this.nastavnikService = nastavnikService;
             this.onReservationAdded = onReservationAdded;
+            this.pocetniDatumProvider = pocetniDatumProvider;
             setupUI();
             loadSale();
         }
-
         private void setupUI() {
             setLayout(new GridBagLayout());
             setBorder(BorderFactory.createTitledBorder("Kreiraj Rezervaciju"));
@@ -736,7 +745,8 @@ public class NastavnikPanel extends JPanel {
             gbc.fill = GridBagConstraints.HORIZONTAL;
 
             salaComboBox = new JComboBox<>();
-            datumField = new JTextField(LocalDate.now().toString(), 15);
+            String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
+            danComboBox = new JComboBox<>(dani);
             vrijemePocetkaField = new JTextField("08:00", 5);
             vrijemeKrajaField = new JTextField("10:00", 5);
             svrhaTextArea = new JTextArea(3, 20);
@@ -749,7 +759,7 @@ public class NastavnikPanel extends JPanel {
             gbc.anchor = GridBagConstraints.EAST;
             add(new JLabel("Sala:"), gbc);
             gbc.gridy = 1;
-            add(new JLabel("Datum (YYYY-MM-DD):"), gbc);
+            add(new JLabel("Dan:"), gbc);
             gbc.gridy = 2;
             add(new JLabel("Vrijeme početka (HH:mm):"), gbc);
             gbc.gridy = 3;
@@ -762,7 +772,7 @@ public class NastavnikPanel extends JPanel {
             gbc.anchor = GridBagConstraints.WEST;
             add(salaComboBox, gbc);
             gbc.gridy = 1;
-            add(datumField, gbc);
+            add(danComboBox, gbc);
             gbc.gridy = 2;
             add(vrijemePocetkaField, gbc);
             gbc.gridy = 3;
@@ -792,7 +802,24 @@ public class NastavnikPanel extends JPanel {
 
         private void dodajRezervaciju() {
             try {
-                LocalDate datum = LocalDate.parse(datumField.getText().trim());
+                String odabraniDan = (String) danComboBox.getSelectedItem();
+                if (odabraniDan == null) {
+                    JOptionPane.showMessageDialog(this, "Odaberite dan u sedmici.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                LocalDate pocetniDatumSedmice = pocetniDatumProvider.get();
+                int danIndex = -1;
+                String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
+                for(int i = 0; i < dani.length; i++) {
+                    if(dani[i].equalsIgnoreCase(odabraniDan)) {
+                        danIndex = i;
+                        break;
+                    }
+                }
+
+                LocalDate datum = pocetniDatumSedmice.plusDays(danIndex);
+
                 LocalTime pocetak = LocalTime.parse(vrijemePocetkaField.getText().trim());
                 LocalTime kraj = LocalTime.parse(vrijemeKrajaField.getText().trim());
                 String svrha = svrhaTextArea.getText().trim();
@@ -826,9 +853,11 @@ public class NastavnikPanel extends JPanel {
                 }
 
             } catch (DateTimeParseException dtpe) {
-                JOptionPane.showMessageDialog(this, "Neispravan format datuma ili vremena. Očekivani format: YYYY-MM-DD i HH:mm.", "Greška", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Neispravan format vremena. Očekivani format: HH:mm.", "Greška", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 }
+
+
 
