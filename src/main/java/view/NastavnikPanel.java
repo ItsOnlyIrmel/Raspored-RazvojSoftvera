@@ -335,6 +335,7 @@ public class NastavnikPanel extends JPanel {
 
         return mapa.getOrDefault(mjesecIme, 1);
     }
+
     private void generateMonthlyReport() {
         try {
             String mjesecString = (String) mjesecCombo.getSelectedItem();
@@ -344,12 +345,26 @@ public class NastavnikPanel extends JPanel {
             List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesec(nastavnik.getId(), mjesec, godina);
             List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
 
-            String userHome = System.getProperty("user.home");
-            String putanja = userHome + "/izvjestaj_" + nastavnik.getUsername() + "_" + mjesec + "_" + godina + ".pdf";
+            // File chooser da korisnik sam izabere putanju
+            JFileChooser fileChooser = new JFileChooser();
+            fileChooser.setDialogTitle("Sačuvaj izvještaj kao");
+            fileChooser.setSelectedFile(new java.io.File("izvjestaj_" + nastavnik.getUsername() + "_" + mjesec + "_" + godina + ".pdf"));
 
-            IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, putanja, String.valueOf(mjesec), godina);
+            int userSelection = fileChooser.showSaveDialog(this);
 
-            JOptionPane.showMessageDialog(this, "Izvještaj je uspješno generisan:\n" + putanja, "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
+            if (userSelection == JFileChooser.APPROVE_OPTION) {
+                java.io.File fileToSave = fileChooser.getSelectedFile();
+
+                // generiši PDF
+                IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, fileToSave.getAbsolutePath(), mjesecString, godina);
+
+                JOptionPane.showMessageDialog(this, "Izvještaj je uspješno generisan:\n" + fileToSave.getAbsolutePath(), "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
+
+                // automatski otvori fajl nakon generisanja
+                if (Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().open(fileToSave);
+                }
+            }
 
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Unesite validne numeričke vrijednosti za mjesec i godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
@@ -358,6 +373,7 @@ public class NastavnikPanel extends JPanel {
             ex.printStackTrace();
         }
     }
+
 
 
     private List<Rezervacija> getFilteredReservations(List<Rezervacija> reservations) {
