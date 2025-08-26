@@ -602,7 +602,20 @@ public class ProdekanService {
 
             List<Raspored> konflikti = query.getResultList();
 
-            if (!konflikti.isEmpty()) {
+            TypedQuery<Rezervacija> rezQuery = em.createQuery(
+                    "SELECT rez FROM Rezervacija rez WHERE rez.datum = :datum AND " +
+                            "(rez.sala.id = :salaId OR rez.nastavnik.id = :nastId) AND " +
+                            "rez.vrijeme_pocetka < :kraj AND rez.vrijeme_kraja > :pocetak",
+                    Rezervacija.class);
+            rezQuery.setParameter("datum", datum);
+            rezQuery.setParameter("pocetak", pocetak);
+            rezQuery.setParameter("kraj", kraj);
+            rezQuery.setParameter("salaId", salaId);
+            rezQuery.setParameter("nastId", nastavnikId);
+
+            List<Rezervacija> konfliktiRez = rezQuery.getResultList();
+
+            if (!konflikti.isEmpty() || !konfliktiRez.isEmpty()) {
                 em.getTransaction().rollback();
                 throw new RuntimeException("Konflikt u rasporedu: sala, nastavnik ili grupa zauzeti u ovom terminu.");
             }

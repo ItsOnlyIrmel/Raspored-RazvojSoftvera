@@ -89,7 +89,7 @@ public class ReservationPanel extends JPanel {
                 return;
             }
 
-            if (nastavnikService.postojiKonflikt(datum, pocetak, kraj, odabranaSala)) {
+            if (nastavnikService.postojiKonflikt(datum, pocetak, kraj, odabranaSala.getId(), nastavnik.getId())) {
                 JOptionPane.showMessageDialog(this, "Vremenski slot je zauzet. Nije moguće kreirati rezervaciju.", "Greška", JOptionPane.ERROR_MESSAGE);
                 return;
             }

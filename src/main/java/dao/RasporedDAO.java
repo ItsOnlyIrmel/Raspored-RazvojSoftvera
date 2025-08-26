@@ -2,9 +2,11 @@ package dao;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import model.Nastavnik;
 import model.Raspored;
 import model.Sala;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -33,15 +35,20 @@ public class RasporedDAO {
         return query.getResultList();
     }
 
-    public boolean isTimeSlotOccupied(String dan, LocalTime pocetak, LocalTime kraj, Sala sala) {
+    public boolean isTimeSlotOccupied(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
         TypedQuery<Long> query = em.createQuery(
-                "SELECT COUNT(r) FROM Raspored r WHERE r.dan = :dan AND r.sala = :sala AND " +
-                        "((r.vrijemeKraja > :pocetak AND r.vrijemePocetka < :kraj))",
+                "SELECT COUNT(r) FROM Raspored r " +
+                        "WHERE r.datum = :datum AND " +
+                        "((r.sala.id = :salaId OR r.nastavnik.id = :nastavnikId) AND " +
+                        "(r.vrijemeKraja > :pocetak AND r.vrijemePocetka < :kraj))",
                 Long.class);
-        query.setParameter("dan", dan);
-        query.setParameter("sala", sala);
+
+        query.setParameter("datum", datum);
+        query.setParameter("salaId", salaId);
+        query.setParameter("nastavnikId", nastavnikId);
         query.setParameter("pocetak", pocetak);
         query.setParameter("kraj", kraj);
+
         return query.getSingleResult() > 0;
     }
 

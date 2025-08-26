@@ -64,7 +64,7 @@ public class NastavnikService {
                 return false;
             }
 
-            if (postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala)) {
+            if (postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala.getId(), nastavnik.getId())) {
                 System.err.println("Greska: Vremenski slot je zauzet.");
                 transaction.rollback();
                 return false;
@@ -135,10 +135,9 @@ public class NastavnikService {
         }
     }
 
-    public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Sala sala) {
-        String danUNedjelji = mapirajDan(datum.getDayOfWeek());
-        boolean rasporedKonflikt = rasporedDAO.isTimeSlotOccupied(danUNedjelji, pocetak, kraj, sala);
-        boolean rezervacijaKonflikt = rezervacijaDAO.postojiKonflikt(datum, pocetak, kraj, sala);
+    public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
+        boolean rasporedKonflikt = rasporedDAO.isTimeSlotOccupied(datum, pocetak, kraj, salaId, nastavnikId);
+        boolean rezervacijaKonflikt = rezervacijaDAO.postojiKonflikt(datum, pocetak, kraj, salaId, nastavnikId);
         return rasporedKonflikt || rezervacijaKonflikt;
     }
 

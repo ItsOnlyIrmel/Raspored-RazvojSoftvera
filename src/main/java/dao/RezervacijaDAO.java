@@ -44,15 +44,20 @@ public class RezervacijaDAO {
         return query.getResultList();
     }
 
-    public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Sala sala) {
+    public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
         TypedQuery<Long> query = em.createQuery(
-                "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum AND r.sala = :sala AND " +
-                        "(r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak)",
+                "SELECT COUNT(r) FROM Rezervacija r " +
+                        "WHERE r.datum = :datum " +
+                        "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastavnikId) " +
+                        "AND (r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak)",
                 Long.class);
+
         query.setParameter("datum", datum);
-        query.setParameter("sala", sala);
+        query.setParameter("salaId", salaId);
+        query.setParameter("nastavnikId", nastavnikId);
         query.setParameter("pocetak", pocetak);
         query.setParameter("kraj", kraj);
+
         return query.getSingleResult() > 0;
     }
 
