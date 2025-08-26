@@ -725,7 +725,7 @@ public class NastavnikPanel extends JPanel {
         private Supplier<LocalDate> pocetniDatumProvider;
         private JTextField vrijemePocetkaField;
         private JTextField vrijemeKrajaField;
-        private JTextArea svrhaTextArea;
+        private JComboBox<String> svrhaBox;
         private JButton dodajRezervacijuBtn;
 
         public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Consumer<LocalDate> onReservationAdded, Supplier<LocalDate> pocetniDatumProvider) {
@@ -749,8 +749,9 @@ public class NastavnikPanel extends JPanel {
             danComboBox = new JComboBox<>(dani);
             vrijemePocetkaField = new JTextField("08:00", 5);
             vrijemeKrajaField = new JTextField("10:00", 5);
-            svrhaTextArea = new JTextArea(3, 20);
-            JScrollPane svrhaScrollPane = new JScrollPane(svrhaTextArea);
+            String[] opcije = { "Nadoknada", "Simpozij", "Odbrana diplomskog rada", "Seminar" };
+            svrhaBox = new JComboBox<>(opcije);
+            JScrollPane svrhaScrollPane = new JScrollPane(svrhaBox);
             dodajRezervacijuBtn = new JButton("Dodaj Rezervaciju");
             dodajRezervacijuBtn.setPreferredSize(new Dimension(200, 30));
 
@@ -822,7 +823,7 @@ public class NastavnikPanel extends JPanel {
 
                 LocalTime pocetak = LocalTime.parse(vrijemePocetkaField.getText().trim());
                 LocalTime kraj = LocalTime.parse(vrijemeKrajaField.getText().trim());
-                String svrha = svrhaTextArea.getText().trim();
+                String svrha = (String)svrhaBox.getSelectedItem();
                 String odabranaSalaNaziv = (String) salaComboBox.getSelectedItem();
 
                 if (pocetak.isAfter(kraj) || pocetak.equals(kraj) || pocetak.isBefore(LocalTime.of(8, 0)) || kraj.isAfter(LocalTime.of(20, 0))) {
