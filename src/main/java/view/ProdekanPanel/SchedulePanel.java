@@ -277,7 +277,7 @@ public class SchedulePanel extends JPanel {
             for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
                 for (Object terminObj : kolone.get(colIdx)) {
                     LocalTime pocetak, kraj;
-                    String text;
+                    String naslov, red2, red3, red4, tooltipText;
                     boolean isReservation = terminObj instanceof Rezervacija;
                     Color background;
 
@@ -285,16 +285,23 @@ public class SchedulePanel extends JPanel {
                         Rezervacija rez = (Rezervacija) terminObj;
                         pocetak = rez.getVrijemePocetka();
                         kraj = rez.getVrijemeKraja();
-                        text = String.format("<html><center><b>Rezervacija</b><br>%s (%s)<br>%s-%s</center></html>",
-                                rez.getSvrha(), rez.getNastavnik().getUsername(), rez.getVrijemePocetka(), rez.getVrijemeKraja());
+                        naslov = "Rezervacija";
+                        red2 = rez.getSvrha();
+                        red3 = rez.getNastavnik().getUsername();
+                        red4 = rez.getSala().getNaziv() + " (" + pocetak + "-" + kraj + ")";
+                        tooltipText = String.format("<html><b>Svrha:</b> %s<br><b>Odgovorni:</b> %s<br><b>Lokacija:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
+                                red2, red3, rez.getSala().getNaziv(), pocetak, kraj);
                         background = tamnaTemaAktivna ? new Color(255, 165, 0) : new Color(255, 140, 0);
                     } else {
                         Raspored termin = (Raspored) terminObj;
                         pocetak = termin.getVrijemePocetka();
                         kraj = termin.getVrijemeKraja();
-                        text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
-                                termin.getPredmet().getNaziv(), termin.getGrupa().getOznaka(), termin.getSala().getNaziv(),
-                                termin.getVrijemePocetka(), termin.getVrijemeKraja());
+                        naslov = termin.getPredmet().getNaziv();
+                        red2 = termin.getNastavnik().getUsername();
+                        red3 = termin.getGrupa().getOznaka() + " / " + termin.getSala().getNaziv();
+                        red4 = pocetak + "-" + kraj;
+                        tooltipText = String.format("<html><b>Predmet:</b> %s<br><b>Nastavnik:</b> %s<br><b>Grupa:</b> %s<br><b>Sala:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
+                                naslov, red2, termin.getGrupa().getOznaka(), termin.getSala().getNaziv(), pocetak, kraj);
                         if(termin.getGrupa().getTip() == TipGrupe.PREDAVANJA)
                             background = tamnaTemaAktivna ? new Color(255, 100, 100) : new Color(255, 125, 125);
                         else if(termin.getGrupa().getTip() == TipGrupe.AUDITORNE)
@@ -311,11 +318,21 @@ public class SchedulePanel extends JPanel {
                     int w = colWidth / totalKolona;
                     int h = (int) (durMin * pixelsPerMinute);
 
+                    String displayText;
+                    if (h >= 65) {
+                        displayText = String.format("<html><center><b>%s</b><br>%s<br>%s<br>%s</center></html>", naslov, red2, red3, red4);
+                    } else if (h >= 45) {
+                        displayText = String.format("<html><center><b>%s</b><br>%s</center></html>", naslov, red2);
+                    } else {
+                        displayText = String.format("<html><center><b>%s</b></center></html>", naslov);
+                    }
+
                     JPanel terminPanel = new JPanel(new BorderLayout());
                     terminPanel.setBackground(background);
                     terminPanel.setOpaque(true);
-                    JLabel label = new JLabel(text, SwingConstants.CENTER);
-                    label.setFont(new Font("SansSerif", Font.PLAIN, 11));
+                    terminPanel.setToolTipText(tooltipText);
+                    JLabel label = new JLabel(displayText, SwingConstants.CENTER);
+                    label.setFont(new Font("SansSerif", Font.PLAIN, 10));
                     label.setForeground(bojaTeksta);
                     terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
                     terminPanel.setBounds(x, y, w, h);
