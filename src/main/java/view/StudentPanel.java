@@ -172,7 +172,16 @@ public class StudentPanel extends JPanel {
         zgradaFilter.setBorder(BorderFactory.createTitledBorder("Zgrade"));
         salaFilter = new CheckBoxList(service.getSveSale());
         salaFilter.setBorder(BorderFactory.createTitledBorder("Sale"));
-        List<String> tipoviRezervacija = Arrays.asList("nadoknada", "simpozij", "Odbrana diplomskog rada", "Seminar");
+        List<String> tipoviRezervacija = new ArrayList<>();
+        List<Rezervacija> sveRezervacije = service.getSveRezervacije();
+        Set<String> postojeceSvrhe = new HashSet<>();
+        for (Rezervacija r : sveRezervacije) {
+            if (r.getSvrha() != null && !r.getSvrha().trim().isEmpty()) {
+                postojeceSvrhe.add(r.getSvrha());
+            }
+        }
+        tipoviRezervacija.addAll(postojeceSvrhe);
+
         rezervacijaFilter = new CheckBoxList(tipoviRezervacija);
         rezervacijaFilter.setBorder(BorderFactory.createTitledBorder("Rezervacije"));
 

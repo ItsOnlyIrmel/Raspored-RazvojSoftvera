@@ -15,6 +15,8 @@ import util.JPAUtil;
 import javax.swing.*;
 import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.DayOfWeek;
@@ -765,8 +767,24 @@ public class NastavnikPanel extends JPanel {
             danComboBox = new JComboBox<>(dani);
             vrijemePocetkaField = new JTextField("08:00", 5);
             vrijemeKrajaField = new JTextField("10:00", 5);
-            String[] opcije = { "Nadoknada", "Simpozij", "Odbrana diplomskog rada", "Seminar" };
+            String[] opcije = { "Nadoknada", "Simpozij", "Odbrana diplomskog rada", "Seminar", "Other"};
             svrhaBox = new JComboBox<>(opcije);
+            svrhaBox.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    String odabrano = (String) svrhaBox.getSelectedItem();
+
+                    if ("Other".equals(odabrano)) {
+                        String customText = JOptionPane.showInputDialog(this, "Unesite opis:");
+                        if (customText != null && !customText.trim().isEmpty()) {
+                            svrhaBox.insertItemAt(customText, svrhaBox.getItemCount() - 1);
+                            svrhaBox.setSelectedItem(customText);
+                        } else {
+                            svrhaBox.setSelectedIndex(0);
+                        }
+                    }
+                }
+            });
             JScrollPane svrhaScrollPane = new JScrollPane(svrhaBox);
             dodajRezervacijuBtn = new JButton("Dodaj Rezervaciju");
             dodajRezervacijuBtn.setPreferredSize(new Dimension(200, 30));
