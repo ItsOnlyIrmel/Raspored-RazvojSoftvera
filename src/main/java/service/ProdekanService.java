@@ -871,7 +871,7 @@ public class ProdekanService {
         }
     }
 
-    public List<RasporedDTO> filtrirajPoKombinaciji(
+    public List<Raspored> filtrirajPoKombinaciji(
             List<Integer> predmetIds,
             List<Integer> nastavnikIds,
             List<Integer> grupaIds,
@@ -887,6 +887,7 @@ public class ProdekanService {
             StringBuilder sb = new StringBuilder("SELECT DISTINCT r FROM Raspored r " +
                     "JOIN r.grupa g " +
                     "JOIN g.semestar s " +
+                    "LEFT JOIN FETCH r.nastavnik n " +
                     "JOIN r.predmet p ");
 
             // Dodaj join prema usmjerenjima samo ako je potrebno
@@ -957,29 +958,7 @@ public class ProdekanService {
             List<Raspored> rezultati = query.getResultList();
 
             // Mapiranje u DTO
-            return rezultati.stream().map(r -> {
-                RasporedDTO dto = new RasporedDTO();
-                dto.setId(r.getId());
-                dto.setDan(r.getDan());
-                dto.setVrijemePocetka(r.getVrijemePocetka());
-                dto.setVrijemeKraja(r.getVrijemeKraja());
-                dto.setTipCasa(r.getTipCasa());
-
-                dto.setPredmetId(r.getPredmet().getId());
-                dto.setNastavnikId(r.getNastavnik().getId());
-                dto.setGrupaId(r.getGrupa().getId());
-                dto.setSalaId(r.getSala().getId());
-
-                dto.setNazivPredmeta(r.getPredmet().getNaziv());
-                dto.setOznakaGrupe(r.getGrupa().getOznaka());
-                dto.setNazivSale(r.getSala().getNaziv());
-
-                dto.setGrupa(GrupaMapper.toDTO(r.getGrupa()));
-                dto.setGrupaId(r.getGrupa().getId());
-                dto.setOznakaGrupe(r.getGrupa().getOznaka());
-                dto.setDatum(r.getDatum());
-                return dto;
-            }).toList();
+            return rezultati;
 
         } finally {
             em.close();

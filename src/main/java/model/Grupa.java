@@ -43,4 +43,6 @@ public class Grupa {
     public String toString() {
         return oznaka + " [" + tip + "], " + semestar.toString();
     }
+
+    public void setId(Integer grupaId) {this.id = grupaId;}
 }

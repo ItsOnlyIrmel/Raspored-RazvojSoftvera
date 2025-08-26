@@ -53,4 +53,5 @@ public class Nastavnik extends Korisnik {
     }
 
 
+    public void setId(Integer nastavnikId) {this.id = nastavnikId;}
 }

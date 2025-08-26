@@ -59,7 +59,7 @@ public class RasporedDAO {
     }
 
     public List<Raspored> findByUsmjerenje(String usmjerenje) {
-        return em.createQuery("SELECT r FROM Raspored r WHERE r.grupa.usmjerenje.naziv = :usmjerenje", Raspored.class)
+        return em.createQuery("SELECT r FROM Raspored r WHERE r.predmet.usmjerenja = :usmjerenje", Raspored.class)
                 .setParameter("usmjerenje", usmjerenje)
                 .getResultList();
     }

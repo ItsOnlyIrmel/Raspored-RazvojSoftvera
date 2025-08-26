@@ -64,4 +64,6 @@ public class Raspored {
     public Grupa getGrupa() { return grupa; }
     public Predmet getPredmet() { return predmet; }
     public Nastavnik getNastavnik() { return nastavnik; }
+
+    public void setId(Integer id) {this.id = id;}
 }

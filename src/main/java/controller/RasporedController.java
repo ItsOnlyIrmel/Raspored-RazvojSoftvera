@@ -1,6 +1,7 @@
 package controller;
 
 import dto.RasporedDTO;
+import model.Raspored;
 import mapper.RasporedMapper;
 import model.TipGrupe;
 import service.NastavnikService;
@@ -46,7 +47,7 @@ public class RasporedController {
         );
     }
 
-    public List<RasporedDTO> filtrirajPoKombinaciji(
+    public List<Raspored> filtrirajPoKombinaciji(
             List<Integer> predmetIds,
             List<Integer> nastavnikIds,
             List<Integer> grupaIds,

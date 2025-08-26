@@ -2,6 +2,7 @@ package view;
 
 import controller.*;
 import dto.RasporedDTO;
+import mapper.RasporedMapper;
 import model.*;
 import service.ProdekanService;
 
@@ -299,29 +300,43 @@ public class StudentPanel extends JPanel {
         List<Integer> zgradaIds = zgradaFilter.getCheckedItems().stream().map(z -> ((model.Zgrada) z).getId()).collect(Collectors.toList());
         List<Integer> salaIds = salaFilter.getCheckedItems().stream().map(s -> ((model.Sala) s).getId()).collect(Collectors.toList());
 
-        List<RasporedDTO> filtriraniPoKriterijima = service.filtrirajPoKombinaciji(
+        List<Raspored> filtriraniPoKriterijima = service.filtrirajPoKombinaciji(
                 predmetIds, nastavnikIds, grupaIds, semestarIds, tipoviCasa,
                 godinaIds, usmjerenjeIds, zgradaIds, salaIds
         );
 
+        List<Rezervacija> sveRezervacije = service.getSveRezervacije();
+
+        List<Object> sviTermini = new ArrayList<>();
+        sviTermini.addAll(filtriraniPoKriterijima);
+        sviTermini.addAll(sveRezervacije);
+
         LocalDate pocetakSedmice = this.trenutniPocetniDatumSedmice;
         LocalDate krajSedmice = pocetakSedmice.plusDays(6);
 
-        List<RasporedDTO> konacnoFiltrirani = filtriraniPoKriterijima.stream()
-                .filter(dto -> {
-                    LocalDate datumTermina = dto.getDatum();
-                    return datumTermina != null && !datumTermina.isBefore(pocetakSedmice) && !datumTermina.isAfter(krajSedmice);
+        List<Object> konacnoFiltrirani = sviTermini.stream()
+                .filter(termin -> {
+                    LocalDate datum;
+                    if (termin instanceof Raspored) {
+                        datum = ((Raspored) termin).getDatum();
+                    } else if (termin instanceof Rezervacija) {
+                        datum = ((Rezervacija) termin).getDatum();
+                    } else {
+                        return false;
+                    }
+                    return datum != null && !datum.isBefore(pocetakSedmice) && !datum.isAfter(krajSedmice);
                 })
                 .collect(Collectors.toList());
 
         refreshSchedule(konacnoFiltrirani);
     }
 
-    private void refreshSchedule(List<RasporedDTO> termini) {
+    private void refreshSchedule(List<Object> termini) {
         schedulePanel.refreshSchedule(termini);
     }
 
     private class SchedulePanel extends JPanel {
+        private List<Object> trenutniTermini = new ArrayList<>();
         private final String[] dani = { "PON", "UTO", "SRI", "CET", "PET", "SUB" };
         private final String[][] vremenskiSlotovi = {
                 { "08:00", "10:00" }, { "10:00", "12:00" }, { "12:00", "14:00" },
@@ -352,12 +367,7 @@ public class StudentPanel extends JPanel {
                 @Override
                 public void componentResized(java.awt.event.ComponentEvent e) {
                     SwingUtilities.invokeLater(() -> {
-                        removeAll();
-                        nacrtajPrazanRaspored();
-                        refreshSchedule(service.getSviTerminiRasporedaDTO());
-
-                        revalidate();
-                        repaint();
+                        refreshSchedule(trenutniTermini);
                     });
                 }
             });
@@ -417,7 +427,7 @@ public class StudentPanel extends JPanel {
 
             setBackground(pozadinaRasporeda);
             nacrtajPrazanRaspored();
-            refreshSchedule(service.getSviTerminiRasporedaDTO());
+            refreshSchedule(trenutniTermini);
         }
 
         private double getPixelsPerMinute() {
@@ -464,119 +474,139 @@ public class StudentPanel extends JPanel {
             }
         }
 
-        public void refreshSchedule(List<RasporedDTO> terminiDTO) {
-            removeAll();
-            nacrtajPrazanRaspored();
+        public void refreshSchedule(List<Object> terminiZaPrikaz) {
+            this.trenutniTermini = (terminiZaPrikaz != null) ? terminiZaPrikaz : new ArrayList<>();
 
+            SwingUtilities.invokeLater(() -> {
+                removeAll();
+                nacrtajPrazanRaspored();
 
-            List<Raspored> sviTermini = terminiDTO.stream()
-                    .map(this::convertDTOToRaspored)
-                    .filter(Objects::nonNull)
-                    .collect(Collectors.toList());
+                if (getWidth() <= HEADER_WIDTH) {
+                    revalidate();
+                    repaint();
+                    return;
+                }
 
-            double pixelsPerMinute = getPixelsPerMinute();
-
-            Map<Integer, List<Raspored>> danToTermini = new HashMap<>();
-            for (int i = 0; i < dani.length; i++) danToTermini.put(i, new ArrayList<>());
-            for (Raspored r : sviTermini) {
-                int idx = danIndex(r.getDan());
-                if (idx != -1) danToTermini.get(idx).add(r);
-            }
-
-            Set<Raspored> vecDodani = new HashSet<>();
-
-            for (int danIdx = 0; danIdx < dani.length; danIdx++) {
-                List<Raspored> termini = danToTermini.get(danIdx);
-                termini.sort(Comparator.comparing(Raspored::getVrijemePocetka));
-
-
+                double pixelsPerMinute = getPixelsPerMinute();
                 int panelWidth = getWidth();
-                int colWidth = panelWidth > HEADER_WIDTH ? (panelWidth - HEADER_WIDTH) / dani.length : 100;
+                int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
 
-                List<List<Raspored>> kolone = new ArrayList<>();
+                Map<Integer, List<Object>> danToTermini = new HashMap<>();
+                for (int i = 0; i < dani.length; i++) danToTermini.put(i, new ArrayList<>());
 
+                for (Object r : this.trenutniTermini) {
+                    int idx = -1;
+                    if (r instanceof Raspored) {
+                        idx = danIndex(((Raspored) r).getDan());
+                    } else if (r instanceof Rezervacija) {
+                        idx = ((Rezervacija) r).getDatum().getDayOfWeek().getValue() - 1;
+                    }
+                    if (idx != -1) danToTermini.get(idx).add(r);
+                }
 
-                for (Raspored novi : termini) {
-                    boolean smjesten = false;
+                for (int danIdx = 0; danIdx < dani.length; danIdx++) {
+                    List<Object> termini = danToTermini.get(danIdx);
+                    termini.sort(Comparator.comparing(t -> (t instanceof Raspored) ? ((Raspored) t).getVrijemePocetka() : ((Rezervacija) t).getVrijemePocetka()));
 
-                    for (List<Raspored> kolona : kolone) {
-                        boolean konflikt = false;
-                        for (Raspored postojeci : kolona) {
-                            boolean sePreklapaju =
-                                    !(novi.getVrijemePocetka().equals(postojeci.getVrijemeKraja()) ||
-                                            novi.getVrijemeKraja().equals(postojeci.getVrijemePocetka())) &&
-                                            novi.getVrijemePocetka().isBefore(postojeci.getVrijemeKraja()) &&
-                                            novi.getVrijemeKraja().isAfter(postojeci.getVrijemePocetka());
+                    List<List<Object>> kolone = new ArrayList<>();
+                    for (Object novi : termini) {
+                        LocalTime noviPocetak = (novi instanceof Raspored) ? ((Raspored) novi).getVrijemePocetka() : ((Rezervacija) novi).getVrijemePocetka();
+                        boolean smjesten = false;
+                        for (List<Object> kolona : kolone) {
+                            if (kolona.isEmpty()) {
+                                kolona.add(novi);
+                                smjesten = true;
+                                break;
+                            }
+                            Object zadnjiUKoloni = kolona.get(kolona.size() - 1);
+                            LocalTime krajZadnjeg = (zadnjiUKoloni instanceof Raspored) ? ((Raspored) zadnjiUKoloni).getVrijemeKraja() : ((Rezervacija) zadnjiUKoloni).getVrijemeKraja();
 
-                            if (sePreklapaju) {
-                                konflikt = true;
+                            if (!noviPocetak.isBefore(krajZadnjeg)) {
+                                kolona.add(novi);
+                                smjesten = true;
                                 break;
                             }
                         }
-
-                        if (!konflikt) {
-                            kolona.add(novi);
-                            smjesten = true;
-                            break;
+                        if (!smjesten) {
+                            List<Object> novaKolona = new ArrayList<>();
+                            novaKolona.add(novi);
+                            kolone.add(novaKolona);
                         }
                     }
+                    int totalKolona = kolone.size();
+                    for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
+                        for (Object terminObj : kolone.get(colIdx)) {
+                            LocalTime pocetak, kraj;
+                            String naslov, red2, red3, red4, tooltipText;
+                            boolean isReservation = terminObj instanceof Rezervacija;
+                            Color background;
 
-                    if (!smjesten) {
-                        List<Raspored> novaKolona = new ArrayList<>();
-                        novaKolona.add(novi);
-                        kolone.add(novaKolona);
-                    }
-                }
-                // Renderuj sve termine po kolonama
-                int totalKolona = kolone.size();
-                for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
-                    for (Raspored termin : kolone.get(colIdx)) {
-                        long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES));
-                        long durMin = ChronoUnit.MINUTES.between(
-                                termin.getVrijemePocetka().truncatedTo(ChronoUnit.MINUTES),
-                                termin.getVrijemeKraja().truncatedTo(ChronoUnit.MINUTES)
-                        );
-                        int x = HEADER_WIDTH + danIdx * colWidth + colIdx * (colWidth / totalKolona);
-                        int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
-                        int w = colWidth / totalKolona;
-                        int h = (int) (durMin * pixelsPerMinute);
+                            if (isReservation) {
+                                Rezervacija rez = (Rezervacija) terminObj;
+                                pocetak = rez.getVrijemePocetka();
+                                kraj = rez.getVrijemeKraja();
+                                naslov = "Rezervacija";
+                                red2 = rez.getSvrha();
+                                red3 = rez.getNastavnik().getUsername();
+                                red4 = rez.getSala().getNaziv() + " (" + pocetak + "-" + kraj + ")";
+                                tooltipText = String.format("<html><b>Svrha:</b> %s<br><b>Odgovorni:</b> %s<br><b>Lokacija:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
+                                        red2, red3, rez.getSala().getNaziv(), pocetak, kraj);
+                                background = tamnaTemaAktivna ? new Color(255, 165, 0) : new Color(255, 140, 0);
+                            } else {
+                                Raspored termin = (Raspored) terminObj;
+                                pocetak = termin.getVrijemePocetka();
+                                kraj = termin.getVrijemeKraja();
+                                naslov = termin.getPredmet().getNaziv();
+                                red2 = termin.getNastavnik().getUsername();
+                                red3 = termin.getGrupa().getOznaka() + " / " + termin.getSala().getNaziv();
+                                red4 = pocetak + "-" + kraj;
+                                tooltipText = String.format("<html><b>Predmet:</b> %s<br><b>Nastavnik:</b> %s<br><b>Grupa:</b> %s<br><b>Sala:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
+                                        naslov, red2, termin.getGrupa().getOznaka(), termin.getSala().getNaziv(), pocetak, kraj);
+                                if(termin.getGrupa().getTip() == TipGrupe.PREDAVANJA)
+                                    background = tamnaTemaAktivna ? new Color(255, 100, 100) : new Color(255, 125, 125);
+                                else if(termin.getGrupa().getTip() == TipGrupe.AUDITORNE)
+                                    background = tamnaTemaAktivna ? new Color(100, 150, 255) : new Color(120, 150, 255);
+                                else
+                                    background = tamnaTemaAktivna ? new Color(100, 220, 100) : new Color(125, 255, 125);
 
-                        JPanel terminPanel = new JPanel(new BorderLayout());
-                        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
-                        terminPanel.setBorder(new LineBorder(Color.DARK_GRAY));
-                        Color background;
-                        if (isDark) {
-                            background = switch (termin.getTipCasa()) {
-                                case PREDAVANJA -> new Color(255, 100, 100, 90);
-                                case AUDITORNE -> new Color(100, 150, 255, 90);
-                                case LABORATORIJSKE -> new Color(100, 220, 100, 90);
-                            };
-                        } else {
-                            background = switch (termin.getTipCasa()) {
-                                case PREDAVANJA -> new Color(255, 0, 0, 90);
-                                case AUDITORNE -> new Color(0, 100, 255, 90);
-                                case LABORATORIJSKE -> new Color(0, 150, 0, 90);
-                            };
+                            }
+
+                            long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, pocetak);
+                            long durMin = ChronoUnit.MINUTES.between(pocetak, kraj);
+                            int x = HEADER_WIDTH + danIdx * colWidth + colIdx * (colWidth / totalKolona);
+                            int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
+                            int w = colWidth / totalKolona;
+                            int h = (int) (durMin * pixelsPerMinute);
+
+                            String displayText;
+                            if (h >= 70) {
+                                displayText = String.format("<html><center><b>%s</b><br>%s<br>%s<br><font size='-2'>%s</font></center></html>", naslov, red2, red3, red4);
+                            } else if (h >= 50) {
+                                displayText = String.format("<html><center><b>%s</b><br>%s</center></html>", naslov, red2);
+                            } else {
+                                displayText = String.format("<html><center><b>%s</b></center></html>", naslov);
+                            }
+
+                            JPanel terminPanel = new JPanel(new BorderLayout());
+                            terminPanel.setBackground(background);
+                            terminPanel.setOpaque(true);
+                            terminPanel.setToolTipText(tooltipText);
+                            JLabel label = new JLabel(displayText, SwingConstants.CENTER);
+                            label.setFont(new Font("SansSerif", Font.PLAIN, 10));
+                            label.setForeground(bojaTeksta);
+                            terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
+                            terminPanel.setBounds(x, y, w, h);
+                            terminPanel.add(label, BorderLayout.CENTER);
+                            add(terminPanel);
+                            terminPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                         }
-                        terminPanel.setBackground(background);
-                        String text = String.format("<html><center><b>%s</b><br>%s / %s<br>%s-%s</center></html>",
-                                termin.getPredmet().getNaziv(),
-                                termin.getGrupa().getOznaka(),
-                                termin.getSala().getNaziv(),
-                                termin.getVrijemePocetka(), termin.getVrijemeKraja());
-
-                        JLabel label = new JLabel(text, SwingConstants.CENTER);
-                        label.setFont(new Font("SansSerif", Font.PLAIN, 11));
-                        label.setForeground(bojaTeksta);
-                        terminPanel.add(label, BorderLayout.CENTER);
-                        terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
-                        terminPanel.setBounds(x, y, w, h);
-                        add(terminPanel);
                     }
                 }
-            }
-            revalidate();
-            repaint();
+
+                // 3. Osvježi prikaz
+                revalidate();
+                repaint();
+            });
         }
 
         private Raspored convertDTOToRaspored(RasporedDTO dto) {
