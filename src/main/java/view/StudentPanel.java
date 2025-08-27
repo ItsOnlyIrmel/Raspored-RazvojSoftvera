@@ -216,7 +216,7 @@ public class StudentPanel extends JPanel {
 
     private void setupDatePickers() {
         int currentYear = LocalDate.now().getYear();
-        IntStream.rangeClosed(currentYear - 5, currentYear + 5).forEach(godinaComboBox::addItem);
+        IntStream.rangeClosed(currentYear - 6, currentYear + 6).forEach(godinaComboBox::addItem);
 
         for (Month m : Month.values()) {
             mjesecComboBox.addItem(m);
