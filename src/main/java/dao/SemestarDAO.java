@@ -62,12 +62,12 @@ public class SemestarDAO {
             }
 
             TypedQuery<Long> predmetQuery = em.createQuery(
-                    "SELECT COUNT(p) FROM Predmet p WHERE p.semestar = :semestar", Long.class);
+                    "SELECT COUNT(p) FROM Predmet p WHERE p.semestar.id = :semestar", Long.class);
             predmetQuery.setParameter("semestar", semestar.getBroj());
             Long brojPredmeta = predmetQuery.getSingleResult();
 
             TypedQuery<Long> grupaQuery = em.createQuery(
-                    "SELECT COUNT(g) FROM Grupa g WHERE g.semestar = :semestar", Long.class);
+                    "SELECT COUNT(g) FROM Grupa g WHERE g.semestar.id = :semestar", Long.class);
             grupaQuery.setParameter("semestar", semestar);
             Long brojGrupa = grupaQuery.getSingleResult();
 

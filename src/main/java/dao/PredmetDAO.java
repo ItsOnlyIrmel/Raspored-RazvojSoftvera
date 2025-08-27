@@ -84,7 +84,7 @@ public class PredmetDAO {
     public boolean isPredmetInUse(String nazivPredmeta, int semestar) {
         try {
             TypedQuery<Long> query = em.createQuery(
-                    "SELECT COUNT(r) FROM Raspored r WHERE r.predmet.naziv = :nazivPredmeta AND r.predmet.semestar = :semestar", Long.class);
+                    "SELECT COUNT(r) FROM Raspored r WHERE r.predmet.naziv = :nazivPredmeta AND r.predmet.semestar.id = :semestar", Long.class);
             query.setParameter("nazivPredmeta", nazivPredmeta);
             query.setParameter("semestar", semestar);
             Long count = query.getSingleResult();
