@@ -13,11 +13,15 @@ public class ZgradaController {
     }
 
     public void izbrisiZgradu(ZgradaDTO dto){
-        service.izbrisiZgradu(dto.getNaziv());
+        service.izbrisiZgradu(dto.getId());
     }
 
-    public void izmijeniZgradu(String stariNaziv, String noviNaziv){
-        service.izmijeniZgradu(stariNaziv, noviNaziv);
+    public void izmijeniZgradu(Integer zgradaId, String noviNaziv){
+        try {
+        service.izmijeniZgradu(zgradaId, noviNaziv);
+        }catch (IllegalArgumentException e) {
+            throw e;
+        }
     }
 
     public void izbrisiZgraduPoNazivu(String naziv){service.izbrisiZgraduPoNazivu(naziv);}

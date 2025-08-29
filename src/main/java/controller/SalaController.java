@@ -1,6 +1,7 @@
 package controller;
 
 import dto.SalaDTO;
+import model.Zgrada;
 import service.ProdekanService;
 
 public class SalaController {
@@ -8,8 +9,8 @@ public class SalaController {
 
     public SalaController(ProdekanService service){this.service = service;}
 
-    public void dodajZgraduISalu(String nazivZgrade, String nazivSale){
-        service.dodajZgraduISalu(nazivZgrade, nazivSale);
+    public void dodajZgraduISalu(SalaDTO dto){
+        service.dodajZgraduISalu(dto);
     }
 
     public void izbrisiSalu(SalaDTO dto){
@@ -26,9 +27,9 @@ public class SalaController {
         }
         service.izbrisiSalu(nazivZgrade, nazivSale);
     }
-    public void izmijeniSalu(String nazivZgrade, String stariNaziv, String noviNaziv) {
+    public void izmijeniSalu(Integer salaId, String noviNaziv, Integer noviKapacitet) {
         try {
-            service.izmijeniSalu(nazivZgrade, stariNaziv, noviNaziv);
+            service.izmijeniSalu(salaId, noviNaziv, noviKapacitet);
         }catch (IllegalArgumentException e) {
             throw e;
         }

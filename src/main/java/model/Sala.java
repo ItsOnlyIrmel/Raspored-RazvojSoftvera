@@ -18,6 +18,8 @@ public class Sala {
     @JoinColumn(name = "zgrada_id")
     private Zgrada zgrada;
 
+    @Column(nullable = false)
+    private int kapacitet;
 
     public Integer getId() {
         return id;
@@ -42,6 +44,9 @@ public class Sala {
     public void setZgrada(Zgrada zgrada) {
         this.zgrada = zgrada;
     }
+
+    public void setKapacitet(int kapacitet) {this.kapacitet = kapacitet;}
+    public int getKapacitet() {return kapacitet;}
 
     @Override
     public String toString() {

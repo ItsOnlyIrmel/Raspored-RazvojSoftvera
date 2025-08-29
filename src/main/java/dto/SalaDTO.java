@@ -5,6 +5,7 @@ public class SalaDTO {
     private String naziv;
     private Integer zgradaId;
     private String zgradaNaziv;
+    private int kapacitet;
 
     public SalaDTO() {}
 
@@ -26,4 +27,7 @@ public class SalaDTO {
 
     public String getZgradaNaziv() { return zgradaNaziv; }
     public void setZgradaNaziv(String zgradaNaziv) { this.zgradaNaziv = zgradaNaziv; }
+
+    public int getKapacitet() {return kapacitet;}
+    public void setKapacitet(int kapacitet) {this.kapacitet = kapacitet;}
 }

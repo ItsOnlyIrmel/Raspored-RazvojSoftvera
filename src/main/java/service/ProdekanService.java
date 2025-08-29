@@ -2,6 +2,7 @@ package service;
 
 import dto.*;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.TypedQuery;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
@@ -452,7 +453,6 @@ public class ProdekanService {
     }
 
 
-
     public void dodajGrupu(String oznaka, TipGrupe tip, Integer semestarId, Integer nastavnikId, Integer predmetId) {
         EntityManager em = JPAUtil.getEntityManager();
         GrupaDAO grupaDAO = new GrupaDAO(em);
@@ -532,6 +532,7 @@ public class ProdekanService {
             em.close();
         }
     }
+
     public List<Nastavnik> getSviNastavnici() {
         EntityManager em = JPAUtil.getEntityManager();
         NastavnikDAO dao = new NastavnikDAO(em);
@@ -569,7 +570,7 @@ public class ProdekanService {
         return grupaDAO.findGrupeByPredmetId(predmetId);
     }
 
-    public List<Grupa> getGrupeZaOznakuITipISemestar(String oznaka, TipGrupe tip, Integer semestarId){
+    public List<Grupa> getGrupeZaOznakuITipISemestar(String oznaka, TipGrupe tip, Integer semestarId) {
         EntityManager em = JPAUtil.getEntityManager();
         GrupaDAO dao = new GrupaDAO(em);
         return dao.findByOznakaITipISemestar(oznaka, tip, semestarId);
@@ -673,79 +674,49 @@ public class ProdekanService {
         }
     }
 
-    public void izbrisiZgradu(String nazivZgrade) {
+    public void izbrisiZgradu(Integer zgradaId) {
         EntityManager em = JPAUtil.getEntityManager();
-        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
-
-        em.getTransaction().begin();
+        EntityTransaction tx = em.getTransaction();
         try {
-            Zgrada z = zgradaDAO.findByNaziv(nazivZgrade);
+            tx.begin();
+
+            Zgrada z = em.find(Zgrada.class, zgradaId);
             if (z == null) {
-                System.out.println("Zgrada ne postoji.");
-                em.getTransaction().rollback();
+                System.out.println("Zgrada sa ID " + zgradaId + " ne postoji.");
+                tx.rollback();
                 return;
             }
-            zgradaDAO.delete(z);
-            em.getTransaction().commit();
+
+            em.remove(z);
+            tx.commit();
             System.out.println("Zgrada obrisana.");
         } catch (Exception e) {
-            em.getTransaction().rollback();
+            if (tx.isActive()) tx.rollback();
             e.printStackTrace();
         } finally {
             em.close();
         }
     }
 
-    public void izmijeniZgradu(String stariNaziv, String noviNaziv) {
-        EntityManager em = JPAUtil.getEntityManager();
-        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
-
-        em.getTransaction().begin();
-        try {
-            Zgrada z = zgradaDAO.findByNaziv(stariNaziv);
-            if (z == null) {
-                System.out.println("Zgrada ne postoji.");
-                em.getTransaction().rollback();
-                return;
-            }
-            z.setNaziv(noviNaziv);
-            zgradaDAO.merge(z);
-            em.getTransaction().commit();
-            System.out.println("Zgrada ažurirana.");
-        } catch (Exception e) {
-            em.getTransaction().rollback();
-            e.printStackTrace();
-        } finally {
-            em.close();
-        }
-    }
-
-    public void dodajZgraduISalu(String nazivZgrade, String nazivSale) {
+    public void dodajZgraduISalu(SalaDTO dto) {
         EntityManager em = JPAUtil.getEntityManager();
         ZgradaDAO zgradaDAO = new ZgradaDAO(em);
         SalaDAO salaDAO = new SalaDAO(em);
         em.getTransaction().begin();
 
         try {
-            Zgrada zgrada;
-            zgrada = zgradaDAO.findByNaziv(nazivZgrade);
-            if (zgrada == null) {
-                // Ako ne postoji u bazi
-                zgrada = new Zgrada();
-                zgrada.setNaziv(nazivZgrade);
-                zgradaDAO.insert(zgrada);
-            }
+            Zgrada zgrada = zgradaDAO.findById(dto.getZgradaId());
             // Provjera da li sala vec postoji u toj zgradi
-            if (salaDAO.existsByNazivAndZgrada(nazivSale, zgrada)) {
-                System.out.println("Sala '" + nazivSale + "' vec postoji u zgradi '" + nazivZgrade + "'");//privremeno, treba ispisivati u GUI
+            if (salaDAO.existsByNazivAndZgrada(dto.getNaziv(), zgrada, dto.getKapacitet())) {
+                System.out.println("Sala '" + dto.getNaziv() + "' vec postoji u zgradi '" + zgrada.getNaziv() + "'");//privremeno, treba ispisivati u GUI
                 em.getTransaction().rollback();
                 return;
             }
             // Kreiraj salu
             Sala sala = new Sala();
-            sala.setNaziv(nazivSale);
+            sala.setNaziv(dto.getNaziv());
             sala.setZgrada(zgrada);
-
+            sala.setKapacitet(dto.getKapacitet());
             salaDAO.insert(sala);
 
             em.getTransaction().commit();
@@ -1131,7 +1102,7 @@ public class ProdekanService {
         EntityManager em = JPAUtil.getEntityManager();
         SemestarDAO dao = new SemestarDAO(em);
         List<Semestar> semestri = dao.findAll();
-        for(Semestar s: semestri){
+        for (Semestar s : semestri) {
             godine.add(s.getAkademskaGodina());
         }
         return godine;
@@ -1218,10 +1189,13 @@ public class ProdekanService {
         salaDAO.izbrisiSalu(nazivZgrade, nazivSale);
     }
 
-    public void izmijeniSalu(String nazivZgrade, String stariNaziv, String noviNaziv) {
-        salaDAO.izmijeniSalu(nazivZgrade, stariNaziv, noviNaziv);
+    public void izmijeniSalu(Integer salaId, String noviNaziv, Integer noviKapacitet) {
+        salaDAO.izmijeniSalu(salaId, noviNaziv, noviKapacitet);
     }
 
+    public void izmijeniZgradu(Integer zgradaId, String noviNaziv){
+        zgradaDAO.izmijeniZgradu(zgradaId, noviNaziv);
+    }
     public List<Rezervacija> getSveRezervacije() {
         return em.createQuery("SELECT r FROM Rezervacija r", Rezervacija.class).getResultList();
     }
@@ -1280,6 +1254,53 @@ public class ProdekanService {
             throw e;
         } finally {
             em.close();
+        }
+    }
+
+    public List<Zgrada> findZgrade(String searchTerm) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String jpql = "SELECT z FROM Zgrada z WHERE 1=1";
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                jpql += " AND lower(z.naziv) LIKE :searchTerm";
+            }
+            jpql += " ORDER BY z.naziv";
+
+            TypedQuery<Zgrada> query = em.createQuery(jpql, Zgrada.class);
+
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                query.setParameter("searchTerm", "%" + searchTerm.toLowerCase() + "%");
+            }
+
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public List<Sala> findSale(Integer zgradaId, String searchTerm) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String jpql = "SELECT s FROM Sala s WHERE s.zgrada.id = :zgradaId";
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                jpql += " AND lower(s.naziv) LIKE :searchTerm";
+            }
+            jpql += " ORDER BY s.naziv";
+
+            TypedQuery<Sala> query = em.createQuery(jpql, Sala.class);
+            query.setParameter("zgradaId", zgradaId);
+
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                query.setParameter("searchTerm", "%" + searchTerm.toLowerCase() + "%");
+            }
+
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
 }

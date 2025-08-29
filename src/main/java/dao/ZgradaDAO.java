@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import model.Zgrada;
+import util.JPAUtil;
 
 import java.util.List;
 
@@ -92,6 +93,45 @@ public class ZgradaDAO {
         } catch (Exception e) {
             e.printStackTrace();
             return true;
+        }
+    }
+
+    public void izmijeniZgradu(Integer zgradaId, String noviNaziv) {
+        EntityManager em = JPAUtil.getEntityManager();
+        ZgradaDAO zgradaDAO = new ZgradaDAO(em);
+
+        try {
+            em.getTransaction().begin();
+
+            Zgrada z = em.find(Zgrada.class, zgradaId);
+            if (z == null) {
+                System.out.println("Zgrada ne postoji.");
+                em.getTransaction().rollback();
+                return;
+            }
+
+            Long count = em.createQuery(
+                            "SELECT COUNT(zg) FROM Zgrada zg WHERE lower(zg.naziv) = :naziv AND zg.id <> :id",
+                            Long.class
+                    )
+                    .setParameter("naziv", noviNaziv.toLowerCase())
+                    .setParameter("id", z.getId())
+                    .getSingleResult();
+
+            if (count > 0) {
+                throw new IllegalArgumentException("Zgrada sa nazivom '" + z.getNaziv()
+                        + "' već postoji.");
+            }
+
+            z.setNaziv(noviNaziv);
+            em.merge(z);
+            em.getTransaction().commit();
+            System.out.println("Zgrada ažurirana.");
+        } catch (Exception e) {
+            em.getTransaction().rollback();
+            throw e;
+        } finally {
+            em.close();
         }
     }
 }

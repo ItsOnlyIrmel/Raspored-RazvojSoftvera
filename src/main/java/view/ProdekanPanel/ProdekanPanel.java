@@ -163,11 +163,27 @@ public class ProdekanPanel extends JPanel {
         topPanel.add(buttonPanel, BorderLayout.SOUTH);
 
         add(topPanel, BorderLayout.NORTH);
+        JButton upravljajZgradamaBtn = new JButton("Upravljaj Zgradama i Salama");
+// Dodajte ovo dugme na neko vidno mjesto, npr. u panel sa dugmadima na vrhu
 
+        upravljajZgradamaBtn.addActionListener(e -> {
+            // Kreiranje kontrolera
+            ZgradaController zgradaCtrl = new ZgradaController(service);
+            SalaController salaCtrl = new SalaController(service);
 
-        zgradePanel = new ZgradeISalePanel(zgradaController, salaController, () -> {
-            schedulePanel.refreshSchedule();
+            // Kreiranje panela
+            ZgradeISalePanel panel = new ZgradeISalePanel(zgradaCtrl, salaCtrl, this::osvjeziPrikazRasporeda);
+
+            // Kreiranje i prikazivanje novog prozora (JDialog)
+            JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Upravljanje Zgradama i Salama", true);
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+            dialog.setSize(900, 600);
+            dialog.add(panel);
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
         });
+        buttonPanel.add(upravljajZgradamaBtn);
+
         predmetiPanel = new PredmetiPanel(predmetController, () -> {
             schedulePanel.refreshSchedule();
         });
@@ -188,7 +204,7 @@ public class ProdekanPanel extends JPanel {
             String selectedTitle = tabbedPane.getTitleAt(selectedIndex);
 
             switch (selectedTitle) {
-                case "Zgrade i sale" -> zgradePanel.refresh();
+                case "Zgrade i sale" -> zgradePanel.refreshZgrade();
                 case "Predmeti i usmjerenja" -> predmetiPanel.refresh();
                 case "Akademske godine i semestri" -> akademskePanel.refresh();
                 case "Grupe" -> grupePanel.refresh();
@@ -251,6 +267,15 @@ public class ProdekanPanel extends JPanel {
         SwingUtilities.invokeLater(() -> {
             prikaziRasporedZaOdabranuSedmicu.run();
         });
+    }
+    public void osvjeziPrikazRasporeda() {
+        LocalDate pocetniDatum = this.trenutniPocetniDatumSedmice;
+
+        if (pocetniDatum == null) {
+            pocetniDatum = LocalDate.now().with(DayOfWeek.MONDAY);
+        }
+
+        refreshScheduleByDates(pocetniDatum);
     }
 }
 

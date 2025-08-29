@@ -9,7 +9,7 @@ public class Zgrada {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String naziv;
 
     @OneToMany(mappedBy = "zgrada", cascade = CascadeType.ALL, orphanRemoval = true)
