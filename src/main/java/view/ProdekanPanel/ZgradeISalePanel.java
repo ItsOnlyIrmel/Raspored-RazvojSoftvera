@@ -17,6 +17,7 @@ import javax.swing.table.TableColumnModel;
 import java.awt.*;
 import java.util.List;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.table.TableRowSorter;
 
 
 public class ZgradeISalePanel extends JPanel {
@@ -56,6 +57,8 @@ public class ZgradeISalePanel extends JPanel {
         };
         zgradeTable = new JTable(zgradeTableModel);
         hideIdColumn(zgradeTable);
+        TableRowSorter<DefaultTableModel> zgradeSorter = new TableRowSorter<>(zgradeTableModel);
+        zgradeTable.setRowSorter(zgradeSorter);
 
         // --- Polje za pretragu ---
         zgradaSearchField = new JTextField();
@@ -112,6 +115,10 @@ public class ZgradeISalePanel extends JPanel {
         };
         saleTable = new JTable(saleTableModel);
         hideIdColumn(saleTable);
+        TableRowSorter<DefaultTableModel> saleSorter = new TableRowSorter<>(saleTableModel);
+        saleTable.setRowSorter(saleSorter);
+        saleSorter.setComparator(2, (Integer o1, Integer o2) -> o1.compareTo(o2));
+
 
         // --- Polje za pretragu ---
         salaSearchField = new JTextField();
