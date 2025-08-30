@@ -50,7 +50,6 @@ public class ZgradeISalePanel extends JPanel {
     }
 
     private JPanel createZgradePanel() {
-        // --- Tabela umjesto JList ---
         zgradeTableModel = new DefaultTableModel(new Object[]{"ID", "Naziv zgrade"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -60,7 +59,6 @@ public class ZgradeISalePanel extends JPanel {
         TableRowSorter<DefaultTableModel> zgradeSorter = new TableRowSorter<>(zgradeTableModel);
         zgradeTable.setRowSorter(zgradeSorter);
 
-        // --- Polje za pretragu ---
         zgradaSearchField = new JTextField();
         zgradaSearchField.getDocument().addDocumentListener(new DocumentListener() {
             public void changedUpdate(DocumentEvent e) { refreshZgrade(); }
@@ -68,14 +66,12 @@ public class ZgradeISalePanel extends JPanel {
             public void insertUpdate(DocumentEvent e) { refreshZgrade(); }
         });
 
-        // --- Listener za selekciju reda u tabeli ---
         zgradeTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && zgradeTable.getSelectedRow() != -1) {
                 refreshSale();
             }
         });
 
-        // --- Dugmad ---
         JButton dodajBtn = new JButton("➕");
         dodajBtn.setToolTipText("Dodaj novu zgradu");
         dodajBtn.addActionListener(e -> dodajZgradu());
@@ -108,7 +104,6 @@ public class ZgradeISalePanel extends JPanel {
         return finalPanel;
     }
     private JPanel createSalePanel() {
-        // --- Tabela za sale sa kapacitetom ---
         saleTableModel = new DefaultTableModel(new Object[]{"ID", "Naziv sale", "Kapacitet"}, 0){
             @Override
             public boolean isCellEditable(int row, int column) { return false; }
@@ -120,7 +115,6 @@ public class ZgradeISalePanel extends JPanel {
         saleSorter.setComparator(2, (Integer o1, Integer o2) -> o1.compareTo(o2));
 
 
-        // --- Polje za pretragu ---
         salaSearchField = new JTextField();
         salaSearchField.getDocument().addDocumentListener(new DocumentListener() {
             public void changedUpdate(DocumentEvent e) { refreshSale(); }
@@ -128,7 +122,6 @@ public class ZgradeISalePanel extends JPanel {
             public void insertUpdate(DocumentEvent e) { refreshSale(); }
         });
 
-        // --- Dugmad ---
         JButton dodajBtn = new JButton("➕");
         dodajBtn.setToolTipText("Dodaj novu salu u odabranu zgradu");
         dodajBtn.addActionListener(e -> dodajSalu());
@@ -140,13 +133,11 @@ public class ZgradeISalePanel extends JPanel {
         JButton obrisiBtn = new JButton("🗑️");
         obrisiBtn.setToolTipText("Obriši odabranu salu");
         obrisiBtn.addActionListener(e -> obrisiSalu());
-        // ... (kreiranje dugmadi izmijeniBtn, obrisiBtn na isti način)
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttonPanel.add(dodajBtn);
         buttonPanel.add(izmijeniBtn);
         buttonPanel.add(obrisiBtn);
-        // ...
 
         JPanel searchPanel = new JPanel(new BorderLayout(5, 5));
         searchPanel.add(new JLabel("Pretraga:"), BorderLayout.WEST);
@@ -172,7 +163,6 @@ public class ZgradeISalePanel extends JPanel {
         Integer zgradaId = (Integer) zgradeTable.getValueAt(selectedRow, 0);
         String nazivZgrade = (String) zgradeTable.getValueAt(selectedRow, 1);
 
-        // --- Custom dijalog za unos sale ---
         JTextField nazivField = new JTextField();
         JSpinner kapacitetSpinner = new JSpinner(new SpinnerNumberModel(30, 1, 500, 1));
 
@@ -192,7 +182,6 @@ public class ZgradeISalePanel extends JPanel {
                 return;
             }
             try {
-                // Kreiranje DTO-a i poziv kontrolera
                 SalaDTO dto = new SalaDTO();
                 dto.setNaziv(nazivSale);
                 dto.setKapacitet(kapacitet);
@@ -209,7 +198,7 @@ public class ZgradeISalePanel extends JPanel {
     }
     public void refreshZgrade() {
         String searchTerm = zgradaSearchField.getText();
-        List<Zgrada> zgrade = service.findZgrade(searchTerm); // Poziv nove metode
+        List<Zgrada> zgrade = service.findZgrade(searchTerm);
         zgradeTableModel.setRowCount(0);
         for (Zgrada z : zgrade) {
             zgradeTableModel.addRow(new Object[]{z.getId(), z.getNaziv()});
@@ -221,7 +210,7 @@ public class ZgradeISalePanel extends JPanel {
         if (selectedRow != -1) {
             Integer zgradaId = (Integer) zgradeTable.getValueAt(selectedRow, 0);
             String searchTerm = salaSearchField.getText();
-            List<Sala> sale = service.findSale(zgradaId, searchTerm); // Poziv nove metode
+            List<Sala> sale = service.findSale(zgradaId, searchTerm);
             for (Sala s : sale) {
                 saleTableModel.addRow(new Object[]{s.getId(), s.getNaziv(), s.getKapacitet()});
             }
@@ -236,29 +225,24 @@ public class ZgradeISalePanel extends JPanel {
     }
     private void dodajZgradu() {
         String naziv = JOptionPane.showInputDialog(
-                this, // parentComponent
-                "Unesite naziv nove zgrade:", // message
-                "Dodavanje Nove Zgrade", // title
-                JOptionPane.PLAIN_MESSAGE // messageType
+                this,
+                "Unesite naziv nove zgrade:",
+                "Dodavanje Nove Zgrade",
+                JOptionPane.PLAIN_MESSAGE
         );
 
-        // Provjera da li je korisnik kliknuo "Cancel" ili unio prazan string
         if (naziv == null || naziv.trim().isBlank()) {
-            return; // Prekini akciju ako nema unosa ili je korisnik odustao
+            return;
         }
 
         String finalNaziv = naziv.trim();
 
         try {
-            // Kreiranje DTO objekta koji se šalje u niže slojeve aplikacije
             ZgradaDTO dto = new ZgradaDTO();
             dto.setNaziv(finalNaziv);
 
-            // Poziv kontrolera da doda zgradu.
-            // Pretpostavka je da će kontroler/servis baciti izuzetak ako zgrada već postoji.
             zgradaController.dodajZgradu(dto);
 
-            // Ako je sve prošlo bez greške, prikaži poruku o uspjehu i osvježi tabelu
             JOptionPane.showMessageDialog(
                     this,
                     "Zgrada '" + finalNaziv + "' je uspješno dodana.",
@@ -266,10 +250,9 @@ public class ZgradeISalePanel extends JPanel {
                     JOptionPane.INFORMATION_MESSAGE
             );
 
-            refreshZgrade(); // Osvježava prikaz u tabeli sa zgradama
+            refreshZgrade();
 
         } catch (RuntimeException ex) {
-            // Uhvati grešku iz kontrolera/servisa (npr. ako zgrada već postoji) i prikaži je korisniku
             JOptionPane.showMessageDialog(
                     this,
                     "Greška pri dodavanju zgrade: " + ex.getMessage(),
@@ -294,7 +277,7 @@ public class ZgradeISalePanel extends JPanel {
                 ZgradaDTO dto = new ZgradaDTO();
                 dto.setId(zgradaId);
                 dto.setNaziv(noviNaziv.trim());
-                zgradaController.izmijeniZgradu(zgradaId, noviNaziv); // Kontroler prima DTO
+                zgradaController.izmijeniZgradu(zgradaId, noviNaziv);
                 JOptionPane.showMessageDialog(
                         this,
                         "Zgrada je uspješno izmijenjena.",
@@ -331,14 +314,12 @@ public class ZgradeISalePanel extends JPanel {
                         JOptionPane.INFORMATION_MESSAGE
                 );
                 refreshZgrade();
-                saleTableModel.setRowCount(0); // Očisti prikaz sala
+                saleTableModel.setRowCount(0);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
-
-// -- Metode za SALE --
 
     private void izmijeniSalu() {
         int selectedZgradaRow = zgradeTable.getSelectedRow();
@@ -378,8 +359,7 @@ public class ZgradeISalePanel extends JPanel {
                 dto.setNaziv(noviNaziv);
                 dto.setKapacitet(noviKapacitet);
                 dto.setZgradaId(zgradaId);
-                // ZgradaId se ne mijenja, ali ga kontroler može zahtijevati
-                salaController.izmijeniSalu(salaId, noviNaziv, noviKapacitet); // Kontroler prima DTO
+                salaController.izmijeniSalu(salaId, noviNaziv, noviKapacitet);
                 JOptionPane.showMessageDialog(
                         this,
                         "Sala je uspješno izmijenjena.",

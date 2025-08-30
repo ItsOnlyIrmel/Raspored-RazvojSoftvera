@@ -82,4 +82,12 @@ public class Predmet {
     public int hashCode() {
         return Objects.hash(id);
     }
+
+    public Usmjerenje getPrimarnoUsmjerenje() {
+        if (usmjerenja != null && !usmjerenja.isEmpty()) {
+            return usmjerenja.get(0);
+        }
+        return null;
+    }
+
 }

@@ -2,6 +2,7 @@ package controller;
 
 import dto.UsmjerenjeDTO;
 import mapper.UsmjerenjeMapper;
+import model.Usmjerenje;
 import service.ProdekanService;
 
 import java.util.List;
@@ -17,11 +18,13 @@ public class UsmjerenjeController {
         service.dodajUsmjerenje(dto.getNaziv());
     }
 
-    public void izmijeni(String stariNaziv, String noviNaziv){
-        service.izmijeniUsmjerenje(stariNaziv, noviNaziv);
+    public void izmijeni(Integer usmjerenjeId, String noviNaziv){
+        service.izmijeniUsmjerenje(usmjerenjeId, noviNaziv);
     }
 
     public void obrisi(String naziv){
         service.izbrisiUsmjerenje(naziv);
     }
+
+    public List<UsmjerenjeDTO> getAll() {return service.getSvaUsmjerenja().stream().map(UsmjerenjeMapper::toDTO).toList();}
 }

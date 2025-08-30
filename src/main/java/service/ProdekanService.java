@@ -248,25 +248,36 @@ public class ProdekanService {
         }
     }
 
-    public void izmijeniUsmjerenje(String stariNaziv, String noviNaziv) {
+    public void izmijeniUsmjerenje(Integer usmjerenjeId, String noviNaziv) {
         EntityManager em = JPAUtil.getEntityManager();
         UsmjerenjeDAO usmjerenjeDAO = new UsmjerenjeDAO(em);
 
-        em.getTransaction().begin();
         try {
-            Usmjerenje u = usmjerenjeDAO.findByNaziv(stariNaziv);
+            em.getTransaction().begin();
+
+            Usmjerenje u = em.find(Usmjerenje.class, usmjerenjeId);
             if (u == null) {
-                System.out.println("Usmjerenje ne postoji.");
                 em.getTransaction().rollback();
-                return;
+                throw new IllegalArgumentException("Usmjerenje sa ID " + usmjerenjeId + " ne postoji.");
             }
+            Long count = em.createQuery(
+                            "SELECT COUNT(um) FROM Usmjerenje um WHERE lower(um.naziv) = :naziv AND um.id <> :id",
+                            Long.class)
+                    .setParameter("naziv", noviNaziv.toLowerCase())
+                    .setParameter("id", usmjerenjeId)
+                    .getSingleResult();
+
+            if (count > 0) {
+                em.getTransaction().rollback();
+                throw new IllegalArgumentException("Usmjerenje sa nazivom '" + noviNaziv + "' već postoji.");
+            }
+
             u.setNaziv(noviNaziv);
             usmjerenjeDAO.merge(u);
             em.getTransaction().commit();
-            System.out.println("Usmjerenje ažurirano.");
         } catch (Exception e) {
             em.getTransaction().rollback();
-            e.printStackTrace();
+            throw e;
         } finally {
             em.close();
         }
@@ -1302,5 +1313,49 @@ public class ProdekanService {
                 em.close();
             }
         }
+    }
+
+    public List<PredmetDTO> findPredmeti(Integer usmjerenjeId, Integer semestarId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StringBuilder sb = new StringBuilder("SELECT DISTINCT p FROM Predmet p ");
+            if (usmjerenjeId != null) {
+                sb.append("JOIN p.usmjerenja u ");
+            }
+            sb.append("WHERE 1=1 ");
+
+            if (usmjerenjeId != null) {
+                sb.append("AND u.id = :usmjerenjeId ");
+            }
+            if (semestarId != null) {
+                sb.append("AND p.semestar.id = :semestarId ");
+            }
+            sb.append("ORDER BY p.naziv");
+
+            TypedQuery<Predmet> query = em.createQuery(sb.toString(), Predmet.class);
+
+            if (usmjerenjeId != null) {
+                query.setParameter("usmjerenjeId", usmjerenjeId);
+            }
+            if (semestarId != null) {
+                query.setParameter("semestarId", semestarId);
+            }
+
+            List<Predmet> rezultati = query.getResultList();
+
+            return rezultati.stream()
+                    .map(PredmetMapper::toDTO)
+                    .collect(Collectors.toList());
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public Integer getPrimarnoUsmjerenje(Integer predmetId){
+        Predmet p = predmetDAO.findId(predmetId);
+        Usmjerenje u =  p.getPrimarnoUsmjerenje();
+        return u.getId();
     }
 }

@@ -184,9 +184,24 @@ public class ProdekanPanel extends JPanel {
         });
         buttonPanel.add(upravljajZgradamaBtn);
 
-        predmetiPanel = new PredmetiPanel(predmetController, () -> {
-            schedulePanel.refreshSchedule();
+        JButton upravljajPredmetimaBtn = new JButton("Upravljaj Predmetima i Usmjerenjima");
+
+        upravljajPredmetimaBtn.addActionListener(e -> {
+            PredmetController pCtrl = new PredmetController(new ProdekanService());
+            UsmjerenjeController uCtrl = new UsmjerenjeController();
+            SemestarController sCtrl = new SemestarController();
+
+            PredmetiPanel panel = new PredmetiPanel(pCtrl, uCtrl, sCtrl, this::osvjeziPrikazRasporeda);
+
+            JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Upravljanje Predmetima i Usmjerenjima", true);
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+            dialog.setSize(1200, 700);
+            dialog.add(panel);
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
         });
+        buttonPanel.add(upravljajPredmetimaBtn);
+
         grupePanel = new TerminiIGrupePanel(grupaController);
         akademskePanel = new AkademskeGodineSemestriPanel(semestarController);
         terminiPanel = new TerminiPanel(rasporedController, () -> schedulePanel.refreshSchedule(), this);
@@ -205,7 +220,7 @@ public class ProdekanPanel extends JPanel {
 
             switch (selectedTitle) {
                 case "Zgrade i sale" -> zgradePanel.refreshZgrade();
-                case "Predmeti i usmjerenja" -> predmetiPanel.refresh();
+                case "Predmeti i usmjerenja" -> predmetiPanel.refreshSve();
                 case "Akademske godine i semestri" -> akademskePanel.refresh();
                 case "Grupe" -> grupePanel.refresh();
                 case "Unos termina" -> terminiPanel.refreshComboBoxes();
