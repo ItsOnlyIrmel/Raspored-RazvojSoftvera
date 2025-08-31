@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -1101,13 +1102,6 @@ public class ProdekanService {
         return grupaDAO.findGrupeByPredmetIds(predmetIds);
     }
 
-    public List<Nastavnik> getNastavniciZaPredmet(Integer predmetId) {
-        if (predmetId == null) {
-            return List.of();
-        }
-        return nastavnikDAO.findNastavniciByPredmetId(predmetId);
-    }
-
     public List<Integer> getSveGodineStudija() {
         List<Integer> godine = new ArrayList<>();
         EntityManager em = JPAUtil.getEntityManager();
@@ -1358,4 +1352,76 @@ public class ProdekanService {
         Usmjerenje u =  p.getPrimarnoUsmjerenje();
         return u.getId();
     }
+
+    public List<Nastavnik> findNastavnici(String searchTerm) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String jpql = "SELECT n FROM Nastavnik n";
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                jpql += " WHERE lower(n.ime) LIKE :term OR lower(n.prezime) LIKE :term OR lower(n.username) LIKE :term";
+            }
+            jpql += " ORDER BY n.prezime, n.ime";
+
+            TypedQuery<Nastavnik> query = em.createQuery(jpql, Nastavnik.class);
+
+            if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+                query.setParameter("term", "%" + searchTerm.toLowerCase() + "%");
+            }
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public List<Nastavnik> getNastavniciZaPredmet(Integer predmetId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            Predmet predmet = em.find(Predmet.class, predmetId);
+            if (predmet == null) {
+                return new ArrayList<>();
+            }
+            List<Nastavnik> tim = new ArrayList<>(predmet.getNastavnici());
+            tim.sort(Comparator.comparing(Nastavnik::getPrezime));
+            return tim;
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public void dodajNastavnikaNaPredmet(Integer predmetId, Integer nastavnikId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Predmet predmet = em.find(Predmet.class, predmetId);
+            Nastavnik nastavnik = em.find(Nastavnik.class, nastavnikId);
+            if (predmet != null && nastavnik != null) {
+                predmet.getNastavnici().add(nastavnik);
+            }
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException("Greška pri dodavanju nastavnika na predmet.", e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public void ukloniNastavnikaSaPredmeta(Integer predmetId, Integer nastavnikId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Predmet predmet = em.find(Predmet.class, predmetId);
+            Nastavnik nastavnik = em.find(Nastavnik.class, nastavnikId);
+            if (predmet != null && nastavnik != null) {
+                predmet.getNastavnici().remove(nastavnik);
+            }
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException("Greška pri uklanjanju nastavnika sa predmeta.", e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
 }

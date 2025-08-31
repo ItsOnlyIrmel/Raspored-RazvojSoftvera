@@ -3,10 +3,7 @@ package model;
 import jakarta.persistence.*;
 
 import javax.swing.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @Entity
 @Table(name="predmeti")
@@ -31,8 +28,13 @@ public class Predmet {
     )
     private List<Usmjerenje> usmjerenja = new ArrayList<>();
 
-    @ManyToMany(mappedBy = "predmeti")
-    private Set<Nastavnik> nastavnici;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "predmet_nastavnik",
+            joinColumns = @JoinColumn(name = "predmet_id"),
+            inverseJoinColumns = @JoinColumn(name = "nastavnik_id")
+    )
+    private Set<Nastavnik> nastavnici = new HashSet<>();
 
 
     public Integer getId() {

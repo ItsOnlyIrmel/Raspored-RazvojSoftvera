@@ -5,10 +5,13 @@ import controller.SemestarController;
 import controller.UsmjerenjeController;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
+import model.Nastavnik;
 import model.Semestar;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.*;
@@ -33,6 +36,13 @@ public class PredmetiPanel extends JPanel {
     private final Map<Integer, JCheckBox> usmjerenjaCheckboxes = new HashMap<>();
     private final JPanel usmjerenjaCheckboxPanel = new JPanel();
 
+    private JTabbedPane desniTabbedPane;
+    private DefaultListModel<Nastavnik> dostupniNastavniciModel;
+    private JList<Nastavnik> dostupniNastavniciList;
+    private DefaultListModel<Nastavnik> timPredmetaModel;
+    private JList<Nastavnik> timPredmetaList;
+    private JTextField nastavnikSearchField;
+
     private Integer primarnoUsmjerenjeId = null;
     private final Map<Integer, Integer> predmetPrimarnoUsmjerenjeMap = new HashMap<>();
     public PredmetiPanel(PredmetController pCtrl, UsmjerenjeController uCtrl, SemestarController sCtrl, Runnable onUpdate) {
@@ -45,9 +55,10 @@ public class PredmetiPanel extends JPanel {
 
         add(createUsmjerenjaPanel());
         add(createPredmetiPanel());
-        add(createPovezivanjePanel());
-
+        add(createDesniPanelSaTabovima());
         refreshSve();
+        desniTabbedPane.setEnabledAt(0, false);
+        desniTabbedPane.setEnabledAt(1, false);
     }
 
     public void refreshSve() {
@@ -106,10 +117,14 @@ public class PredmetiPanel extends JPanel {
         predmetiTable = new JTable(predmetiTableModel);
         hideIdColumn(predmetiTable);
         predmetiTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                updateCheckboxesZaPredmet();
+            boolean isSelected = predmetiTable.getSelectedRow() != -1;
+            if (!e.getValueIsAdjusting() && isSelected) {
+                updateDesniPanel();
             }
+            desniTabbedPane.setEnabledAt(0, isSelected);
+            desniTabbedPane.setEnabledAt(1, isSelected);
         });
+
 
         JButton dodajBtn = new JButton("Dodaj");
         dodajBtn.addActionListener(e -> dodajPredmet());
@@ -129,7 +144,14 @@ public class PredmetiPanel extends JPanel {
         return panel;
     }
 
-    private JPanel createPovezivanjePanel() {
+    private JTabbedPane createDesniPanelSaTabovima() {
+        desniTabbedPane = new JTabbedPane();
+        desniTabbedPane.addTab("Povezana Usmjerenja", createPovezivanjeUsmjerenjaPanel());
+        desniTabbedPane.addTab("Tim Nastavnika", createTimNastavnikaPanel());
+        return desniTabbedPane;
+    }
+
+    private JPanel createPovezivanjeUsmjerenjaPanel() {
         usmjerenjaCheckboxPanel.setLayout(new BoxLayout(usmjerenjaCheckboxPanel, BoxLayout.Y_AXIS));
         JScrollPane scrollPane = new JScrollPane(usmjerenjaCheckboxPanel);
         scrollPane.setBorder(new TitledBorder("Povezanost sa usmjerenjima"));
@@ -137,6 +159,134 @@ public class PredmetiPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(scrollPane, BorderLayout.CENTER);
         return panel;
+    }
+
+    private JPanel createTimNastavnikaPanel() {
+        JPanel panel = new JPanel(new BorderLayout(5,5));
+        panel.setBorder(BorderFactory.createEmptyBorder(5,5,5,5));
+
+        dostupniNastavniciModel = new DefaultListModel<>();
+        dostupniNastavniciList = new JList<>(dostupniNastavniciModel);
+
+        nastavnikSearchField = new JTextField();
+        nastavnikSearchField.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) {
+                refreshDostupniNastavnici();
+            }
+            public void removeUpdate(DocumentEvent e) {
+                refreshDostupniNastavnici();
+            }
+            public void changedUpdate(DocumentEvent e) {
+                refreshDostupniNastavnici();
+            }
+        });
+
+        JPanel lijeviPanel = new JPanel(new BorderLayout(5,5));
+        lijeviPanel.setBorder(new TitledBorder("Dostupni nastavnici"));
+        lijeviPanel.add(nastavnikSearchField, BorderLayout.NORTH);
+        lijeviPanel.add(new JScrollPane(dostupniNastavniciList), BorderLayout.CENTER);
+
+        JButton dodajNastavnikaBtn = new JButton(">");
+        dodajNastavnikaBtn.setToolTipText("Dodaj odabranog nastavnika u tim");
+        dodajNastavnikaBtn.addActionListener(e -> dodajNastavnikaUTim());
+
+        JButton ukloniNastavnikaBtn = new JButton("<");
+        ukloniNastavnikaBtn.setToolTipText("Ukloni odabranog nastavnika iz tima");
+        ukloniNastavnikaBtn.addActionListener(e -> ukloniNastavnikaIzTima());
+
+        JPanel srednjiPanel = new JPanel();
+        srednjiPanel.setLayout(new BoxLayout(srednjiPanel, BoxLayout.Y_AXIS));
+        srednjiPanel.add(Box.createVerticalGlue());
+        srednjiPanel.add(dodajNastavnikaBtn);
+        srednjiPanel.add(Box.createVerticalStrut(10));
+        srednjiPanel.add(ukloniNastavnikaBtn);
+        srednjiPanel.add(Box.createVerticalGlue());
+
+        timPredmetaModel = new DefaultListModel<>();
+        timPredmetaList = new JList<>(timPredmetaModel);
+        JPanel desniPanel = new JPanel(new BorderLayout());
+        desniPanel.setBorder(new TitledBorder("Tim za predmet"));
+        desniPanel.add(new JScrollPane(timPredmetaList), BorderLayout.CENTER);
+
+        panel.add(lijeviPanel, BorderLayout.CENTER);
+        panel.add(srednjiPanel, BorderLayout.EAST);
+        panel.add(desniPanel, BorderLayout.AFTER_LAST_LINE);
+
+        return panel;
+    }
+
+    private void updateTimNastavnikaPanel() {
+        int selectedRow = predmetiTable.getSelectedRow();
+        if (selectedRow == -1) {
+            timPredmetaModel.clear();
+            return;
+        }
+        Integer predmetId = (Integer) predmetiTableModel.getValueAt(selectedRow, 0);
+
+        timPredmetaModel.clear();
+        List<Nastavnik> tim = predmetController.getNastavniciZaPredmet(predmetId);
+        tim.forEach(timPredmetaModel::addElement);
+
+        refreshDostupniNastavnici();
+    }
+
+    private void updateDesniPanel() {
+        updateCheckboxesZaPredmet();
+        updateTimNastavnikaPanel();
+    }
+
+    private void refreshDostupniNastavnici() {
+        String searchTerm = nastavnikSearchField.getText();
+        List<Nastavnik> dostupni = predmetController.findNastavnici(searchTerm);
+
+        Set<Integer> idsUTimu = Collections.list(timPredmetaModel.elements()).stream()
+                .map(Nastavnik::getId).collect(Collectors.toSet());
+        dostupni.removeIf(n -> idsUTimu.contains(n.getId()));
+
+        dostupniNastavniciModel.clear();
+        dostupni.forEach(dostupniNastavniciModel::addElement);
+    }
+
+    private void dodajNastavnikaUTim() {
+        int predmetRow = predmetiTable.getSelectedRow();
+        Nastavnik nastavnik = dostupniNastavniciList.getSelectedValue();
+        if (predmetRow == -1 || nastavnik == null) return;
+
+        Integer predmetId = (Integer) predmetiTableModel.getValueAt(predmetRow, 0);
+        predmetController.dodajNastavnikaNaPredmet(predmetId, nastavnik.getId());
+        updateTimNastavnikaPanel();
+    }
+
+    private void ukloniNastavnikaIzTima() {
+        int predmetRow = predmetiTable.getSelectedRow();
+        if (predmetRow == -1) {
+            JOptionPane.showMessageDialog(this, "Prvo morate odabrati predmet.", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        Nastavnik nastavnik = timPredmetaList.getSelectedValue();
+        if (nastavnik == null) {
+            JOptionPane.showMessageDialog(this, "Odaberite nastavnika iz tima (desna lista) kojeg želite ukloniti.", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        Integer predmetId = (Integer) predmetiTableModel.getValueAt(predmetRow, 0);
+        String predmetNaziv = (String) predmetiTableModel.getValueAt(predmetRow, 1);
+
+        int potvrda = JOptionPane.showConfirmDialog(
+                this,
+                "Da li ste sigurni da želite ukloniti nastavnika " + nastavnik.toString() + " iz tima za predmet '" + predmetNaziv + "'?",
+                "Potvrda uklanjanja",
+                JOptionPane.YES_NO_OPTION);
+
+        if (potvrda == JOptionPane.YES_OPTION) {
+            try {
+                predmetController.ukloniNastavnikaSaPredmeta(predmetId, nastavnik.getId());
+                updateTimNastavnikaPanel();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+            }
+        }
     }
 
     private void refreshUsmjerenja() {

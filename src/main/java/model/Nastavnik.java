@@ -2,22 +2,23 @@ package model;
 
 import jakarta.persistence.*;
 
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
 @DiscriminatorValue("nastavnik")
-@Table(name = "nastavnici")
 public class Nastavnik extends Korisnik {
     private String zvanje;
     private String odsjek;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "nastavnik_predmet",
-            joinColumns = @JoinColumn(name = "nastavnik_id"),
-            inverseJoinColumns = @JoinColumn(name = "predmet_id")
-    )
-    private Set<Predmet> predmeti;
+    @Column(nullable = false)
+    private String ime;
+
+    @Column(nullable = false)
+    private String prezime;
+
+    @ManyToMany(mappedBy = "nastavnici", fetch = FetchType.LAZY)
+    private Set<Predmet> predmeti = new HashSet<>();
 
     public Nastavnik() {
         super();
@@ -47,11 +48,28 @@ public class Nastavnik extends Korisnik {
     public Set<Predmet> getPredmeti() {
         return predmeti;
     }
+
     @Override
     public String toString() {
-        return username;
+        return ime + " " + prezime;
     }
 
 
     public void setId(Integer nastavnikId) {this.id = nastavnikId;}
+
+    public String getIme() {
+        return ime;
+    }
+
+    public void setIme(String ime) {
+        this.ime = ime;
+    }
+
+    public String getPrezime() {
+        return prezime;
+    }
+
+    public void setPrezime(String prezime) {
+        this.prezime = prezime;
+    }
 }

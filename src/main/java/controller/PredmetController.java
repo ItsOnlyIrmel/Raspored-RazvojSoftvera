@@ -3,6 +3,7 @@ package controller;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
 import mapper.PredmetMapper;
+import model.Nastavnik;
 import model.Semestar;
 import service.ProdekanService;
 
@@ -63,5 +64,21 @@ public class PredmetController {
 
     public Integer getPrimarnoUsmjerenjeId(Integer predmetId) {
         return service.getPrimarnoUsmjerenje(predmetId);
+    }
+
+    public List<Nastavnik> getNastavniciZaPredmet(Integer predmetId) {
+        return service.getNastavniciZaPredmet(predmetId);
+    }
+
+    public List<Nastavnik> findNastavnici(String searchTerm) {
+        return service.findNastavnici(searchTerm);
+    }
+
+    public void dodajNastavnikaNaPredmet(Integer predmetId, Integer id) {
+        service.dodajNastavnikaNaPredmet(predmetId, id);
+    }
+
+    public void ukloniNastavnikaSaPredmeta(Integer predmetId, Integer id) {
+        service.ukloniNastavnikaSaPredmeta(predmetId, id);
     }
 }

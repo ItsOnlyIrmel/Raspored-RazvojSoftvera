@@ -14,15 +14,16 @@ public class TestNastavnikDAO {
             em.getTransaction().begin();
             //TEST CREATE
             Nastavnik novi=new Nastavnik();
-            novi.setUsername("Huso");
+            novi.setUsername("emirmeskovic");
             novi.setPassword("123");
             novi.setZvanje("doktor");
             novi.setOdsjek("RI");
-
+            novi.setIme("Emir");
+            novi.setPrezime("Meskovic");
             dao.insert(novi);
             System.out.println("✔ Nastavnik dodat.");
             //TEST READ
-            Nastavnik pronadjen=dao.findById(novi.getID());
+            Nastavnik pronadjen=dao.findById(novi.getId());
             if(pronadjen!=null){
                 System.out.println("✔ Pronađen nastavnik: " + pronadjen.getUsername());
             }
