@@ -14,6 +14,9 @@ public class Grupa {
     @Enumerated(EnumType.STRING)
     private TipGrupe tip; // Enum: PREDAVANJA, AUDITORNE, LABORATORIJSKE
 
+    @Column(nullable = false)
+    Integer brojStudenata;
+
     @ManyToOne
     @JoinColumn(name = "predmet_id")
     private Predmet predmet;
@@ -31,6 +34,7 @@ public class Grupa {
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
     public void setPredmet(Predmet predmet) {this.predmet = predmet;}
     public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
+    public void setBrojStudenata(Integer brojStudenata) {this.brojStudenata = brojStudenata;}
 
     public Integer getId() { return id; }
     public String getOznaka() { return oznaka; }
@@ -38,7 +42,7 @@ public class Grupa {
     public Semestar getSemestar() { return semestar; }
     public Predmet getPredmet() {return predmet;}
     public Nastavnik getNastavnik() {return nastavnik;}
-
+    public Integer getBrojStudenata() {return brojStudenata;}
     @Override
     public String toString() {
         return oznaka + " [" + tip + "], " + semestar.toString();

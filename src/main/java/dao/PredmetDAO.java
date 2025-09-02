@@ -37,9 +37,11 @@ public class PredmetDAO {
         return query.getResultStream().findFirst().orElse(null);
     }
     public List<Predmet> findAll() {
-        return em.createQuery(
-                "SELECT DISTINCT p FROM Predmet p LEFT JOIN FETCH p.usmjerenja", Predmet.class
-        ).getResultList();
+        String jpql = "SELECT DISTINCT p FROM Predmet p " +
+                "LEFT JOIN FETCH p.usmjerenja " +
+                "LEFT JOIN FETCH p.nastavnici";
+
+        return em.createQuery(jpql, Predmet.class).getResultList();
     }
 
     public void updateById(Integer id, String noviNaziv, Semestar noviSemestar) {

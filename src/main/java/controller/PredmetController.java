@@ -4,6 +4,7 @@ import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
 import mapper.PredmetMapper;
 import model.Nastavnik;
+import model.Predmet;
 import model.Semestar;
 import service.ProdekanService;
 

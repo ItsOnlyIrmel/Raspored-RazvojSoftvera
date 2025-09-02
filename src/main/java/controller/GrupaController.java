@@ -2,6 +2,7 @@ package controller;
 
 
 import dto.GrupaDTO;
+import mapper.GrupaMapper;
 import model.*;
 import service.ProdekanService;
 import java.util.List;
@@ -12,10 +13,10 @@ public class GrupaController {
     public GrupaController(ProdekanService service){this.service = service;}
 
     public void dodajGrupu(GrupaDTO dto){
-        service.dodajGrupu(dto.getOznaka(), dto.getTip(), dto.getSemestar().getId(), dto.getNastavnik().getId(), dto.getPredmet().getId());
+        service.dodajGrupu(dto.getOznaka(), dto.getTip(), dto.getSemestar().getId(), dto.getNastavnik().getId(), dto.getPredmet().getId(), dto.getBrojStudenata());
     }
 
-    public void izmijeniGrupu(Grupa grupa){
+    public void izmijeniGrupu(GrupaDTO grupa){
         service.izmijeniGrupu(grupa);
     }
 

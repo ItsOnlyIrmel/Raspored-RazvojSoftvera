@@ -13,6 +13,7 @@ public class GrupaDTO {
     private Predmet predmet;
     private Semestar semestar;
     private Nastavnik nastavnik;
+    private Integer brojStudenata;
 
     public void setId(Integer id){this.id = id;}
 
@@ -25,6 +26,8 @@ public class GrupaDTO {
     public void setSemestar(Semestar semestar) {this.semestar = semestar;}
 
     public void setNastavnik(Nastavnik nastavnik) {this.nastavnik = nastavnik;}
+
+    public void setBrojStudenata(Integer brojStudenata) {this.brojStudenata = brojStudenata;}
 
 
     public Integer getId() {
@@ -50,6 +53,8 @@ public class GrupaDTO {
     public Nastavnik getNastavnik() {
         return nastavnik;
     }
+
+    public Integer getBrojStudenata() {return brojStudenata;}
 
     @Override
     public String toString() {

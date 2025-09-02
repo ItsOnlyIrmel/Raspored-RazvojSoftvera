@@ -465,7 +465,7 @@ public class ProdekanService {
     }
 
 
-    public void dodajGrupu(String oznaka, TipGrupe tip, Integer semestarId, Integer nastavnikId, Integer predmetId) {
+    public void dodajGrupu(String oznaka, TipGrupe tip, Integer semestarId, Integer nastavnikId, Integer predmetId, Integer brojStudenata) {
         EntityManager em = JPAUtil.getEntityManager();
         GrupaDAO grupaDAO = new GrupaDAO(em);
         PredmetDAO predmetDAO = new PredmetDAO(em);
@@ -476,6 +476,16 @@ public class ProdekanService {
         Nastavnik nastavnik = nastavnikDAO.findById(nastavnikId);
         Predmet predmet = predmetDAO.findId(predmetId);
 
+        TypedQuery<Long> query = em.createQuery(
+                "SELECT COUNT(g) FROM Grupa g WHERE g.oznaka = :oznaka", Long.class
+        );
+        query.setParameter("oznaka", oznaka);
+
+        Long count = query.getSingleResult();
+        if (count > 0) {
+            throw new RuntimeException("Grupa sa oznakom '" + oznaka + "' već postoji. ");
+        }
+
         if (semestar != null && nastavnik != null && predmet != null) {
             Grupa g = new Grupa();
             g.setOznaka(oznaka);
@@ -483,6 +493,7 @@ public class ProdekanService {
             g.setSemestar(semestar);
             g.setPredmet(predmet);
             g.setNastavnik(nastavnik);
+            g.setBrojStudenata(brojStudenata);
 
             em.getTransaction().begin();
             try {
@@ -515,33 +526,42 @@ public class ProdekanService {
         }
     }
 
-    public void izmijeniGrupu(Grupa grupa) {
-        if (grupa.getId() == null) {
-            throw new IllegalArgumentException("ID grupe mora biti postavljen za ažuriranje.");
-        }
+    public void izmijeniGrupu(GrupaDTO dto) {
         EntityManager em = JPAUtil.getEntityManager();
-        GrupaDAO dao = new GrupaDAO(em);
-
-        em.getTransaction().begin();
         try {
-            Grupa postojeca = dao.findById(grupa.getId());
-            if (postojeca == null) {
-                System.out.println("Grupa nije pronađena.");
-                em.getTransaction().rollback();
-                return;
-            }
-            postojeca.setOznaka(grupa.getOznaka());
-            postojeca.setTip(grupa.getTip());
-            postojeca.setSemestar(grupa.getSemestar());
+            em.getTransaction().begin();
 
-            dao.update(postojeca);
+            Grupa grupaIzBaze = em.find(Grupa.class, dto.getId());
+
+            if (grupaIzBaze == null) {
+                throw new RuntimeException("Grupa sa ID " + dto.getId() + " ne postoji.");
+            }
+
+            TypedQuery<Long> query = em.createQuery(
+                    "SELECT count(g) FROM Grupa g WHERE g.predmet = :predmet AND g.oznaka = :oznaka AND g.id != :id", Long.class);
+            query.setParameter("predmet", dto.getPredmet());
+            query.setParameter("oznaka", dto.getOznaka());
+            query.setParameter("id", dto.getId());
+            if (query.getSingleResult() > 0) {
+                throw new RuntimeException("Grupa sa oznakom '" + dto.getOznaka() + "' već postoji za ovaj predmet.");
+            }
+
+            grupaIzBaze.setOznaka(dto.getOznaka());
+            grupaIzBaze.setTip(dto.getTip());
+            grupaIzBaze.setBrojStudenata(dto.getBrojStudenata());
+            grupaIzBaze.setNastavnik(dto.getNastavnik());
 
             em.getTransaction().commit();
+
         } catch (Exception e) {
-            em.getTransaction().rollback();
-            e.printStackTrace();
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw new RuntimeException(e.getMessage(), e);
         } finally {
-            em.close();
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
 
@@ -1312,7 +1332,7 @@ public class ProdekanService {
     public List<PredmetDTO> findPredmeti(Integer usmjerenjeId, Integer semestarId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            StringBuilder sb = new StringBuilder("SELECT DISTINCT p FROM Predmet p ");
+            StringBuilder sb = new StringBuilder("SELECT DISTINCT p FROM Predmet p " + "LEFT JOIN FETCH p.nastavnici ");
             if (usmjerenjeId != null) {
                 sb.append("JOIN p.usmjerenja u ");
             }
@@ -1340,6 +1360,42 @@ public class ProdekanService {
             return rezultati.stream()
                     .map(PredmetMapper::toDTO)
                     .collect(Collectors.toList());
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public List<Predmet> findPredmetiFilter(Integer usmjerenjeId, Integer semestarId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StringBuilder sb = new StringBuilder("SELECT DISTINCT p FROM Predmet p " + "LEFT JOIN FETCH p.nastavnici ");
+            if (usmjerenjeId != null) {
+                sb.append("JOIN p.usmjerenja u ");
+            }
+            sb.append("WHERE 1=1 ");
+
+            if (usmjerenjeId != null) {
+                sb.append("AND u.id = :usmjerenjeId ");
+            }
+            if (semestarId != null) {
+                sb.append("AND p.semestar.id = :semestarId ");
+            }
+            sb.append("ORDER BY p.naziv");
+
+            TypedQuery<Predmet> query = em.createQuery(sb.toString(), Predmet.class);
+
+            if (usmjerenjeId != null) {
+                query.setParameter("usmjerenjeId", usmjerenjeId);
+            }
+            if (semestarId != null) {
+                query.setParameter("semestarId", semestarId);
+            }
+
+            List<Predmet> rezultati = query.getResultList();
+
+            return rezultati;
         } finally {
             if (em != null && em.isOpen()) {
                 em.close();
@@ -1421,6 +1477,25 @@ public class ProdekanService {
             throw new RuntimeException("Greška pri uklanjanju nastavnika sa predmeta.", e);
         } finally {
             if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public Grupa getPotpunaGrupaZaIzmjenu(Integer grupaId) {
+        if (grupaId == null) return null;
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            TypedQuery<Grupa> query = em.createQuery(
+                    "SELECT g FROM Grupa g " +
+                            "JOIN FETCH g.predmet p " +
+                            "LEFT JOIN FETCH p.nastavnici " +
+                            "WHERE g.id = :id", Grupa.class);
+            query.setParameter("id", grupaId);
+            List<Grupa> results = query.getResultList();
+            return results.isEmpty() ? null : results.get(0);
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
 

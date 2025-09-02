@@ -11,7 +11,7 @@ public class GrupaMapper {
         dto.setOznaka(g.getOznaka());
         dto.setTip(g.getTip());
         dto.setSemestar(g.getSemestar());
-
+        dto.setBrojStudenata(g.getBrojStudenata());
         return dto;
     }
 
@@ -20,6 +20,7 @@ public class GrupaMapper {
         g.setOznaka(dto.getOznaka());
         g.setTip(dto.getTip());
         g.setSemestar(dto.getSemestar());
+        g.setBrojStudenata(dto.getBrojStudenata());
         return g;
     }
 }
