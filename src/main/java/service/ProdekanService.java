@@ -1412,9 +1412,9 @@ public class ProdekanService {
     public List<Nastavnik> findNastavnici(String searchTerm) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            String jpql = "SELECT n FROM Nastavnik n";
+            String jpql = "SELECT n FROM Nastavnik n WHERE 1=1";
             if (searchTerm != null && !searchTerm.trim().isEmpty()) {
-                jpql += " WHERE lower(n.ime) LIKE :term OR lower(n.prezime) LIKE :term OR lower(n.username) LIKE :term";
+                jpql += " AND lower(n.ime) LIKE :term OR lower(n.prezime) LIKE :term OR lower(n.username) LIKE :term";
             }
             jpql += " ORDER BY n.prezime, n.ime";
 
