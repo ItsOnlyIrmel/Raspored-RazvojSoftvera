@@ -10,14 +10,15 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import model.TipGrupe;
+import dto.RasporedDTO;
+import model.*;
+import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
-import model.Raspored;
-import model.Rezervacija;
 
 public class SchedulePanel extends JPanel {
 
@@ -148,40 +149,83 @@ public class SchedulePanel extends JPanel {
 
     public void refreshScheduleByDates(LocalDate startDate) {
         this.pocetniDatumPrikaza = startDate;
-
         removeAll();
         nacrtajPrazanRaspored();
 
-        List<Raspored> sviTermini = prodekanService.getSviTerminiRasporeda();
+        List<Raspored> svaPravila = prodekanService.getSvaPravilaRasporeda();
         List<Rezervacija> sveRezervacije = prodekanService.getSveRezervacije();
 
-        List<Object> sviTerminiZaPrikaz = new ArrayList<>();
-        sviTerminiZaPrikaz.addAll(sviTermini);
-        sviTerminiZaPrikaz.addAll(sveRezervacije);
-
         LocalDate pocetakSedmice = startDate.with(DayOfWeek.MONDAY);
-        LocalDate krajSedmice = pocetakSedmice.plusDays(5);
+        LocalDate krajSedmice = pocetakSedmice.plusDays(6);
 
-        List<Object> filtriraniTermini = sviTerminiZaPrikaz.stream()
-                .filter(termin -> {
-                    if (termin instanceof Rezervacija) {
-                        LocalDate datum = ((Rezervacija) termin).getDatum();
-                        return !datum.isBefore(pocetakSedmice) && !datum.isAfter(krajSedmice);
-                    } else if (termin instanceof Raspored) {
-                        Raspored r = (Raspored) termin;
-                        if (r.getDatum() != null) {
-                            return !r.getDatum().isBefore(pocetakSedmice) && !r.getDatum().isAfter(krajSedmice);
-                        }
-                        return isTerminInWeek(r.getDan(), pocetakSedmice, krajSedmice);
-                    }
-                    return false;
-                })
-                .collect(Collectors.toList());
+        List<Object> terminiZaPrikaz = new ArrayList<>();
 
-        renderRaspored(filtriraniTermini);
+        sveRezervacije.stream()
+                .filter(rez -> !rez.getDatum().isBefore(pocetakSedmice) && !rez.getDatum().isAfter(krajSedmice))
+                .forEach(terminiZaPrikaz::add);
 
+        for (Raspored pravilo : svaPravila) {
+
+            LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
+            LocalDate pocetakSemestra = graniceSemestra[0];
+            LocalDate krajSemestra = graniceSemestra[1];
+
+            if (pocetakSedmice.isAfter(krajSemestra) || krajSedmice.isBefore(pocetakSemestra)) {
+                continue;
+            }
+
+            DayOfWeek danPravila = konvertujDan(pravilo.getDan());
+            LocalDate datumTermina = pocetakSedmice.with(danPravila);
+            if (datumTermina.isBefore(pocetakSedmice)) {
+                datumTermina = datumTermina.plusWeeks(1);
+            }
+
+            if (!datumTermina.isAfter(krajSedmice) && !datumTermina.isBefore(pocetakSemestra) && !datumTermina.isAfter(krajSemestra)) {
+                Raspored virtuelniTermin = new Raspored();
+                virtuelniTermin.setId(pravilo.getId());
+                virtuelniTermin.setDan(pravilo.getDan());
+                virtuelniTermin.setVrijemePocetka(pravilo.getVrijemePocetka());
+                virtuelniTermin.setVrijemeKraja(pravilo.getVrijemeKraja());
+                virtuelniTermin.setTipCasa(pravilo.getTipCasa());
+                virtuelniTermin.setGrupa(pravilo.getGrupa());
+                virtuelniTermin.setSala(pravilo.getSala());
+                virtuelniTermin.setNastavnik(pravilo.getNastavnik());
+                virtuelniTermin.setPredmet(pravilo.getPredmet());
+                virtuelniTermin.setAkademskaGodina(pravilo.getAkademskaGodina());
+
+                virtuelniTermin.setDatum(datumTermina);
+
+                terminiZaPrikaz.add(virtuelniTermin);
+            }
+        }
+
+        renderRaspored(terminiZaPrikaz);
         revalidate();
         repaint();
+    }
+
+    private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
+        LocalDate pocetak, kraj;
+        if (semestar.getBroj() % 2 != 0) { // Zimski
+            pocetak = LocalDate.of(akademskaGodina, 10, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 2, 1).with(TemporalAdjusters.lastDayOfMonth());
+        } else { // Ljetni
+            pocetak = LocalDate.of(akademskaGodina + 1, 3, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 9, 30);
+        }
+        return new LocalDate[]{pocetak, kraj};
+    }
+
+    private DayOfWeek konvertujDan(String danString) {
+        switch (danString.toUpperCase()) {
+            case "PONEDJELJAK": return DayOfWeek.MONDAY;
+            case "UTORAK": return DayOfWeek.TUESDAY;
+            case "SRIJEDA": return DayOfWeek.WEDNESDAY;
+            case "ČETVRTAK": return DayOfWeek.THURSDAY;
+            case "PETAK": return DayOfWeek.FRIDAY;
+            case "SUBOTA": return DayOfWeek.SATURDAY;
+            default: throw new IllegalArgumentException("Nepoznat dan.");
+        }
     }
 
     private boolean isTerminInWeek(String dan, LocalDate pocetakSedmice, LocalDate krajSedmice) {
@@ -212,13 +256,13 @@ public class SchedulePanel extends JPanel {
         }
 
         for (Object r : terminiZaPrikaz) {
-            int idx = -1;
+            LocalDate datumTermina;
             if(r instanceof Raspored) {
-                idx = danIndex(((Raspored) r).getDan());
-            } else if (r instanceof Rezervacija) {
-                idx = ((Rezervacija) r).getDatum().getDayOfWeek().getValue() - 1;
+                datumTermina = ((Raspored) r).getDatum();
+            } else {
+                datumTermina = ((Rezervacija) r).getDatum();
             }
-
+            int idx = datumTermina.getDayOfWeek().getValue() - 1;
             if (idx != -1) {
                 danToTermini.get(idx).add(r);
             }
@@ -377,119 +421,120 @@ public class SchedulePanel extends JPanel {
     }
 
     private void otvoriDijalogZaUredjivanje(Raspored termin) {
-        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi termin", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setSize(400, 300);
-        dialog.setLayout(new BorderLayout());
+        Integer praviloId = termin.getId();
 
-        JPanel panel = new JPanel(new GridLayout(0, 2, 10, 5));
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi Pravilo Termina", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setSize(450, 400);
+        dialog.setLayout(new BorderLayout(10, 10));
+
+        JPanel panel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JTextField predmetField = new JTextField(termin.getPredmet().getNaziv());
         predmetField.setEditable(false);
         JTextField grupaField = new JTextField(termin.getGrupa().getOznaka());
         grupaField.setEditable(false);
-        JTextField salaField = new JTextField(termin.getSala().getNaziv());
-        salaField.setEditable(false);
+        JTextField nastavnikField = new JTextField(termin.getNastavnik().toString());
+        nastavnikField.setEditable(false);
 
-        String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
-        JComboBox<String> danComboBox = new JComboBox<>(dani);
+        JComboBox<Grupa> grupaBox = new JComboBox<>();
+        List<Grupa> grupeZaPredmet = prodekanService.getGrupeZaPredmet(termin.getPredmet().getId());
+        grupeZaPredmet.forEach(grupaBox::addItem);
+        grupaBox.setSelectedItem(termin.getGrupa());
+        grupaBox.addActionListener(e -> {
+            Grupa odabranaGrupa = (Grupa) grupaBox.getSelectedItem();
+            if (odabranaGrupa != null) {
+                nastavnikField.setText(odabranaGrupa.getNastavnik().toString());
+            }
+        });
+
+        JComboBox<Sala> salaBox = new JComboBox<>();
+        prodekanService.getSveSale().forEach(salaBox::addItem);
+        salaBox.setSelectedItem(termin.getSala());
+
+        JComboBox<String> danComboBox = new JComboBox<>(new String[]{"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"});
         danComboBox.setSelectedItem(termin.getDan());
 
-        JTextField pocetakField = new JTextField(termin.getVrijemePocetka().toString());
-        JTextField krajField = new JTextField(termin.getVrijemeKraja().toString());
+        JSpinner pocetakSpinner = new JSpinner(new SpinnerDateModel());
+        pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
+        pocetakSpinner.setValue(java.sql.Time.valueOf(termin.getVrijemePocetka()));
+
+        JSpinner krajSpinner = new JSpinner(new SpinnerDateModel());
+        krajSpinner.setEditor(new JSpinner.DateEditor(krajSpinner, "HH:mm"));
+        krajSpinner.setValue(java.sql.Time.valueOf(termin.getVrijemeKraja()));
 
         panel.add(new JLabel("Predmet:"));
         panel.add(predmetField);
         panel.add(new JLabel("Grupa:"));
-        panel.add(grupaField);
+        panel.add(grupaBox);
+        panel.add(new JLabel("Nastavnik:"));
+        panel.add(nastavnikField);
+        panel.add(new JSeparator(), "span, growx");
         panel.add(new JLabel("Sala:"));
-        panel.add(salaField);
+        panel.add(salaBox);
         panel.add(new JLabel("Dan:"));
         panel.add(danComboBox);
-        panel.add(new JLabel("Početak:"));
-        panel.add(pocetakField);
-        panel.add(new JLabel("Kraj:"));
-        panel.add(krajField);
+        panel.add(new JLabel("Vrijeme početka:"));
+        panel.add(pocetakSpinner);
+        panel.add(new JLabel("Vrijeme kraja:"));
+        panel.add(krajSpinner);
 
-        JButton sacuvajBtn = new JButton("Sačuvaj izmjene");
+        JButton sacuvajBtn = new JButton("✔ Sačuvaj Izmjene");
         sacuvajBtn.addActionListener(ev -> {
             try {
-                LocalTime pocetak = LocalTime.parse(pocetakField.getText().trim());
-                LocalTime kraj = LocalTime.parse(krajField.getText().trim());
-
-                LocalTime minVrijeme = LocalTime.of(8, 0);
-                LocalTime maxVrijeme = LocalTime.of(20, 0);
-
-                if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
-                    JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
-                    JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
+                Sala novaSala = (Sala) salaBox.getSelectedItem();
+                Grupa novaGrupa = (Grupa) grupaBox.getSelectedItem();
+                Date pocetakDate = (Date) pocetakSpinner.getValue();
+                Date krajDate = (Date) krajSpinner.getValue();
+                LocalTime pocetak = pocetakDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+                LocalTime kraj = krajDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
                 String noviDan = (String) danComboBox.getSelectedItem();
-                termin.setDan(noviDan);
-                termin.setVrijemePocetka(pocetak);
-                termin.setVrijemeKraja(kraj);
 
-                DayOfWeek dayOfWeek;
-                switch (noviDan.toUpperCase()) {
-                    case "PON":
-                        dayOfWeek = DayOfWeek.MONDAY;
-                        break;
-                    case "UTO":
-                        dayOfWeek = DayOfWeek.TUESDAY;
-                        break;
-                    case "SRI":
-                        dayOfWeek = DayOfWeek.WEDNESDAY;
-                        break;
-                    case "ČET":
-                    case "CET": // Pokriva oba slučaja
-                        dayOfWeek = DayOfWeek.THURSDAY;
-                        break;
-                    case "PET":
-                        dayOfWeek = DayOfWeek.FRIDAY;
-                        break;
-                    case "SUB":
-                        dayOfWeek = DayOfWeek.SATURDAY;
-                        break;
-                    default:
-                        throw new IllegalArgumentException("Nepoznat dan u sedmici: " + noviDan);
-                }
-                termin.setDatum(pocetniDatumPrikaza.with(dayOfWeek));
+                if (novaSala == null || novaGrupa == null) throw new RuntimeException("Morate odabrati salu i grupu.");
+                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) throw new RuntimeException("Vrijeme početka mora biti prije vremena kraja.");
 
-                prodekanService.azurirajTermin(termin);
+                RasporedDTO dto = new RasporedDTO();
+                dto.setId(praviloId);
+                dto.setDan(noviDan);
+                dto.setVrijemePocetka(pocetak);
+                dto.setVrijemeKraja(kraj);
+                dto.setSalaId(novaSala.getId());
+                dto.setGrupaId(novaGrupa.getId());
+
+                prodekanService.azurirajPraviloRasporeda(dto);
+
+                JOptionPane.showMessageDialog(dialog, "Pravilo termina je uspješno ažurirano.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
                 refreshScheduleByDates(pocetniDatumPrikaza);
                 dialog.dispose();
-            } catch (DateTimeParseException dtpe) {
-                JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(dialog, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
         });
 
-        JButton obrisiBtn = new JButton("Obriši termin");
+        JButton obrisiBtn = new JButton("🗑 Obriši Pravilo");
         obrisiBtn.setForeground(Color.RED);
         obrisiBtn.addActionListener(ev -> {
-            int potvrda = JOptionPane.showConfirmDialog(this,
-                    "Da li ste sigurni da želite obrisati ovaj termin?",
-                    "Potvrda brisanja",
-                    JOptionPane.YES_NO_OPTION);
+            int potvrda = JOptionPane.showConfirmDialog(dialog,
+                    "Da li ste sigurni da želite obrisati ovo pravilo za cijeli semestar?",
+                    "Potvrda brisanja", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (potvrda == JOptionPane.YES_OPTION) {
-                prodekanService.izbrisiTermin(termin);
-                refreshScheduleByDates(pocetniDatumPrikaza);
-                dialog.dispose();
+                try {
+                    prodekanService.izbrisiPraviloRasporeda(praviloId);
+                    JOptionPane.showMessageDialog(dialog, "Pravilo termina je obrisano.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+                    refreshScheduleByDates(pocetniDatumPrikaza);
+                    dialog.dispose();
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(dialog, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
-        JPanel bottom = new JPanel();
-        bottom.add(sacuvajBtn);
-        bottom.add(obrisiBtn);
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomPanel.add(obrisiBtn);
+        bottomPanel.add(sacuvajBtn);
 
         dialog.add(panel, BorderLayout.CENTER);
-        dialog.add(bottom, BorderLayout.SOUTH);
+        dialog.add(bottomPanel, BorderLayout.SOUTH);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }

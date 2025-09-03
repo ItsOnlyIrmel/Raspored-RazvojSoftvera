@@ -219,8 +219,24 @@ public class ProdekanPanel extends JPanel {
         });
 
         buttonPanel.add(upravljajGrupamaBtn);
+        JButton unosTerminaBtn = new JButton("📅 Novi Termin");
+
+        unosTerminaBtn.addActionListener(e -> {
+            RasporedController rasporedCtrl = new RasporedController(new ProdekanService());
+            ProdekanService service = new ProdekanService();
+
+            TerminiPanel panel = new TerminiPanel(rasporedCtrl, service, this::osvjeziPrikazRasporeda);
+
+            JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Unos Novog Termina u Raspored", true);
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+            dialog.setSize(1300, 700);
+            dialog.add(panel);
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
+        });
+        buttonPanel.add(unosTerminaBtn);
+
         akademskePanel = new AkademskeGodineSemestriPanel(semestarController);
-        terminiPanel = new TerminiPanel(rasporedController, () -> schedulePanel.refreshSchedule(), this);
 
         JTabbedPane tabbedPane = new JTabbedPane();
 
@@ -239,7 +255,7 @@ public class ProdekanPanel extends JPanel {
                 case "Predmeti i usmjerenja" -> predmetiPanel.refreshSve();
                 case "Akademske godine i semestri" -> akademskePanel.refresh();
                 case "Grupe" -> grupePanel.refreshGrupeTable();
-                case "Unos termina" -> terminiPanel.refreshComboBoxes();
+                case "Unos termina" -> terminiPanel.ucitajInicijalnePodatke();
             }
         });
 

@@ -7,357 +7,290 @@ import dto.RasporedDTO;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
 import model.*;
+import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
 
 import javax.swing.*;
+import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.DayOfWeek;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
 
 public class TerminiPanel extends JPanel {
     private final ProdekanService service;
     private final RasporedController rasporedController;
-    private final Runnable onTerminAdded;
-    private final ProdekanPanel prodekanPanel;
+    private final Runnable onUpdateSchedule;
 
     private JComboBox<Predmet> predmetBox;
-    private JComboBox<Sala> salaBox;
     private JComboBox<Grupa> grupaBox;
-    private JComboBox<Nastavnik> nastavnikBox;
+    private JTextField nastavnikField, tipGrupeField, brojStudenataField;
+    private JComboBox<Sala> salaBox;
     private JComboBox<String> danBox;
+    private JSpinner pocetakSpinner, krajSpinner, godinaSpinner;
+    private SchedulePanel miniSchedulePreview;
+    private WeekSelectorPanel weekSelector;
 
-    private boolean isForNastavnik = false;
 
-
-
-    public TerminiPanel(RasporedController controller, Runnable onTerminAdded, ProdekanPanel prodekanPanel) {
-        this.service = new ProdekanService();
+    public TerminiPanel(RasporedController controller, ProdekanService service, Runnable onUpdateSchedule) {
+        this.service = service;
         this.rasporedController = controller;
-        this.onTerminAdded = onTerminAdded;
-        this.prodekanPanel = prodekanPanel;
+        this.onUpdateSchedule = onUpdateSchedule;
 
-        setLayout(new GridLayout(10, 2, 5, 5));
+        setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel formPanel = createFormPanel();
+        JPanel desniPanel = new JPanel(new BorderLayout());
+        miniSchedulePreview = new SchedulePanel(service);
+        miniSchedulePreview.setBorder(new TitledBorder("Pregled Sedmice"));
+        weekSelector = new WeekSelectorPanel(LocalDate.now().getYear(), (odabraniDatum) -> {
+            miniSchedulePreview.refreshScheduleByDates(odabraniDatum);
+        });
+        desniPanel.add(weekSelector, BorderLayout.NORTH);
+        desniPanel.add(new JScrollPane(miniSchedulePreview), BorderLayout.CENTER);
+
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, desniPanel);
+        splitPane.setDividerLocation(420);
+
+        add(splitPane, BorderLayout.CENTER);
+        add(createButtonPanel(), BorderLayout.SOUTH);
+
+
+        ucitajInicijalnePodatke();
+        azurirajMiniRaspored();
+
+    }
+
+    private JPanel createFormPanel() {
+        JPanel panel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+
+        JPanel predmetGrupaPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+        predmetGrupaPanel.setBorder(new TitledBorder("Odabir predmeta i grupe"));
+        panel.setPreferredSize(new Dimension(430, 0));
+
 
         predmetBox = new JComboBox<>();
-        predmetBox.addActionListener(e -> filtrirajGrupePoSemestru());
-
-        salaBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
-        nastavnikBox = new JComboBox<>();
-        danBox = new JComboBox<>(new String[]{"PON", "UTO", "SRI", "ČET", "PET", "SUB"});
+        grupaBox.setEnabled(false);
 
-        JTextField pocetakField = new JTextField("08:00");
-        JTextField krajField = new JTextField("09:30");
-        JComboBox<TipGrupe> tipBox = new JComboBox<>(TipGrupe.values());
+        predmetGrupaPanel.add(new JLabel("Predmet:"));
+        predmetGrupaPanel.add(predmetBox);
+        predmetGrupaPanel.add(new JLabel("Grupa:"));
+        predmetGrupaPanel.add(grupaBox);
 
-        add(new JLabel("Predmet:"));
-        add(predmetBox);
-        add(new JLabel("Grupa:"));
-        add(grupaBox);
-        add(new JLabel("Nastavnik:"));
-        add(nastavnikBox);
-        add(new JLabel("Sala:"));
-        add(salaBox);
-        add(new JLabel("Dan:"));
-        add(danBox);
-        add(new JLabel("Vrijeme početka (hh:mm):"));
-        add(pocetakField);
-        add(new JLabel("Vrijeme kraja (hh:mm):"));
-        add(krajField);
+        JPanel infoPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+        infoPanel.setBorder(new TitledBorder("Informacije o grupi"));
 
-        nastavnikBox.setEnabled(false);
+        nastavnikField = new JTextField();
+        tipGrupeField = new JTextField();
+        brojStudenataField = new JTextField();
+        nastavnikField.setEditable(false);
+        tipGrupeField.setEditable(false);
+        brojStudenataField.setEditable(false);
 
-        predmetBox.addActionListener(e -> filtrirajGrupeNaOsnovuPredmeta());
-        grupaBox.addActionListener(e -> postaviNastavnikaNaOsnovuGrupe());
+        infoPanel.add(new JLabel("Nastavnik:"));
+        infoPanel.add(nastavnikField);
+        infoPanel.add(new JLabel("Tip grupe:"));
+        infoPanel.add(tipGrupeField);
+        infoPanel.add(new JLabel("Broj studenata:"));
+        infoPanel.add(brojStudenataField);
 
-        JButton dodajBtn = new JButton("➕ Dodaj termin");
-        dodajBtn.addActionListener(e -> {
-            try {
-                Predmet predmet = (Predmet) predmetBox.getSelectedItem();
-                Sala sala = (Sala) salaBox.getSelectedItem();
-                Grupa grupa = (Grupa) grupaBox.getSelectedItem();
-                Nastavnik nastavnik = (Nastavnik) nastavnikBox.getSelectedItem();
+        JPanel vrijemeMjestoPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+        vrijemeMjestoPanel.setBorder(new TitledBorder("Vrijeme i mjesto održavanja"));
 
-                if (predmet == null || sala == null || grupa == null || nastavnik == null) {
-                    JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-
-                LocalTime pocetak = LocalTime.parse(pocetakField.getText());
-                LocalTime kraj = LocalTime.parse(krajField.getText());
-
-                LocalTime minVrijeme = LocalTime.of(8, 0);
-                LocalTime maxVrijeme = LocalTime.of(20, 0);
-
-                if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
-                    JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
-                    JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
-                GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
-                String dan = (String) danBox.getSelectedItem();
-                TipGrupe tip = grupa.getTip();
-                DayOfWeek dayOfWeek;
-                switch (dan.toUpperCase()) {
-                    case "PON": dayOfWeek = DayOfWeek.MONDAY; break;
-                    case "UTO": dayOfWeek = DayOfWeek.TUESDAY; break;
-                    case "SRI": dayOfWeek = DayOfWeek.WEDNESDAY; break;
-                    case "ČET":
-                    case "CET": dayOfWeek = DayOfWeek.THURSDAY; break;
-                    case "PET": dayOfWeek = DayOfWeek.FRIDAY; break;
-                    case "SUB": dayOfWeek = DayOfWeek.SATURDAY; break;
-                    default: throw new IllegalArgumentException("Nepoznat dan u sedmici: " + dan);
-                }
-
-                LocalDate odabraniDatum = prodekanPanel.getTrenutniPocetniDatumSedmice()
-                        .with(dayOfWeek);
-
-                RasporedDTO dto = new RasporedDTO();
-                dto.setPredmetId(predmetDTO.getId());
-                dto.setSalaId(sala.getId());
-                dto.setGrupaId(grupaDTO.getId());
-                dto.setNastavnikId(nastavnik.getId());
-                dto.setDan(dan);
-                dto.setVrijemePocetka(pocetak);
-                dto.setVrijemeKraja(kraj);
-                dto.setTipCasa(grupa.getTip());
-                dto.setDatum(odabraniDatum);
-
-                try {
-                    rasporedController.dodajTerminURaspored(dto);
-                    JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan.");
-
-                    LocalDate trenutniDatum = prodekanPanel.getTrenutniPocetniDatumSedmice();
-                    if (trenutniDatum != null) {
-                        prodekanPanel.refreshScheduleByDates(trenutniDatum);
-                    }
-                } catch (RuntimeException konfliktEx) {
-                    JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
-                }
-
-            } catch (java.time.format.DateTimeParseException dtpe) {
-                JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                JOptionPane.showMessageDialog(this, "⚠ Greška pri unosu termina: " + ex.getMessage());
-            }
-        });
-
-        add(new JLabel());
-        add(dodajBtn);
-
-        refreshComboBoxes();
-    }
-
-    public TerminiPanel(RasporedController controller, Runnable onTerminAdded) {
-        this(null, controller, onTerminAdded);
-    }
-
-    public TerminiPanel(Nastavnik loggedInNastavnik, RasporedController controller, Runnable onTerminAdded) {
-        this.service = new ProdekanService();
-        this.rasporedController = controller;
-        this.onTerminAdded = onTerminAdded;
-        this.isForNastavnik = loggedInNastavnik != null;
-        this.prodekanPanel = null;
-        setLayout(new GridLayout(10, 2, 5, 5));
-
-        predmetBox = new JComboBox<>();
-        predmetBox.addActionListener(e -> filtrirajGrupePoSemestru());
-
+        danBox = new JComboBox<>(new String[]{"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"});
         salaBox = new JComboBox<>();
-        grupaBox = new JComboBox<>();
-        nastavnikBox = new JComboBox<>();
 
-        JComboBox<String> danBox = new JComboBox<>(new String[]{"PON", "UTO", "SRI", "CET", "PET", "SUB"});
-        JTextField pocetakField = new JTextField("08:00");
-        JTextField krajField = new JTextField("09:30");
-        JComboBox<TipGrupe> tipBox = new JComboBox<>(TipGrupe.values());
+        godinaSpinner = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(), 2019, 2040, 1));
+        pocetakSpinner = new JSpinner(new SpinnerDateModel());
+        pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
+        krajSpinner = new JSpinner(new SpinnerDateModel());
+        krajSpinner.setEditor(new JSpinner.DateEditor(krajSpinner, "HH:mm"));
+        pocetakSpinner.setValue(new Date(0,0,0,8,0));
+        krajSpinner.setValue(new Date(0,0,0,9,30));
 
-        add(new JLabel("Predmet:"));
-        add(predmetBox);
-        add(new JLabel("Sala:"));
-        add(salaBox);
-        add(new JLabel("Grupa:"));
-        add(grupaBox);
+        vrijemeMjestoPanel.add(new JLabel("Akademska godina (početak):"));
+        vrijemeMjestoPanel.add(godinaSpinner);;
+        vrijemeMjestoPanel.add(new JLabel("Dan u sedmici:"));
+        vrijemeMjestoPanel.add(danBox);
+        vrijemeMjestoPanel.add(new JLabel("Vrijeme početka:"));
+        vrijemeMjestoPanel.add(pocetakSpinner);
+        vrijemeMjestoPanel.add(new JLabel("Vrijeme kraja:"));
+        vrijemeMjestoPanel.add(krajSpinner);
+        vrijemeMjestoPanel.add(new JLabel("Dostupne sale:"));
+        vrijemeMjestoPanel.add(salaBox);
 
-        if (isForNastavnik) {
-            nastavnikBox.addItem(loggedInNastavnik);
-            nastavnikBox.setEnabled(false);
-            nastavnikBox.setEditable(false);
-            add(new JLabel("Nastavnik:"));
-            add(nastavnikBox);
-        } else {
-            add(new JLabel("Nastavnik:"));
-            add(nastavnikBox);
-        }
+        predmetBox.addActionListener(e -> azurirajGrupeBox());
+        grupaBox.addActionListener(e -> azurirajInfoPanel());
+        danBox.addActionListener(e -> azurirajMiniRaspored());
+        panel.add(predmetGrupaPanel, "growx, span");
+        panel.add(infoPanel, "growx, span");
+        panel.add(vrijemeMjestoPanel, "growx, span");
 
-        add(new JLabel("Dan:"));
-        add(danBox);
-        add(new JLabel("Vrijeme početka (hh:mm):"));
-        add(pocetakField);
-        add(new JLabel("Vrijeme kraja (hh:mm):"));
-        add(krajField);
-
-        JButton dodajBtn = new JButton("➕ Dodaj termin");
-        dodajBtn.addActionListener(e -> {
-            try {
-                Predmet predmet = (Predmet) predmetBox.getSelectedItem();
-                Sala sala = (Sala) salaBox.getSelectedItem();
-                Grupa grupa = (Grupa) grupaBox.getSelectedItem();
-
-                Nastavnik nastavnik = isForNastavnik
-                        ? (Nastavnik) nastavnikBox.getItemAt(0)
-                        : (Nastavnik) nastavnikBox.getSelectedItem();
-
-                if (predmet == null || sala == null || grupa == null || nastavnik == null) {
-                    JOptionPane.showMessageDialog(this, "⚠ Popunite sva polja.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-
-                LocalTime pocetak = LocalTime.parse(pocetakField.getText());
-                LocalTime kraj = LocalTime.parse(krajField.getText());
-
-                LocalTime minVrijeme = LocalTime.of(8, 0);
-                LocalTime maxVrijeme = LocalTime.of(20, 0);
-
-                if (pocetak.isBefore(minVrijeme) || kraj.isAfter(maxVrijeme)) {
-                    JOptionPane.showMessageDialog(this, "Greška: Vrijeme mora biti između 08:00 i 20:00.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
-                    JOptionPane.showMessageDialog(this, "Greška: Pogresno uneseno vrijeme.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
-                PredmetDTO predmetDTO = PredmetMapper.toDTO(predmet);
-                GrupaDTO grupaDTO = GrupaMapper.toDTO(grupa);
-                String dan = (String) danBox.getSelectedItem();
-                TipGrupe tip = grupa.getTip();
-
-                RasporedDTO dto = new RasporedDTO();
-                dto.setPredmetId(predmetDTO.getId());
-                dto.setSalaId(sala.getId());
-                dto.setGrupaId(grupaDTO.getId());
-                dto.setNastavnikId(nastavnik.getId());
-                dto.setDan(dan);
-                dto.setVrijemePocetka(pocetak);
-                dto.setVrijemeKraja(kraj);
-                dto.setTipCasa(tip);
-
-                try {
-                    rasporedController.dodajTerminURaspored(dto);
-                    JOptionPane.showMessageDialog(this, "Termin uspješno dodan.");
-                    onTerminAdded.run();
-                } catch (RuntimeException konfliktEx) {
-                    JOptionPane.showMessageDialog(this, "" + konfliktEx.getMessage(), "Konflikt", JOptionPane.WARNING_MESSAGE);
-                }
-            } catch (java.time.format.DateTimeParseException dtpe) {
-                JOptionPane.showMessageDialog(this, "Greška: Neispravan format vremena (očekivano: HH:mm).", "Pogrešan format", JOptionPane.ERROR_MESSAGE);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Greška pri unosu termina: " + ex.getMessage());
-            }
-        });
-
-        add(new JLabel());
-        add(dodajBtn);
-
-        refreshComboBoxes();
+        return panel;
     }
 
-
-    private void azurirajNastavnike() {
-        Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
-        nastavnikBox.removeAllItems();
-
-        if (odabraniPredmet != null) {
-            List<Nastavnik> nastavniciZaPredmet = service.getNastavniciZaPredmet(odabraniPredmet.getId());
-            for (Nastavnik n : nastavniciZaPredmet) {
-                nastavnikBox.addItem(n);
-            }
+    private void azurirajMiniRaspored() {
+        try {
+            int godina = (Integer) godinaSpinner.getValue();
+            String danString = (String) danBox.getSelectedItem();
+            if (danString == null) return;
+            weekSelector.setGodina(godina);
+        } catch (Exception e) {
         }
     }
 
-    public void refreshComboBoxes() {
-        Object selectedPredmet = predmetBox.getSelectedItem();
+    private DayOfWeek konvertujDan(String danString) {
+        switch (danString.toUpperCase()) {
+            case "PONEDJELJAK":
+                return DayOfWeek.MONDAY;
+            case "UTORAK":
+                return DayOfWeek.TUESDAY;
+            case "SRIJEDA":
+                return DayOfWeek.WEDNESDAY;
+            case "ČETVRTAK":
+                return DayOfWeek.THURSDAY;
+            case "PETAK":
+                return DayOfWeek.FRIDAY;
+            case "SUBOTA":
+                return DayOfWeek.SATURDAY;
+            default:
+                throw new IllegalArgumentException("Nepoznat dan.");
+        }
+    }
 
+        private JPanel createButtonPanel() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton dodajBtn = new JButton("✔ Dodaj Termin u Raspored");
+        dodajBtn.setFont(dodajBtn.getFont().deriveFont(Font.BOLD));
+        dodajBtn.addActionListener(e -> dodajTermin());
+        panel.add(dodajBtn);
+        return panel;
+    }
+
+    public void ucitajInicijalnePodatke() {
         predmetBox.removeAllItems();
-        for (Predmet p : service.getAllPredmeti()) {
-            predmetBox.addItem(p);
-        }
-        predmetBox.setSelectedItem(selectedPredmet);
-
-        salaBox.removeAllItems();
-        for (Sala s : service.getSveSale()) {
-            salaBox.addItem(s);
-        }
-
-        if (predmetBox.getSelectedIndex() == -1 && predmetBox.getItemCount() > 0) {
-            predmetBox.setSelectedIndex(0);
-        } else {
-            filtrirajGrupeNaOsnovuPredmeta();
-        }
+        predmetBox.addItem(null);
+        service.getAllPredmetiSaNastavnicima()
+                .stream().sorted(Comparator.comparing(Predmet::getNaziv))
+                .forEach(predmetBox::addItem);
     }
 
-    private void filtrirajGrupePoSemestru() {
-        grupaBox.removeAllItems();
-
+    private void azurirajGrupeBox() {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
-        if (odabraniPredmet == null) return;
-
-        Integer brojSemestraPredmeta = odabraniPredmet.getSemestar().getBroj();
-        if (brojSemestraPredmeta == null) return;
-
-        List<Grupa> sveGrupe = service.getSveGrupe();
-        for (Grupa g : sveGrupe) {
-            if (g.getSemestar() != null && Objects.equals(g.getSemestar().getBroj(), brojSemestraPredmeta)) {
-                grupaBox.addItem(g);
-            }
-        }
-    }
-
-    private void filtrirajGrupeNaOsnovuPredmeta() {
-        Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
-
-        Object prethodnoOdabranaGrupa = grupaBox.getSelectedItem();
-
         grupaBox.removeAllItems();
-
         if (odabraniPredmet != null) {
-            List<Grupa> sveGrupe = service.getSveGrupe();
-            for (Grupa g : sveGrupe) {
-                if (g.getPredmet() != null && Objects.equals(g.getPredmet().getId(), odabraniPredmet.getId())) {
-                    grupaBox.addItem(g);
-                }
-            }
-            grupaBox.setSelectedItem(prethodnoOdabranaGrupa);
+            grupaBox.setEnabled(true);
+            grupaBox.addItem(null);
+            service.getGrupeZaPredmet(odabraniPredmet.getId())
+                    .stream().sorted(Comparator.comparing(Grupa::getOznaka))
+                    .forEach(grupaBox::addItem);
+        } else {
+            grupaBox.setEnabled(false);
         }
-
-        if (grupaBox.getSelectedIndex() == -1) {
-            postaviNastavnikaNaOsnovuGrupe();
-        }
+        azurirajInfoPanel();
     }
 
-    private void postaviNastavnikaNaOsnovuGrupe() {
+    private void azurirajInfoPanel() {
         Grupa odabranaGrupa = (Grupa) grupaBox.getSelectedItem();
-        nastavnikBox.removeAllItems();
+        if (odabranaGrupa != null) {
+            nastavnikField.setText(odabranaGrupa.getNastavnik().toString());
+            tipGrupeField.setText(odabranaGrupa.getTip().toString());
+            brojStudenataField.setText(String.valueOf(odabranaGrupa.getBrojStudenata()));
+        } else {
+            nastavnikField.setText("");
+            tipGrupeField.setText("");
+            brojStudenataField.setText("");
+        }
+        azurirajSaleBox();
+    }
 
-        if (odabranaGrupa != null && odabranaGrupa.getNastavnik() != null) {
-            Nastavnik nastavnikZaGrupu = odabranaGrupa.getNastavnik();
-            nastavnikBox.addItem(nastavnikZaGrupu);
-            nastavnikBox.setSelectedItem(nastavnikZaGrupu);
+    private void azurirajSaleBox() {
+        salaBox.removeAllItems();
+        int potrebanKapacitet = 0;
+        try {
+            potrebanKapacitet = Integer.parseInt(brojStudenataField.getText());
+        } catch (NumberFormatException e) {
+        }
+
+        final int finalPotrebanKapacitet = potrebanKapacitet;
+        List<Sala> sveSale = service.getSveSale();
+
+        List<Sala> dostupneSale = sveSale.stream()
+                .filter(sala -> sala.getKapacitet() >= finalPotrebanKapacitet)
+                .sorted(Comparator.comparing(Sala::getNaziv))
+                .collect(ArrayList::new, ArrayList::add, ArrayList::addAll);
+
+        dostupneSale.forEach(salaBox::addItem);
+    }
+
+    private void dodajTermin() {
+        try {
+            Grupa grupa = (Grupa) grupaBox.getSelectedItem();
+            Sala sala = (Sala) salaBox.getSelectedItem();
+            String danString = (String) danBox.getSelectedItem();
+            int godina = (Integer) godinaSpinner.getValue();
+
+            if (grupa == null || sala == null || danString == null) {
+                JOptionPane.showMessageDialog(this, "Sva polja su obavezna.", "Greška", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            Nastavnik nastavnik = grupa.getNastavnik();
+
+            Date pocetakDate = (Date) pocetakSpinner.getValue();
+            Date krajDate = (Date) krajSpinner.getValue();
+            LocalTime pocetak = pocetakDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+            LocalTime kraj = krajDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+
+            if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                JOptionPane.showMessageDialog(this, "Greška: Vrijeme početka mora biti prije vremena kraja.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            DayOfWeek dayOfWeek;
+            switch (danString) {
+                case "PONEDJELJAK": dayOfWeek = DayOfWeek.MONDAY; break;
+                case "UTORAK": dayOfWeek = DayOfWeek.TUESDAY; break;
+                case "SRIJEDA": dayOfWeek = DayOfWeek.WEDNESDAY; break;
+                case "ČETVRTAK": dayOfWeek = DayOfWeek.THURSDAY; break;
+                case "PETAK": dayOfWeek = DayOfWeek.FRIDAY; break;
+                case "SUBOTA": dayOfWeek = DayOfWeek.SATURDAY; break;
+                default: throw new IllegalArgumentException("Nepoznat dan.");
+            }
+
+            RasporedDTO dto = new RasporedDTO();
+            dto.setPredmetId(grupa.getPredmet().getId());
+            dto.setSalaId(sala.getId());
+            dto.setGrupaId(grupa.getId());
+            dto.setNastavnikId(nastavnik.getId());
+            dto.setDan(danString);
+            dto.setVrijemePocetka(pocetak);
+            dto.setVrijemeKraja(kraj);
+            dto.setTipCasa(grupa.getTip());
+            dto.setAkademskaGodina(godina);
+            try {
+                rasporedController.dodajTerminURaspored(dto);
+                JOptionPane.showMessageDialog(this, "✔ Termin uspješno dodan u raspored.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+                azurirajMiniRaspored();
+                if (onUpdateSchedule != null) {
+                    onUpdateSchedule.run();
+                }
+            } catch (RuntimeException konfliktEx) {
+                JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt Termina", JOptionPane.WARNING_MESSAGE);
+            }
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Dogodila se neočekivana greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+
+
 }
 
 

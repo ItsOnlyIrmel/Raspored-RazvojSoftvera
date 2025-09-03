@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Cascade;
 import org.hibernate.annotations.CascadeType;
 
+import java.util.Objects;
+
 @Entity
 @Table(name="sale")
 public class Sala {
@@ -53,5 +55,16 @@ public class Sala {
         return naziv + " - " + (zgrada != null ? zgrada.getNaziv() : "bez zgrade");
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Sala sala = (Sala) o;
+        return Objects.equals(id, sala.id);
+    }
 
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 }

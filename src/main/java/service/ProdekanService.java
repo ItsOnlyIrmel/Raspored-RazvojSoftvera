@@ -609,24 +609,28 @@ public class ProdekanService {
     }
 
     public void dodajTerminURaspored(Integer predmetId, Integer salaId, Integer grupaId, Integer nastavnikId,
-                                     String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa, LocalDate datum) {
+                                     String dan, LocalTime pocetak, LocalTime kraj, TipGrupe tipCasa, int akademskaGodina) {
 
         EntityManager em = JPAUtil.getEntityManager();
-        RasporedDAO dao = new RasporedDAO(em);
-        PredmetDAO predmetDAO = new PredmetDAO(em);
-        SalaDAO salaDAO = new SalaDAO(em);
-        GrupaDAO grupaDAO = new GrupaDAO(em);
-        NastavnikDAO nastavnikDAO = new NastavnikDAO(em);
-
         try {
             em.getTransaction().begin();
 
-            TypedQuery<Raspored> query = em.createQuery(
-                    "SELECT r FROM Raspored r JOIN FETCH r.grupa g WHERE r.datum = :datum AND " +
-                            "((r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak) AND " +
-                            "(r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
-                    Raspored.class);
-            query.setParameter("datum", datum);
+            Sala sala = em.find(Sala.class, salaId);
+            Nastavnik nastavnik = em.find(Nastavnik.class, nastavnikId);
+            Grupa grupa = em.find(Grupa.class, grupaId);
+            Predmet predmet = em.find(Predmet.class, predmetId);
+
+            if (sala == null || nastavnik == null || grupa == null || predmet == null) {
+                throw new RuntimeException("Jedan od proslijeđenih ID-jeva nije validan.");
+            }
+
+            String konfliktUpit = "SELECT r FROM Raspored r WHERE r.akademskaGodina = :godina AND r.dan = :dan " +
+                    "AND r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak " +
+                    "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId)";
+
+            TypedQuery<Raspored> query = em.createQuery(konfliktUpit, Raspored.class);
+            query.setParameter("godina", akademskaGodina);
+            query.setParameter("dan", dan);
             query.setParameter("pocetak", pocetak);
             query.setParameter("kraj", kraj);
             query.setParameter("salaId", salaId);
@@ -635,37 +639,27 @@ public class ProdekanService {
 
             List<Raspored> konflikti = query.getResultList();
 
-            TypedQuery<Rezervacija> rezQuery = em.createQuery(
-                    "SELECT rez FROM Rezervacija rez WHERE rez.datum = :datum AND " +
-                            "(rez.sala.id = :salaId OR rez.nastavnik.id = :nastId) AND " +
-                            "rez.vrijeme_pocetka < :kraj AND rez.vrijeme_kraja > :pocetak",
-                    Rezervacija.class);
-            rezQuery.setParameter("datum", datum);
-            rezQuery.setParameter("pocetak", pocetak);
-            rezQuery.setParameter("kraj", kraj);
-            rezQuery.setParameter("salaId", salaId);
-            rezQuery.setParameter("nastId", nastavnikId);
-
-            List<Rezervacija> konfliktiRez = rezQuery.getResultList();
-
-            if (!konflikti.isEmpty() || !konfliktiRez.isEmpty()) {
-                em.getTransaction().rollback();
-                throw new RuntimeException("Konflikt u rasporedu: sala, nastavnik ili grupa zauzeti u ovom terminu.");
+            if (!konflikti.isEmpty()) {
+                Raspored postojeci = konflikti.get(0);
+                String poruka = String.format("Konflikt! Termin se preklapa sa postojećim terminom za '%s' (%s) od %s do %s.",
+                        postojeci.getPredmet().getNaziv(), postojeci.getGrupa().getOznaka(),
+                        postojeci.getVrijemePocetka(), postojeci.getVrijemeKraja());
+                throw new RuntimeException(poruka);
             }
 
-            Raspored r = new Raspored();
+            Raspored novoPravilo = new Raspored();
 
-            r.setDatum(datum);
-            r.setDan(dan);
-            r.setVrijemePocetka(pocetak);
-            r.setVrijemeKraja(kraj);
-            r.setTipCasa(tipCasa);
-            r.setPredmet(predmetDAO.findId(predmetId));
-            r.setSala(salaDAO.findById(salaId));
-            r.setGrupa(grupaDAO.findById(grupaId));
-            r.setNastavnik(nastavnikDAO.findById(nastavnikId));
+            novoPravilo.setDan(dan);
+            novoPravilo.setVrijemePocetka(pocetak);
+            novoPravilo.setVrijemeKraja(kraj);
+            novoPravilo.setTipCasa(tipCasa);
+            novoPravilo.setPredmet(predmet);
+            novoPravilo.setSala(sala);
+            novoPravilo.setGrupa(grupa);
+            novoPravilo.setNastavnik(nastavnik);
+            novoPravilo.setAkademskaGodina(akademskaGodina);
 
-            dao.insert(r);
+            em.persist(novoPravilo);
             em.getTransaction().commit();
 
         } catch (RuntimeException e) {
@@ -674,7 +668,9 @@ public class ProdekanService {
             }
             throw e;
         } finally {
-            em.close();
+            if (em.isOpen()) {
+                em.close();
+            }
         }
     }
 
@@ -1133,83 +1129,6 @@ public class ProdekanService {
         return godine;
     }
 
-    public void azurirajTermin(Raspored termin) {
-        if (termin == null || termin.getId() == null) {
-            throw new IllegalArgumentException("Termin za ažuriranje nije validan (nema ID).");
-        }
-
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            em.getTransaction().begin();
-
-            TypedQuery<Raspored> query = em.createQuery(
-                    "SELECT r FROM Raspored r WHERE r.datum = :datum AND " +
-                            "r.id != :terminId AND " +
-                            "((r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak) AND " +
-                            "(r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId))",
-                    Raspored.class);
-            query.setParameter("datum", termin.getDatum());
-            query.setParameter("terminId", termin.getId());
-            query.setParameter("pocetak", termin.getVrijemePocetka());
-            query.setParameter("kraj", termin.getVrijemeKraja());
-            query.setParameter("salaId", termin.getSala().getId());
-            query.setParameter("nastId", termin.getNastavnik().getId());
-            query.setParameter("grupaId", termin.getGrupa().getId());
-
-            List<Raspored> konflikti = query.getResultList();
-
-            TypedQuery<Rezervacija> rezQuery = em.createQuery(
-                    "SELECT rez FROM Rezervacija rez WHERE rez.datum = :datum AND " +
-                            "(rez.sala.id = :salaId OR rez.nastavnik.id = :nastId) AND " +
-                            "rez.vrijeme_pocetka < :kraj AND rez.vrijeme_kraja > :pocetak",
-                    Rezervacija.class);
-            rezQuery.setParameter("datum", termin.getDatum());
-            rezQuery.setParameter("pocetak", termin.getVrijemePocetka());
-            rezQuery.setParameter("kraj", termin.getVrijemeKraja());
-            rezQuery.setParameter("salaId", termin.getSala().getId());
-            rezQuery.setParameter("nastId", termin.getNastavnik().getId());
-
-            List<Rezervacija> konfliktiRez = rezQuery.getResultList();
-
-            if (!konflikti.isEmpty() || !konfliktiRez.isEmpty()) {
-                throw new RuntimeException("Konflikt: Izmijenjeni termin se preklapa sa postojećim terminom ili rezervacijom.");
-            }
-
-            em.merge(termin);
-            em.getTransaction().commit();
-
-        } catch (RuntimeException e) {
-            if (em.getTransaction().isActive()) {
-                em.getTransaction().rollback();
-            }
-            throw e;
-        } finally {
-            if (em.isOpen()) {
-                em.close();
-            }
-        }
-    }
-
-    public void izbrisiTermin(Raspored termin) {
-        EntityManager em = JPAUtil.getEntityManager();
-        RasporedDAO dao = new RasporedDAO(em);
-        try {
-            em.getTransaction().begin();
-
-            Raspored managedTermin = em.find(Raspored.class, termin.getId());
-            if (managedTermin != null) {
-                dao.delete(managedTermin);
-            }
-
-            em.getTransaction().commit();
-        } catch (Exception e) {
-            em.getTransaction().rollback();
-            e.printStackTrace();
-        } finally {
-            em.close();
-        }
-    }
-
     public void izbrisiSalu(String nazivZgrade, String nazivSale) {
         salaDAO.izbrisiSalu(nazivZgrade, nazivSale);
     }
@@ -1496,6 +1415,107 @@ public class ProdekanService {
             if (em != null && em.isOpen()) {
                 em.close();
             }
+        }
+    }
+
+    public List<Predmet> getAllPredmetiSaNastavnicima() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String jpql = "SELECT DISTINCT p FROM Predmet p LEFT JOIN FETCH p.nastavnici";
+
+            TypedQuery<Predmet> query = em.createQuery(jpql, Predmet.class);
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public List<Raspored> getSvaPravilaRasporeda() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String jpql = "SELECT DISTINCT r FROM Raspored r " +
+                    "LEFT JOIN FETCH r.grupa g " +
+                    "LEFT JOIN FETCH g.semestar " +
+                    "LEFT JOIN FETCH r.sala " +
+                    "LEFT JOIN FETCH r.nastavnik " +
+                    "LEFT JOIN FETCH r.predmet";
+
+            TypedQuery<Raspored> query = em.createQuery(jpql, Raspored.class);
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public void azurirajPraviloRasporeda(RasporedDTO dto) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+
+            Raspored praviloIzBaze = em.find(Raspored.class, dto.getId());
+            if (praviloIzBaze == null) {
+                throw new RuntimeException("Termin koji pokušavate ažurirati više ne postoji.");
+            }
+            Sala novaSala = em.find(Sala.class, dto.getSalaId());
+            Grupa novaGrupa = em.find(Grupa.class, dto.getGrupaId());
+            if (novaSala == null || novaGrupa == null) throw new RuntimeException("Odabrana sala ili grupa nije validna.");
+
+            // Provjera konflikta za novu salu i vrijeme (slično kao kod dodavanja)
+            // Ignorišemo pravilo koje trenutno mijenjamo (AND r.id != :id)
+            String konfliktUpit = "SELECT r FROM Raspored r WHERE r.akademskaGodina = :godina AND r.dan = :dan " +
+                    "AND r.vrijemePocetka < :kraj AND r.vrijemeKraja > :pocetak AND r.id != :id " +
+                    "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId)";
+
+            TypedQuery<Raspored> query = em.createQuery(konfliktUpit, Raspored.class);
+            query.setParameter("id", dto.getId());
+            query.setParameter("godina", praviloIzBaze.getAkademskaGodina());
+            query.setParameter("dan", dto.getDan());
+            query.setParameter("pocetak", dto.getVrijemePocetka());
+            query.setParameter("kraj", dto.getVrijemeKraja());
+            query.setParameter("salaId", novaSala.getId());
+            query.setParameter("nastId", novaGrupa.getNastavnik().getId());
+            query.setParameter("grupaId", novaGrupa.getId());
+
+            if (!query.getResultList().isEmpty()) {
+                throw new RuntimeException("Konflikt! Izmjena bi dovela do preklapanja sa drugim terminom.");
+            }
+
+
+            // Ažuriramo polja koja se mogu mijenjati
+            praviloIzBaze.setDan(dto.getDan());
+            praviloIzBaze.setVrijemePocetka(dto.getVrijemePocetka());
+            praviloIzBaze.setVrijemeKraja(dto.getVrijemeKraja());
+            praviloIzBaze.setSala(novaSala);
+            praviloIzBaze.setGrupa(novaGrupa);
+            praviloIzBaze.setNastavnik(novaGrupa.getNastavnik());
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException(e.getMessage(), e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public void izbrisiPraviloRasporeda(Integer praviloId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            Raspored pravilo = em.find(Raspored.class, praviloId);
+            if (pravilo != null) {
+                em.remove(pravilo);
+            }
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException("Greška pri brisanju termina: " + e.getMessage(), e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
         }
     }
 

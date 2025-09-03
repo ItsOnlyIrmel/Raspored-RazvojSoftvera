@@ -43,7 +43,7 @@ public class RasporedController {
                 dto.getVrijemePocetka(),
                 dto.getVrijemeKraja(),
                 dto.getTipCasa(),
-                dto.getDatum()
+                dto.getAkademskaGodina()
         );
     }
 

@@ -11,7 +11,7 @@ public class Raspored {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "datum", nullable = false)
+    @Transient
     private LocalDate datum;
 
     @Column(nullable = false)
@@ -43,6 +43,9 @@ public class Raspored {
     @JoinColumn(name = "nastavnik_id")
     private Nastavnik nastavnik;
 
+    @Column(nullable = false)
+    private int akademskaGodina;
+
     public LocalDate getDatum() { return datum; }
     public void setDatum(LocalDate datum) { this.datum = datum; }
 
@@ -66,4 +69,12 @@ public class Raspored {
     public Nastavnik getNastavnik() { return nastavnik; }
 
     public void setId(Integer id) {this.id = id;}
+
+    public int getAkademskaGodina() {
+        return akademskaGodina;
+    }
+
+    public void setAkademskaGodina(int akademskaGodina) {
+        this.akademskaGodina = akademskaGodina;
+    }
 }

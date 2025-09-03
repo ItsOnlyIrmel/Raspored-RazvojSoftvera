@@ -25,7 +25,6 @@ public class RasporedMapper {
         Raspored raspored = new Raspored();
         raspored.setId(dto.getId());
         raspored.setDan(dto.getDan());
-        raspored.setDatum(dto.getDatum());
         raspored.setVrijemePocetka(dto.getVrijemePocetka());
         raspored.setVrijemeKraja(dto.getVrijemeKraja());
         raspored.setTipCasa(dto.getTipCasa());

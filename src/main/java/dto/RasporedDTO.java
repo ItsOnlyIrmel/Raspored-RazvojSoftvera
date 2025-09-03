@@ -12,7 +12,6 @@ public class RasporedDTO {
     private LocalTime vrijemePocetka;
     private LocalTime vrijemeKraja;
     private TipGrupe tipCasa;
-    private LocalDate datum;
 
     private PredmetDTO predmet;
     private SalaDTO sala;
@@ -28,6 +27,7 @@ public class RasporedDTO {
     private String oznakaGrupe;
     private String nazivSale;
     private String usernameNastavnika;
+    private int akademskaGodina;
 
     public Integer getId() { return id; }
     public String getDan() { return dan; }
@@ -46,9 +46,7 @@ public class RasporedDTO {
     public String getOznakaGrupe() { return oznakaGrupe; }
     public String getNazivSale() { return nazivSale; }
     public String getUsernameNastavnika() { return usernameNastavnika; }
-    public LocalDate getDatum() {
-        return datum;
-    }
+
 
     public void setId(Integer id) { this.id = id; }
     public void setDan(String dan) { this.dan = dan; }
@@ -67,8 +65,12 @@ public class RasporedDTO {
     public void setOznakaGrupe(String oznakaGrupe) { this.oznakaGrupe = oznakaGrupe; }
     public void setNazivSale(String nazivSale) { this.nazivSale = nazivSale; }
     public void setUsernameNastavnika(String usernameNastavnika) { this.usernameNastavnika = usernameNastavnika; }
-    public void setDatum(LocalDate datum) {
-        this.datum = datum;
+
+    public int getAkademskaGodina() {
+        return akademskaGodina;
     }
 
+    public void setAkademskaGodina(int akademskaGodina) {
+        this.akademskaGodina = akademskaGodina;
+    }
 }
