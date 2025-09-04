@@ -3,6 +3,7 @@ package service;
 import dto.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import mapper.GrupaMapper;
 import mapper.PredmetMapper;
@@ -11,7 +12,9 @@ import mapper.UsmjerenjeMapper;
 import model.*;
 import dao.*;
 import util.JPAUtil;
+import util.PasswordUtil;
 
+import javax.swing.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -66,6 +69,27 @@ public class ProdekanService {
                     .collect(Collectors.toList());
         }
         return Collections.emptyList();
+    }
+
+    public Usmjerenje getUsmjerenjeByNaziv(String naziv) {
+        if (naziv == null || naziv.isBlank()) {
+            return null;
+        }
+
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            TypedQuery<Usmjerenje> query = em.createQuery(
+                    "SELECT u FROM Usmjerenje u WHERE u.naziv = :naziv", Usmjerenje.class);
+            query.setParameter("naziv", naziv);
+
+            return query.getSingleResult();
+        } catch (NoResultException e) {
+            return null;
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
     }
 
     public void dodajPredmet(PredmetDTO dto, String nazivUsmjerenja) {
@@ -565,16 +589,6 @@ public class ProdekanService {
         }
     }
 
-    public List<Nastavnik> getSviNastavnici() {
-        EntityManager em = JPAUtil.getEntityManager();
-        NastavnikDAO dao = new NastavnikDAO(em);
-
-        try {
-            return dao.findAll();
-        } finally {
-            em.close();
-        }
-    }
 
     public List<Grupa> getSveGrupe() {
         EntityManager em = JPAUtil.getEntityManager();
@@ -1516,6 +1530,153 @@ public class ProdekanService {
             throw new RuntimeException("Greška pri brisanju termina: " + e.getMessage(), e);
         } finally {
             if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public void dodajNastavnika(NastavnikDTO dto) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+
+            TypedQuery<Long> query = em.createQuery("SELECT COUNT(k) FROM Korisnik k WHERE k.username = :username", Long.class);
+            query.setParameter("username", dto.getUsername());
+            if (query.getSingleResult() > 0) {
+                throw new RuntimeException("Korisničko ime '" + dto.getUsername() + "' je već zauzeto.");
+            }
+            Nastavnik noviNastavnik = new Nastavnik();
+            noviNastavnik.setIme(dto.getIme());
+            noviNastavnik.setPrezime(dto.getPrezime());
+            noviNastavnik.setZvanje(dto.getZvanje());
+            noviNastavnik.setOdsjek(dto.getOdsjek());
+            noviNastavnik.setUsername(dto.getUsername());
+
+            String privremenaLozinka = "promijeni.me123";
+            String hesiranaLozinka = PasswordUtil.hashPassword(privremenaLozinka);
+            noviNastavnik.setPassword(hesiranaLozinka);
+            noviNastavnik.setPotrebnaPromjenaLozinke(true);
+
+            em.persist(noviNastavnik);
+            em.getTransaction().commit();
+
+            JOptionPane.showMessageDialog(null,
+                    "Nastavnik je uspješno dodan.\nPrivremena lozinka je: " + privremenaLozinka,
+                    "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException(e.getMessage(), e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public void azurirajNastavnika(NastavnikDTO dto) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+
+            Nastavnik nastavnikIzBaze = em.find(Nastavnik.class, dto.getId());
+            if (nastavnikIzBaze == null) {
+                throw new RuntimeException("Nastavnik sa ID-om " + dto.getId() + " ne postoji.");
+            }
+
+            if (!nastavnikIzBaze.getUsername().equals(dto.getUsername())) {
+                TypedQuery<Long> query = em.createQuery(
+                        "SELECT COUNT(k) FROM Korisnik k WHERE k.username = :username AND k.id != :id", Long.class);
+                query.setParameter("username", dto.getUsername());
+                query.setParameter("id", dto.getId());
+                if (query.getSingleResult() > 0) {
+                    throw new RuntimeException("Korisničko ime '" + dto.getUsername() + "' je već zauzeto.");
+                }
+            }
+
+            nastavnikIzBaze.setIme(dto.getIme());
+            nastavnikIzBaze.setPrezime(dto.getPrezime());
+            nastavnikIzBaze.setZvanje(dto.getZvanje());
+            nastavnikIzBaze.setOdsjek(dto.getOdsjek());
+            nastavnikIzBaze.setUsername(dto.getUsername());
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException(e.getMessage(), e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public void obrisiNastavnika(Integer nastavnikId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            em.getTransaction().begin();
+
+            TypedQuery<Long> grupaQuery = em.createQuery(
+                    "SELECT COUNT(g) FROM Grupa g WHERE g.nastavnik.id = :nastavnikId", Long.class);
+            grupaQuery.setParameter("nastavnikId", nastavnikId);
+            if (grupaQuery.getSingleResult() > 0) {
+                throw new RuntimeException("Nastavnik se ne može obrisati jer je dodijeljen jednoj ili više grupa.");
+            }
+
+            TypedQuery<Long> rasporedQuery = em.createQuery(
+                    "SELECT COUNT(r) FROM Raspored r WHERE r.nastavnik.id = :nastavnikId", Long.class);
+            rasporedQuery.setParameter("nastavnikId", nastavnikId);
+            if (rasporedQuery.getSingleResult() > 0) {
+                throw new RuntimeException("Nastavnik se ne može obrisati jer ima zakazane termine u rasporedu.");
+            }
+
+            Nastavnik nastavnik = em.find(Nastavnik.class, nastavnikId);
+            if (nastavnik != null) {
+                em.remove(nastavnik);
+                JOptionPane.showMessageDialog(null, "Nastavnik je uspješno obrisan.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                throw new RuntimeException("Nastavnik sa ID-om " + nastavnikId + " ne postoji.");
+            }
+
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            throw new RuntimeException(e.getMessage(), e);
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public List<Nastavnik> getSviNastavnici() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            TypedQuery<Nastavnik> query = em.createQuery(
+                    "SELECT n FROM Nastavnik n ORDER BY n.prezime, n.ime", Nastavnik.class
+            );
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public List<String> getSviOdsjeci() {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            TypedQuery<String> query = em.createQuery("SELECT DISTINCT n.odsjek FROM Nastavnik n WHERE n.odsjek IS NOT NULL ORDER BY n.odsjek", String.class);
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) em.close();
+        }
+    }
+
+    public Nastavnik getNastavnikById(Integer nastavnikId) {
+        if (nastavnikId == null) {
+            return null;
+        }
+
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            return em.find(Nastavnik.class, nastavnikId);
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
 

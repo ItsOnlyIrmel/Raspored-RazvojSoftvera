@@ -39,6 +39,7 @@ public class ProdekanPanel extends JPanel {
     private final RasporedController rasporedController;
     private final ZgradaController zgradaController;
     private final SalaController salaController;
+    private final NastavnikController nastavnikController;
 
     private LocalDate trenutniPocetniDatumSedmice;
 
@@ -67,6 +68,7 @@ public class ProdekanPanel extends JPanel {
         this.rasporedController = new RasporedController(service);
         this.zgradaController = new ZgradaController(service);
         this.salaController = new SalaController(service);
+        this.nastavnikController = new NastavnikController(service);
 
         this.trenutniPocetniDatumSedmice = LocalDate.of(2019, 1, 1);
 
@@ -258,6 +260,12 @@ public class ProdekanPanel extends JPanel {
                 case "Unos termina" -> terminiPanel.ucitajInicijalnePodatke();
             }
         });
+        UpravljanjeNastavnicimaPanel nastavniciPanel = new UpravljanjeNastavnicimaPanel(nastavnikController, service);
+        tabbedPane.addTab("Upravljanje Nastavnicima", null, nastavniciPanel, "Alati za dodavanje, izmjenu i brisanje nastavnika");
+
+
+        add(tabbedPane, BorderLayout.CENTER);
+
 
         add(tabbedPane, BorderLayout.CENTER);
 
@@ -314,6 +322,7 @@ public class ProdekanPanel extends JPanel {
         SwingUtilities.invokeLater(() -> {
             prikaziRasporedZaOdabranuSedmicu.run();
         });
+
     }
     public void osvjeziPrikazRasporeda() {
         LocalDate pocetniDatum = this.trenutniPocetniDatumSedmice;

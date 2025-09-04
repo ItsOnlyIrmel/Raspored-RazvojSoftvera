@@ -1,6 +1,7 @@
 package dao;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import model.Prodekan;
 
@@ -34,11 +35,14 @@ public class ProdekanDAO {
 
 
     public Prodekan findByUsername(String username) {
-        TypedQuery<Prodekan> query = em.createQuery(
-                "SELECT p FROM Prodekan p WHERE p.username = :username", Prodekan.class
-        );
-        query.setParameter("username", username);
-        return query.getResultStream().findFirst().orElse(null);
+        try {
+            TypedQuery<Prodekan> query = em.createQuery(
+                    "SELECT p FROM Prodekan p WHERE p.username = :username", Prodekan.class);
+            query.setParameter("username", username);
+            return query.getSingleResult();
+        } catch (NoResultException e) {
+            return null;
+        }
     }
 
     public List<Prodekan> findAll() {
