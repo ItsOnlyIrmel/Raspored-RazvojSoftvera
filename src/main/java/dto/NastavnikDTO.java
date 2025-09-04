@@ -5,6 +5,8 @@ public class NastavnikDTO {
     private String username;
     private String zvanje;
     private String odsjek;
+    private String ime;
+    private String prezime;
 
     public Integer getId() {
         return id;
@@ -41,5 +43,21 @@ public class NastavnikDTO {
     @Override
     public String toString() {
         return username;
+    }
+
+    public String getIme() {
+        return ime;
+    }
+
+    public void setIme(String ime) {
+        this.ime = ime;
+    }
+
+    public String getPrezime() {
+        return prezime;
+    }
+
+    public void setPrezime(String prezime) {
+        this.prezime = prezime;
     }
 }

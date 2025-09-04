@@ -17,6 +17,10 @@ public abstract class Korisnik {
     @Column(nullable = false)
 
     protected String password;
+
+    @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private boolean potrebnaPromjenaLozinke = false;
+
     public Korisnik() {}
 
     public Korisnik(Integer id, String username, String password) {
@@ -36,5 +40,11 @@ public abstract class Korisnik {
     public Integer getID() {return id;}
     public void setUsername(String s) {this.username = s;}
     public void setPassword(String s) {this.password = s;}
+    public boolean isPotrebnaPromjenaLozinke() {
+        return potrebnaPromjenaLozinke;
+    }
 
+    public void setPotrebnaPromjenaLozinke(boolean potrebnaPromjenaLozinke) {
+        this.potrebnaPromjenaLozinke = potrebnaPromjenaLozinke;
+    }
 }
