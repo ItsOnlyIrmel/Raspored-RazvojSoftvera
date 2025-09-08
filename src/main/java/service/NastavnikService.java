@@ -19,6 +19,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -144,8 +145,7 @@ public class NastavnikService {
 */
 public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId) {
 
-    // --- PROVJERA 1: Konflikt sa drugim JEDNOKRATNIM REZERVACIJAMA ---
-    // Ovaj upit cilja tabelu 'Rezervacija' koja ima kolonu 'datum'.
+
 
     String jpqlRezervacije = "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
             "AND r.sala.id = :salaId " +
@@ -164,8 +164,7 @@ public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalT
         return true; // Našli smo konflikt, nema potrebe ići dalje.
     }
 
-    // --- PROVJERA 2: Konflikt sa STALNIM RASPOREDOM ---
-    // Ovaj upit cilja tabelu 'Raspored' koja ima 'danUSedmici'.
+
 
     // Prvo, moramo dobiti dan u sedmici iz datuma.
     DayOfWeek danOfWeek = datum.getDayOfWeek();
@@ -222,12 +221,12 @@ public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalT
 
     private String mapirajDan(DayOfWeek dan) {
         return switch (dan) {
-            case MONDAY -> "PON";
-            case TUESDAY -> "UTO";
-            case WEDNESDAY -> "SRI";
-            case THURSDAY -> "CET";
-            case FRIDAY -> "PET";
-            case SATURDAY -> "SUB";
+            case MONDAY -> "PONEDJELJAK";
+            case TUESDAY -> "UTORAK";
+            case WEDNESDAY -> "SRIJEDA";
+            case THURSDAY -> "ČETVRTAK";
+            case FRIDAY -> "PETAK";
+            case SATURDAY -> "SUBOTA";
             case SUNDAY -> "NEDJELJA";
         };
     }
@@ -243,19 +242,66 @@ public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalT
     public List<Raspored> getRasporedZaMjesec(int nastavnikId, int mjesec, int godina) {
         EntityManager em = JPAUtil.getEntityManager();
         YearMonth ym = YearMonth.of(godina, mjesec);
-        LocalDate start = ym.atDay(1);
-        LocalDate end = ym.atEndOfMonth();
+        Set<String> daniUMjesecu = getDayNamesForMonth(mjesec, godina);
 
         return em.createQuery("""
         SELECT r FROM Raspored r
         WHERE r.nastavnik.id = :nastavnikId
-        AND r.datum >= :start AND r.datum <= :end
-        ORDER BY r.datum, r.vrijemePocetka
+        AND r.dan IN :dani
+        ORDER BY r.vrijemePocetka
         """, Raspored.class)
                 .setParameter("nastavnikId", nastavnikId)
-                .setParameter("start", start)
-                .setParameter("end", end)
+                .setParameter("dani", daniUMjesecu)
                 .getResultList();
+    }
+    // Unutar NastavnikService.java
+    public List<Raspored> getRasporedZaMjesece(int nastavnikId, int mjesec, int godina) {
+        EntityManager em = JPAUtil.getEntityManager();
+        YearMonth ym = YearMonth.of(godina, mjesec);
+
+        // Prvo, dohvatite sve stalne rasporede za tog nastavnika
+        List<Raspored> stalniRasporedi = em.createQuery("""
+        SELECT r FROM Raspored r
+        WHERE r.nastavnik.id = :nastavnikId
+        """, Raspored.class)
+                .setParameter("nastavnikId", nastavnikId)
+                .getResultList();
+
+        List<Raspored> terminiUMjesecu = new ArrayList<>();
+        LocalDate prviDanUMjesecu = ym.atDay(1);
+        LocalDate zadnjiDanUMjesecu = ym.atEndOfMonth();
+
+        // Iterirajte kroz svaki dan u mjesecu
+        for (LocalDate datum = prviDanUMjesecu; !datum.isAfter(zadnjiDanUMjesecu); datum = datum.plusDays(1)) {
+            // Pronađite ispravan dan u sedmici
+            String danUSedmici = mapirajDan(datum.getDayOfWeek());
+
+            // Pronađite raspored koji odgovara tom danu
+            for (Raspored pravilo : stalniRasporedi) {
+                if (pravilo.getDan().equals(danUSedmici)) {
+                    // Kreirajte "virtuelni" raspored za ovaj datum
+                    Raspored virtuelniTermin = new Raspored();
+                    virtuelniTermin.setId(pravilo.getId()); // Opcionalno, ali korisno za identifikaciju
+                    virtuelniTermin.setDan(pravilo.getDan());
+                    virtuelniTermin.setVrijemePocetka(pravilo.getVrijemePocetka());
+                    virtuelniTermin.setVrijemeKraja(pravilo.getVrijemeKraja());
+                    virtuelniTermin.setTipCasa(pravilo.getTipCasa());
+                    virtuelniTermin.setGrupa(pravilo.getGrupa());
+                    virtuelniTermin.setSala(pravilo.getSala());
+                    virtuelniTermin.setNastavnik(pravilo.getNastavnik());
+                    virtuelniTermin.setPredmet(pravilo.getPredmet());
+                    virtuelniTermin.setAkademskaGodina(pravilo.getAkademskaGodina());
+
+                    // Ključno: postavite datum
+                    virtuelniTermin.setDatum(datum);
+
+                    terminiUMjesecu.add(virtuelniTermin);
+                }
+            }
+        }
+
+        // Vratite listu sa svim instancama rasporeda za svaki dan u mjesecu
+        return terminiUMjesecu;
     }
 
     public List<Rezervacija> getRezervacijeZaMjesec(int nastavnikId, int mjesec, int godina) {

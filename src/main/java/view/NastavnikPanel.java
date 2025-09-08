@@ -1,10 +1,7 @@
 package view;
 
 import controller.RezervacijaController;
-import model.Nastavnik;
-import model.Raspored;
-import model.Rezervacija;
-import model.TipGrupe;
+import model.*;
 import service.IzvjestajGenerator;
 import service.NastavnikService;
 import service.ProdekanService;
@@ -25,12 +22,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
+import java.time.temporal.TemporalAdjusters;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -286,7 +280,11 @@ public class NastavnikPanel extends JPanel {
         } else if (mySubjectsCheckBox.isSelected()) {
             loadMySubjectsOnly();
         } else {
-            loadAllSchedulesOnly();
+            // public LocalDate getTrenutniPocetniDatumSedmice() {
+            //        return this.trenutniPocetniDatumSedmice;
+            //    }
+            LocalDate trenutni=getTrenutniPocetniDatumSedmice();
+            loadAllSchedulesOnly(trenutni);
         }
     }
 
@@ -344,7 +342,7 @@ public class NastavnikPanel extends JPanel {
             Integer mjesec = mjesecUBroj(mjesecString);
             int godina = Integer.parseInt(godinaField.getText().trim());
 
-            List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesec(nastavnik.getId(), mjesec, godina);
+            List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesece(nastavnik.getId(), mjesec, godina);
             List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
 
             // File chooser da korisnik sam izabere putanju
@@ -383,7 +381,7 @@ public class NastavnikPanel extends JPanel {
                 .filter(rez -> !rez.getDatum().isBefore(trenutniPocetniDatumSedmice) && !rez.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
                 .collect(Collectors.toList());
     }
-
+    /*
     private List<Raspored> getFilteredSchedules(List<Raspored> schedules) {
         List<Raspored> ponavljajuciRasporedi = schedules.stream()
                 .filter(r -> r.getDatum() == null)
@@ -406,10 +404,120 @@ public class NastavnikPanel extends JPanel {
         List<Rezervacija> praznaListaRezervacija = new ArrayList<>();
         schedulePanel.refreshWithAllSchedules(finalniRasporedi, praznaListaRezervacija);
     }
+    */
+    private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, LocalDate startOfWeek) {
+        List<Raspored> filteredList = new ArrayList<>();
 
+        LocalDate endOfWeek = startOfWeek.plusDays(6);
+
+        for (Raspored pravilo : schedules) {
+            // Provjerite da li pravilo ima semestar
+            if (pravilo.getGrupa() == null || pravilo.getGrupa().getSemestar() == null) {
+                continue; // Preskočite ako ne postoji informacija o semestru
+            }
+
+            // Dobijte granice semestra
+            LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
+            LocalDate pocetakSemestra = graniceSemestra[0];
+            LocalDate krajSemestra = graniceSemestra[1];
+
+            // Provjerite da li se trenutna sedmica uopće preklapa sa semestrom
+            if (startOfWeek.isAfter(krajSemestra) || endOfWeek.isBefore(pocetakSemestra)) {
+                continue;
+            }
+
+            // Dobijte tačan datum za dan u sedmici
+            DayOfWeek danPravila = konvertujDan(pravilo.getDan());
+            LocalDate datumTermina = startOfWeek.with(danPravila);
+
+            // Ako je taj datum unutar semestra, dodajte ga u listu
+            if (!datumTermina.isBefore(pocetakSemestra) && !datumTermina.isAfter(krajSemestra)) {
+                // Kreirajte "virtuelni" termin s datumom
+                Raspored virtuelniTermin = new Raspored();
+                virtuelniTermin.setDan(pravilo.getDan());
+                virtuelniTermin.setVrijemePocetka(pravilo.getVrijemePocetka());
+                virtuelniTermin.setVrijemeKraja(pravilo.getVrijemeKraja());
+                virtuelniTermin.setTipCasa(pravilo.getTipCasa());
+                virtuelniTermin.setGrupa(pravilo.getGrupa());
+                virtuelniTermin.setSala(pravilo.getSala());
+                virtuelniTermin.setNastavnik(pravilo.getNastavnik());
+                virtuelniTermin.setPredmet(pravilo.getPredmet());
+                virtuelniTermin.setAkademskaGodina(pravilo.getAkademskaGodina());
+                virtuelniTermin.setDatum(datumTermina); // Ključno: dodajte datum!
+
+                filteredList.add(virtuelniTermin);
+            }
+        }
+        return filteredList;
+    }
+
+    private DayOfWeek konvertujDan(String dan) {
+        return switch (dan) {
+            case "PONEDJELJAK" -> DayOfWeek.MONDAY;
+            case "UTORAK" -> DayOfWeek.TUESDAY;
+            case "SRIJEDA" -> DayOfWeek.WEDNESDAY;
+            case "ČETVRTAK" -> DayOfWeek.THURSDAY;
+            case "PETAK" -> DayOfWeek.FRIDAY;
+            case "SUBOTA" -> DayOfWeek.SATURDAY;
+            default -> throw new IllegalArgumentException("Nepoznat dan.");
+        };
+    }
+
+    private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
+        LocalDate pocetak, kraj;
+        if (semestar.getBroj() % 2 != 0) { // Zimski
+            pocetak = LocalDate.of(akademskaGodina, 10, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 2, 1).with(TemporalAdjusters.lastDayOfMonth());
+        } else { // Ljetni
+            pocetak = LocalDate.of(akademskaGodina + 1, 3, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 9, 30);
+        }
+        return new LocalDate[]{pocetak, kraj};
+    }
+    private String mapirajDan(DayOfWeek dan) {
+        return switch (dan) {
+            case MONDAY -> "PONEDJELJAK";
+            case TUESDAY -> "UTORAK";
+            case WEDNESDAY -> "SRIJEDA";
+            case THURSDAY -> "ČETVRTAK";
+            case FRIDAY -> "PETAK";
+            case SATURDAY -> "SUBOTA";
+            case SUNDAY -> "NEDJELJA";
+        };
+    }
+        private List<Raspored> getFilteredSchedules(List<Raspored> schedules, LocalDate startOfWeek) {
+        // Definiramo dane u sedmici na osnovu početnog datuma sedmice
+        Set<String> daniUSedmici = startOfWeek.datesUntil(startOfWeek.plusDays(7))
+                .map(LocalDate::getDayOfWeek)
+                .map(this::mapirajDan) // Pretpostavljam da imate ovu pomoćnu metodu
+                .collect(Collectors.toSet());
+
+        // Filtriramo stalne rasporede da se poklapaju s danima u sedmici
+        return schedules.stream()
+                .filter(r -> daniUSedmici.contains(r.getDan()))
+                .collect(Collectors.toList());
+    }
+
+    private void loadAllSchedulesOnly(LocalDate trenutniPocetniDatumSedmice) {
+        // Dohvatamo sve stalne rasporede iz baze
+        List<Raspored> sviRasporedi = prodekanService.getSviTerminiRasporeda();
+
+        // Filtriramo samo one koji se poklapaju s danima u trenutnoj sedmici
+        List<Raspored> finalniRasporedi = getFilteredSchedulesBySemester(sviRasporedi, trenutniPocetniDatumSedmice);
+
+        // Lista rezervacija je prazna jer ova metoda prikazuje samo stalne rasporede
+        List<Rezervacija> praznaListaRezervacija = new ArrayList<>();
+
+        // Osvježavamo UI s filtriranim rasporedima i praznom listom rezervacija
+        schedulePanel.refreshWithAllSchedules(finalniRasporedi, praznaListaRezervacija);
+    }
     private void loadMySubjectsOnly() {
         List<Raspored> mojiPredmeti = nastavnikService.getRasporedZaNastavnika(nastavnik.getId());
-        List<Raspored> filtriraniPredmeti = getFilteredSchedules(mojiPredmeti);
+        // public LocalDate getTrenutniPocetniDatumSedmice() {
+        //        return this.trenutniPocetniDatumSedmice;
+        //    }
+        LocalDate trenutni=getTrenutniPocetniDatumSedmice();
+        List<Raspored> filtriraniPredmeti = getFilteredSchedulesBySemester(mojiPredmeti,trenutni);
         schedulePanel.refreshWithAllSchedules(filtriraniPredmeti, new ArrayList<>());
     }
 
@@ -446,7 +554,7 @@ public class NastavnikPanel extends JPanel {
 //PANEL za raspored
     private class SchedulePanel extends JPanel {
         private final Nastavnik loggedInNastavnik;
-        private final String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
+    private final String[] dani = {"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"};
         private final int HEADER_HEIGHT = 30;
         private final int HEADER_WIDTH = 80;
         private final int CELL_HEIGHT_PER_SLOT = 45;
@@ -571,6 +679,7 @@ public class NastavnikPanel extends JPanel {
             Map<Integer, List<Object>> danToTermini = new HashMap<>();
             for (int i = 0; i < dani.length; i++) danToTermini.put(i, new ArrayList<>());
 
+            /*
             for (Raspored r : rasporedi) {
                 if (r.getDatum() != null) {
                     if (r.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)) || r.getDatum().isBefore(trenutniPocetniDatumSedmice)) {
@@ -587,7 +696,13 @@ public class NastavnikPanel extends JPanel {
                     }
                 }
             }
-
+            */
+            for (Raspored r : rasporedi) {
+                int idx = danIndex(r.getDan());
+                if (idx != -1) {
+                    danToTermini.get(idx).add(r);
+                }
+            }
             for (Rezervacija r : rezervacije) {
                 int idx = r.getDatum().getDayOfWeek().getValue() - 1;
                 if (idx >= 0 && idx < dani.length) {
@@ -891,6 +1006,8 @@ public class NastavnikPanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Neispravan format vremena. Očekivani format: HH:mm.", "Greška", JOptionPane.ERROR_MESSAGE);
             }
         }
+
+
     }
 }
 
