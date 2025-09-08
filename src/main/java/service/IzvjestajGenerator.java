@@ -47,7 +47,7 @@ public class IzvjestajGenerator {
 
         for (Raspored r : rasporedi) {
             long trajanjeMin = ChronoUnit.MINUTES.between(r.getVrijemePocetka(), r.getVrijemeKraja());
-            long sati = (trajanjeMin + 59) / 60; // Zaokruživanje na veći broj sati
+            double sati = (double)trajanjeMin / 60; // Zaokruživanje na veći broj sati
 
             tabela.addCell(new PdfPCell(new Phrase(r.getPredmet().getNaziv(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(r.getDatum().toString(), cellFont))); // Koristimo tačan datum
@@ -55,19 +55,20 @@ public class IzvjestajGenerator {
             tabela.addCell(new PdfPCell(new Phrase(r.getGrupa() != null ? r.getGrupa().getOznaka() : "", cellFont)));
 
             if (r.getTipCasa() == TipGrupe.PREDAVANJA) {
-                tabela.addCell(new PdfPCell(new Phrase(String.valueOf(sati), cellFont)));
+                tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont))); // Formatira na jednu decimalu
                 tabela.addCell(new PdfPCell(new Phrase("0", cellFont)));
-                ukupnoSatiPredavanja += sati;
+                ukupnoSatiPredavanja += sati; // Ovdje se nakupljaju decimalni sati
+
             } else {
                 tabela.addCell(new PdfPCell(new Phrase("0", cellFont)));
-                tabela.addCell(new PdfPCell(new Phrase(String.valueOf(sati), cellFont)));
-                ukupnoSatiVjezbi += sati;
+                tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont)));
+                ukupnoSatiVjezbi += sati; // Ovdje se nakupljaju decimalni sati
             }
         }
 
         for (Rezervacija rez : rezervacije) {
             long trajanjeMin = ChronoUnit.MINUTES.between(rez.getVrijemePocetka(), rez.getVrijemeKraja());
-            long sati = (trajanjeMin + 59) / 60;
+            double sati = (double) trajanjeMin / 60;
 
             tabela.addCell(new PdfPCell(new Phrase(rez.getSvrha(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(rez.getDatum().toString(), cellFont)));
@@ -75,8 +76,8 @@ public class IzvjestajGenerator {
             tabela.addCell(new PdfPCell(new Phrase("Rezervacija", cellFont))); // Nema grupe
 
             tabela.addCell(new PdfPCell(new Phrase("0", cellFont)));
-            tabela.addCell(new PdfPCell(new Phrase(String.valueOf(sati), cellFont)));
-            ukupnoSatiVjezbi += sati;
+            tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont)));
+            ukupnoSatiVjezbi += sati; // Ovdje se nakupljaju decimalni sati
         }
 
         PdfPCell prazno = new PdfPCell(new Phrase("UKUPNO:", totalFont));
