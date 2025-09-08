@@ -7,6 +7,7 @@ import dao.SalaDAO;
 import dto.RezervacijaDTO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.TypedQuery;
 import mapper.RezervacijaMapper;
 import model.Nastavnik;
 import model.Raspored;
@@ -134,12 +135,62 @@ public class NastavnikService {
             return false;
         }
     }
-
+/*
     public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
         boolean rasporedKonflikt = rasporedDAO.isTimeSlotOccupied(datum, pocetak, kraj, salaId, nastavnikId);
         boolean rezervacijaKonflikt = rezervacijaDAO.postojiKonflikt(datum, pocetak, kraj, salaId, nastavnikId);
         return rasporedKonflikt || rezervacijaKonflikt;
     }
+*/
+public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId) {
+
+    // --- PROVJERA 1: Konflikt sa drugim JEDNOKRATNIM REZERVACIJAMA ---
+    // Ovaj upit cilja tabelu 'Rezervacija' koja ima kolonu 'datum'.
+
+    String jpqlRezervacije = "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
+            "AND r.sala.id = :salaId " +
+            "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj)";
+
+    TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacije, Long.class);
+    queryRezervacije.setParameter("datum", datum);
+    queryRezervacije.setParameter("salaId", salaId);
+    queryRezervacije.setParameter("pocetak", vrijemePocetka);
+    queryRezervacije.setParameter("kraj", vrijemeKraja);
+
+    boolean konfliktURezervacijama = queryRezervacije.getSingleResult() > 0;
+
+    if (konfliktURezervacijama) {
+        System.err.println("Konflikt pronađen: Postoji druga jednokratna rezervacija u isto vrijeme.");
+        return true; // Našli smo konflikt, nema potrebe ići dalje.
+    }
+
+    // --- PROVJERA 2: Konflikt sa STALNIM RASPOREDOM ---
+    // Ovaj upit cilja tabelu 'Raspored' koja ima 'danUSedmici'.
+
+    // Prvo, moramo dobiti dan u sedmici iz datuma.
+    DayOfWeek danOfWeek = datum.getDayOfWeek();
+    String danUSedmiciString = mapirajDan(danOfWeek); // Pomoćna funkcija
+
+    String jpqlRaspored = "SELECT COUNT(rasp) FROM Raspored rasp WHERE rasp.dan = :dan " +
+            "AND rasp.sala.id = :salaId " +
+            "AND NOT (rasp.vrijemeKraja <= :pocetak OR rasp.vrijemePocetka >= :kraj)";
+
+    TypedQuery<Long> queryRaspored = em.createQuery(jpqlRaspored, Long.class);
+    queryRaspored.setParameter("dan", danUSedmiciString);
+    queryRaspored.setParameter("salaId", salaId);
+    queryRaspored.setParameter("pocetak", vrijemePocetka);
+    queryRaspored.setParameter("kraj", vrijemeKraja);
+
+    boolean konfliktURasporedu = queryRaspored.getSingleResult() > 0;
+
+    if (konfliktURasporedu) {
+        System.err.println("Konflikt pronađen: Postoji stavka u stalnom rasporedu (predavanje/vježbe) u isto vrijeme.");
+        return true;
+    }
+
+    // Ako nismo našli konflikt ni u jednoj tabeli, termin je slobodan.
+    return false;
+}
 
     public Rezervacija findRezervacijaById(Integer id) {
         return rezervacijaDAO.findById(id);

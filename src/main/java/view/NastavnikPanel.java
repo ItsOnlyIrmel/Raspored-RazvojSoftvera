@@ -337,7 +337,7 @@ public class NastavnikPanel extends JPanel {
 
         return mapa.getOrDefault(mjesecIme, 1);
     }
-
+//mjesecni izvjestaj
     private void generateMonthlyReport() {
         try {
             String mjesecString = (String) mjesecCombo.getSelectedItem();
@@ -377,7 +377,7 @@ public class NastavnikPanel extends JPanel {
     }
 
 
-
+//funkcije za panele
     private List<Rezervacija> getFilteredReservations(List<Rezervacija> reservations) {
         return reservations.stream()
                 .filter(rez -> !rez.getDatum().isBefore(trenutniPocetniDatumSedmice) && !rez.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
@@ -443,7 +443,7 @@ public class NastavnikPanel extends JPanel {
             }
         }
     }
-
+//PANEL za raspored
     private class SchedulePanel extends JPanel {
         private final Nastavnik loggedInNastavnik;
         private final String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
@@ -733,7 +733,7 @@ public class NastavnikPanel extends JPanel {
             return -1;
         }
     }
-
+//PANEL za rezervacije i funkcije ispod dole do kraja
     private class ReservationPanel extends JPanel {
         private Nastavnik nastavnik;
         private NastavnikService nastavnikService;
