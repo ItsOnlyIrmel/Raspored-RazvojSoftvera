@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class TerminiIGrupePanel extends JPanel {
+    private final ProdekanPanel parentPanel;
     private final ProdekanService service;
     private final GrupaController grupaController;
 
@@ -26,14 +27,26 @@ public class TerminiIGrupePanel extends JPanel {
     private JTable grupeTable;
     private DefaultTableModel grupeTableModel;
 
-    public TerminiIGrupePanel(GrupaController grupaController, ProdekanService service) {
-        this.grupaController = grupaController;
-        this.service = service;
+    public TerminiIGrupePanel(ProdekanPanel parentPanel) {
+        this.parentPanel = parentPanel;
+        this.grupaController = parentPanel.getGrupaController();
+        this.service = parentPanel.getService();
+
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        add(createFilterPanel(), BorderLayout.NORTH);
-        add(createTablePanel(), BorderLayout.CENTER);
+        JPanel mainContentPanel = new JPanel(new BorderLayout(10, 10));
+        mainContentPanel.add(createFilterPanel(), BorderLayout.NORTH);
+        mainContentPanel.add(createTablePanel(), BorderLayout.CENTER);
+
+        add(mainContentPanel, BorderLayout.CENTER);
+
+        JButton backButton = new JButton("Nazad na Meni");
+        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
+
+        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttonWrapper.add(backButton);
+        add(buttonWrapper, BorderLayout.SOUTH);
 
         ucitajPredmete();
         ucitajFiltere();
@@ -86,6 +99,7 @@ public class TerminiIGrupePanel extends JPanel {
             }
         });
 
+        panel.setLayout(new GridBagLayout());
         gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
         panel.add(new JLabel("Semestar:"), gbc);
         gbc.gridx = 1; gbc.weightx = 1;
@@ -284,6 +298,7 @@ public class TerminiIGrupePanel extends JPanel {
                     JOptionPane.showMessageDialog(dialog, "Grupa je uspješno izmijenjena.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
                 }
                 refreshGrupeTable();
+                parentPanel.osvjeziPrikazRasporeda();
                 dialog.dispose();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(dialog, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
@@ -311,6 +326,7 @@ public class TerminiIGrupePanel extends JPanel {
             try {
                 grupaController.obrisiGrupu(grupaId);
                 refreshGrupeTable();
+                parentPanel.osvjeziPrikazRasporeda();
                 JOptionPane.showMessageDialog(this, "Grupa '" + oznaka + "' je uspješno obrisana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);

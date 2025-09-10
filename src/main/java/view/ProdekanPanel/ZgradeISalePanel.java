@@ -22,6 +22,7 @@ import javax.swing.table.TableRowSorter;
 
 public class ZgradeISalePanel extends JPanel {
 
+    private final ProdekanPanel parentPanel;
     private final ProdekanService service;
     private final ZgradaController zgradaController;
     private final SalaController salaController;
@@ -35,16 +36,28 @@ public class ZgradeISalePanel extends JPanel {
     private JTable saleTable;
     private JTextField salaSearchField;
 
-    public ZgradeISalePanel(ZgradaController zgradaController, SalaController salaController, Runnable onUpdateSchedule) {
-        this.service = new ProdekanService();
-        this.zgradaController = zgradaController;
-        this.salaController = salaController;
-        this.onUpdateSchedule = onUpdateSchedule;
-        setLayout(new GridLayout(1, 2, 20, 0));
+    public ZgradeISalePanel(ProdekanPanel parentPanel) {
+        this.parentPanel = parentPanel;
+        this.service = parentPanel.getService();
+        this.zgradaController = parentPanel.getZgradaController();
+        this.salaController = parentPanel.getSalaController();
+        this.onUpdateSchedule = parentPanel::osvjeziPrikazRasporeda;
+
+        setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        add(createZgradePanel());
-        add(createSalePanel());
+        JPanel mainContentPanel = new JPanel(new GridLayout(1, 2, 20, 0));
+        mainContentPanel.add(createZgradePanel());
+        mainContentPanel.add(createSalePanel());
+
+        add(mainContentPanel, BorderLayout.CENTER);
+
+        JButton backButton = new JButton("Nazad na Meni");
+        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
+
+        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttonWrapper.add(backButton);
+        add(buttonWrapper, BorderLayout.SOUTH);
 
         refreshZgrade();
     }
@@ -191,6 +204,7 @@ public class ZgradeISalePanel extends JPanel {
 
                 JOptionPane.showMessageDialog(this, "Sala '" + nazivSale + "' je uspješno dodana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
                 refreshSale();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri dodavanju sale: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -251,6 +265,7 @@ public class ZgradeISalePanel extends JPanel {
             );
 
             refreshZgrade();
+            onUpdateSchedule.run();
 
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(
@@ -285,6 +300,7 @@ public class ZgradeISalePanel extends JPanel {
                         JOptionPane.INFORMATION_MESSAGE
                 );
                 refreshZgrade();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri izmjeni zgrade: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -315,6 +331,7 @@ public class ZgradeISalePanel extends JPanel {
                 );
                 refreshZgrade();
                 saleTableModel.setRowCount(0);
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -368,6 +385,7 @@ public class ZgradeISalePanel extends JPanel {
                 );
 
                 refreshSale();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri izmjeni sale: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -398,6 +416,7 @@ public class ZgradeISalePanel extends JPanel {
                         JOptionPane.INFORMATION_MESSAGE
                 );
                 refreshSale();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }

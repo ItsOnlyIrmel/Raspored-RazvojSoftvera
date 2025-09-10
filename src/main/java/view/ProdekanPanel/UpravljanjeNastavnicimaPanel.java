@@ -17,20 +17,33 @@ import java.util.Objects;
 public class UpravljanjeNastavnicimaPanel extends JPanel {
     private final ProdekanService service;
     private final NastavnikController controller;
+    private final ProdekanPanel parentPanel;
 
     private JTable nastavniciTable;
     private DefaultTableModel tableModel;
     private JComboBox<Usmjerenje> odsjekFilterBox;
 
-    public UpravljanjeNastavnicimaPanel(NastavnikController controller, ProdekanService service) {
-        this.controller = controller;
-        this.service = service;
+    public UpravljanjeNastavnicimaPanel(ProdekanPanel parentPanel) {
+        this.parentPanel = parentPanel;
+        this.controller = parentPanel.getNastavnikController();
+        this.service = parentPanel.getService();
+
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        add(createFilterPanel(), BorderLayout.NORTH);
-        add(createTablePanel(), BorderLayout.CENTER);
-        add(createButtonPanel(), BorderLayout.SOUTH);
+        JPanel mainContentPanel = new JPanel(new BorderLayout(10, 10));
+        mainContentPanel.add(createFilterPanel(), BorderLayout.NORTH);
+        mainContentPanel.add(createTablePanel(), BorderLayout.CENTER);
+        mainContentPanel.add(createButtonPanel(), BorderLayout.SOUTH);
+
+        add(mainContentPanel, BorderLayout.CENTER);
+
+        JButton backButton = new JButton("Nazad na Meni");
+        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
+
+        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttonWrapper.add(backButton);
+        add(buttonWrapper, BorderLayout.SOUTH);
 
         ucitajUsmjerenjaUFilter();
         refreshTable();

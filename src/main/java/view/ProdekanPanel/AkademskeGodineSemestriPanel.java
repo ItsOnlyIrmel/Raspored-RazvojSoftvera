@@ -12,6 +12,8 @@ import java.util.List;
 
 public class AkademskeGodineSemestriPanel extends JPanel {
     private ProdekanService service;
+    private ProdekanPanel parentPanel;
+    private SemestarController semestarController;
 
     private DefaultListModel<Semestar> listaModel;
     private JList<Semestar> listaSemestara;
@@ -20,26 +22,33 @@ public class AkademskeGodineSemestriPanel extends JPanel {
     private JComboBox<String> semestarComboBox;
     private JButton dodajButton;
     private JButton obrisiButton;
-    private SemestarController semestarController;
-    public AkademskeGodineSemestriPanel(SemestarController semestarController) {
-        this.service = new ProdekanService();
-        this.semestarController = semestarController;
+
+    public AkademskeGodineSemestriPanel(ProdekanPanel parentPanel) {
+        this.parentPanel = parentPanel;
+        this.service = parentPanel.getService();
+        this.semestarController = parentPanel.getSemestarController();
 
         setLayout(new BorderLayout(10, 10));
 
+        JPanel mainContentPanel = new JPanel(new GridLayout(1, 2, 10, 10));
+
+        // Lijevi panel (lista semestara)
         listaModel = new DefaultListModel<>();
         listaSemestara = new JList<>(listaModel);
         listaSemestara.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         JScrollPane listaScroll = new JScrollPane(listaSemestara);
-        listaScroll.setPreferredSize(new Dimension(250, 400));
-        add(listaScroll, BorderLayout.WEST);
+        listaScroll.setBorder(BorderFactory.createTitledBorder("Semestri i akademske godine"));
+        mainContentPanel.add(listaScroll);
 
+        // Desni panel (formular)
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new GridBagLayout());
+        formPanel.setBorder(BorderFactory.createTitledBorder("Upravljanje semestrima"));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(5,5,5,5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.anchor = GridBagConstraints.WEST;
+
         gbc.gridx = 0;
         gbc.gridy = 0;
         formPanel.add(new JLabel("Akademska godina:"), gbc);
@@ -69,46 +78,50 @@ public class AkademskeGodineSemestriPanel extends JPanel {
         gbc.gridy = 3;
         formPanel.add(obrisiButton, gbc);
 
-        add(formPanel, BorderLayout.CENTER);
+        mainContentPanel.add(formPanel);
+
+        add(mainContentPanel, BorderLayout.CENTER);
+
+        JButton backButton = new JButton("Nazad na Meni");
+        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
+
+        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttonWrapper.add(backButton);
+        add(buttonWrapper, BorderLayout.SOUTH);
 
         refreshSemestriLista();
 
         dodajButton.addActionListener(e -> {
-            Integer godina = Integer.valueOf(akademskaGodinaField.getText().trim());
-            String tip = (String) semestarComboBox.getSelectedItem();
-
-            if (godina == null) {
-                JOptionPane.showMessageDialog(this, "Unesite redni broj godine (1, 2, 3...)", "Greška", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            int redniBrojGodine;
             try {
-                redniBrojGodine = godina;
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Godina mora biti broj.", "Greška", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+                String godinaText = akademskaGodinaField.getText().trim();
+                if (godinaText.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Unesite godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                Integer godina = Integer.valueOf(godinaText);
+                String tip = (String) semestarComboBox.getSelectedItem();
 
-            Semestar noviSemestar = new Semestar();
-            noviSemestar.setNaziv(tip);
-            noviSemestar.setAkademskaGodina(godina);
+                Semestar noviSemestar = new Semestar();
+                noviSemestar.setNaziv(tip);
+                noviSemestar.setAkademskaGodina(godina);
 
-            int brojSemestra = (redniBrojGodine - 1) * 2 + (tip.equalsIgnoreCase("Zimski") ? 1 : 2);
-            noviSemestar.setBroj(brojSemestra);
+                int brojSemestra = (godina - 1) * 2 + (tip.equalsIgnoreCase("Zimski") ? 1 : 2);
+                noviSemestar.setBroj(brojSemestra);
 
-            SemestarDTO dto = SemestarMapper.toDTO(noviSemestar);
-            try {
+                SemestarDTO dto = SemestarMapper.toDTO(noviSemestar);
                 semestarController.dodajSemestar(dto);
                 akademskaGodinaField.setText("");
                 semestarComboBox.setSelectedIndex(0);
                 refreshSemestriLista();
+                JOptionPane.showMessageDialog(this, "Semestar je uspješno dodan.");
+                // Osvježi glavni prikaz
+                parentPanel.osvjeziPrikazRasporeda();
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Godina mora biti broj.", "Greška", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Greška prilikom dodavanja: " + ex.getMessage(),
-                        "Greška", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Greška prilikom dodavanja: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
         });
-
 
         obrisiButton.addActionListener(e -> {
             Semestar selektovani = listaSemestara.getSelectedValue();
@@ -128,6 +141,8 @@ public class AkademskeGodineSemestriPanel extends JPanel {
                     semestarController.obrisiSemestar(dto.getId());
                     refreshSemestriLista();
                     JOptionPane.showMessageDialog(this, "Semestar uspješno obrisan.");
+                    // Osvježi glavni prikaz
+                    parentPanel.osvjeziPrikazRasporeda();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(this, "Greška prilikom brisanja: " + ex.getMessage(),
                             "Greška", JOptionPane.ERROR_MESSAGE);
@@ -138,7 +153,8 @@ public class AkademskeGodineSemestriPanel extends JPanel {
 
     private void refreshSemestriLista() {
         listaModel.clear();
-        List<Semestar> semestri = service.getSviSemestri();
+        // Vaša metoda je u SemestarController, pa je treba pozvati preko kontrolera
+        List<Semestar> semestri = semestarController.getSviSemestri();
         for (Semestar s : semestri) {
             listaModel.addElement(s);
         }
@@ -147,5 +163,4 @@ public class AkademskeGodineSemestriPanel extends JPanel {
     public void refresh() {
         refreshSemestriLista();
     }
-
 }

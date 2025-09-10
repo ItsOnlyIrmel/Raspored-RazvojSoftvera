@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 
 public class PredmetiPanel extends JPanel {
 
+    private final ProdekanPanel parentPanel;
     private final PredmetController predmetController;
     private final UsmjerenjeController usmjerenjeController;
     private final SemestarController semestarController;
@@ -45,17 +46,31 @@ public class PredmetiPanel extends JPanel {
 
     private Integer primarnoUsmjerenjeId = null;
     private final Map<Integer, Integer> predmetPrimarnoUsmjerenjeMap = new HashMap<>();
-    public PredmetiPanel(PredmetController pCtrl, UsmjerenjeController uCtrl, SemestarController sCtrl, Runnable onUpdate) {
-        this.predmetController = pCtrl;
-        this.usmjerenjeController = uCtrl;
-        this.semestarController = sCtrl;
-        this.onUpdateSchedule = onUpdate;
-        setLayout(new GridLayout(1, 3, 10, 10));
+
+    public PredmetiPanel(ProdekanPanel parentPanel) {
+        this.parentPanel = parentPanel;
+        this.predmetController = parentPanel.getPredmetController();
+        this.usmjerenjeController = parentPanel.getUsmjerenjeController();
+        this.semestarController = parentPanel.getSemestarController();
+        this.onUpdateSchedule = parentPanel::osvjeziPrikazRasporeda;
+
+        setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        add(createUsmjerenjaPanel());
-        add(createPredmetiPanel());
-        add(createDesniPanelSaTabovima());
+        JPanel mainContentPanel = new JPanel(new GridLayout(1, 3, 10, 10));
+        mainContentPanel.add(createUsmjerenjaPanel());
+        mainContentPanel.add(createPredmetiPanel());
+        mainContentPanel.add(createDesniPanelSaTabovima());
+
+        add(mainContentPanel, BorderLayout.CENTER);
+
+        JButton backButton = new JButton("Nazad na Meni");
+        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
+
+        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttonWrapper.add(backButton);
+        add(buttonWrapper, BorderLayout.SOUTH);
+
         refreshSve();
         desniTabbedPane.setEnabledAt(0, false);
         desniTabbedPane.setEnabledAt(1, false);
@@ -255,6 +270,7 @@ public class PredmetiPanel extends JPanel {
         Integer predmetId = (Integer) predmetiTableModel.getValueAt(predmetRow, 0);
         predmetController.dodajNastavnikaNaPredmet(predmetId, nastavnik.getId());
         updateTimNastavnikaPanel();
+        onUpdateSchedule.run();
     }
 
     private void ukloniNastavnikaIzTima() {
@@ -283,6 +299,7 @@ public class PredmetiPanel extends JPanel {
             try {
                 predmetController.ukloniNastavnikaSaPredmeta(predmetId, nastavnik.getId());
                 updateTimNastavnikaPanel();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -374,11 +391,7 @@ public class PredmetiPanel extends JPanel {
             }
             predmetController.ukloniPovezanostPredmetUsmjerenje(predmetId, usmjerenjeId);
         }
-    }
-
-    private void hideIdColumn(JTable table) {
-        table.getColumnModel().getColumn(0).setMaxWidth(0);
-        table.getColumnModel().getColumn(0).setMinWidth(0);
+        onUpdateSchedule.run();
     }
 
     private void dodajUsmjerenje() {
@@ -390,6 +403,7 @@ public class PredmetiPanel extends JPanel {
             dto.setNaziv(naziv.trim());
             usmjerenjeController.dodaj(dto);
             refreshSve();
+            onUpdateSchedule.run();
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
         }
@@ -410,6 +424,7 @@ public class PredmetiPanel extends JPanel {
         try {
             usmjerenjeController.izmijeni(usmjerenjeId, noviNaziv.trim());
             refreshSve();
+            onUpdateSchedule.run();
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
         }
@@ -429,6 +444,7 @@ public class PredmetiPanel extends JPanel {
             try {
                 usmjerenjeController.obrisi(naziv);
                 refreshSve();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
             }
@@ -460,6 +476,7 @@ public class PredmetiPanel extends JPanel {
             try {
                 predmetController.dodajPredmet(naziv, semestar, usmjerenje.getNaziv());
                 refreshPredmeti();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -490,7 +507,7 @@ public class PredmetiPanel extends JPanel {
             try {
                 predmetController.izmijeniPredmet(selektovani.getNaziv(), selektovani.getSemestar(), nazivPolje.getText().trim(), (Semestar) semestarBox.getSelectedItem());
                 refreshPredmeti();
-                if (onUpdateSchedule != null) onUpdateSchedule.run();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
             }
@@ -511,10 +528,15 @@ public class PredmetiPanel extends JPanel {
             try {
                 predmetController.izbrisiPredmet(naziv, semestar);
                 refreshPredmeti();
+                onUpdateSchedule.run();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Brisanje nije moguće", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
+    private void hideIdColumn(JTable table) {
+        table.getColumnModel().getColumn(0).setMaxWidth(0);
+        table.getColumnModel().getColumn(0).setMinWidth(0);
+    }
 }
