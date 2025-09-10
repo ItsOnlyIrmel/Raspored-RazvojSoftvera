@@ -28,7 +28,7 @@ public class RasporedDAO {
         return em.createQuery("SELECT r FROM Raspored r", Raspored.class).getResultList();
     }
 
-    public List<Raspored> findByNastavnik(Integer id) {
+    public  List<Raspored> findByNastavnik(Integer id) {
         TypedQuery<Raspored> query = em.createQuery(
                 "SELECT r FROM Raspored r WHERE r.nastavnik.id = :id", Raspored.class);
         query.setParameter("id", id);
