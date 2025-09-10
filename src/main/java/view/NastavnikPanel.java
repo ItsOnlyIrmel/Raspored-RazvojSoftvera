@@ -63,13 +63,15 @@ public class NastavnikPanel extends JPanel {
 
         createSchedulePanel();
 
-        JPanel datumControlsPanel = new JPanel();
-        datumControlsPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
+        // === Gornji panel sa odabirom datuma i rasporedom ===
+        JPanel datumControlsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
-        godinaComboBox = new JComboBox<>(new Integer[]{2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026});        mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
-        mjesecComboBox = new JComboBox<>(new String[]{"Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"});
+        godinaComboBox = new JComboBox<>(new Integer[]{2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026});
+        mjesecComboBox = new JComboBox<>(new String[]{
+                "Januar", "Februar", "Mart", "April", "Maj", "Juni",
+                "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"
+        });
         sedmicaComboBox = new JComboBox<>();
-
         prikaziBtn = new JButton("Prikaži raspored");
 
         datumControlsPanel.add(new JLabel("Godina:"));
@@ -84,11 +86,10 @@ public class NastavnikPanel extends JPanel {
         topPanel.add(datumControlsPanel, BorderLayout.NORTH);
         topPanel.add(schedulePanel, BorderLayout.CENTER);
 
-
+// === Donji panel sa dugmadima (brisanje, tema, odjava) ===
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton isprazniRezervacijeBtn = new JButton("🗑 Isprazni moje rezervacije");
-        buttonPanel.add(isprazniRezervacijeBtn);
 
+        JButton isprazniRezervacijeBtn = new JButton("🗑 Isprazni moje rezervacije");
         isprazniRezervacijeBtn.addActionListener(e -> {
             int potvrda = JOptionPane.showConfirmDialog(
                     this,
@@ -107,23 +108,22 @@ public class NastavnikPanel extends JPanel {
                 }
             }
         });
+        buttonPanel.add(isprazniRezervacijeBtn);
 
         JButton logoutBtn = new JButton("Odjavi se");
-        buttonPanel.add(logoutBtn);
-
         logoutBtn.addActionListener(e -> {
             JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
             if (parentFrame != null) {
                 parentFrame.dispose();
-                SwingUtilities.invokeLater(() -> new LoginFrame());
+                SwingUtilities.invokeLater(LoginFrame::new);
             }
         });
+        buttonPanel.add(logoutBtn);
 
         JToggleButton themeToggleBtn = new JToggleButton();
         boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
         themeToggleBtn.setSelected(isDark);
         themeToggleBtn.setText(isDark ? "☀ Svijetla Tema" : "🌙 Tamna Tema");
-
         themeToggleBtn.addActionListener(e -> {
             try {
                 if (themeToggleBtn.isSelected()) {
@@ -145,43 +145,52 @@ public class NastavnikPanel extends JPanel {
 
         add(topPanel, BorderLayout.NORTH);
 
-        JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.setFont(new Font("SansSerif", Font.PLAIN, 12));
+// === Panel sa glavnim akcijama (novi prozori) ===
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
 
-        //createReservationTab(tabbedPane);
-        mineReservationsCheckBox = new JCheckBox("Moje rezervacije");
-        allReservationsCheckBox = new JCheckBox("Sve rezervacije");
-        showAllCheckBox = new JCheckBox("Prikaži raspored");
-        mySubjectsCheckBox = new JCheckBox("Moji predmeti");
-        showAllCheckBox.setSelected(true);
+        JButton kreirajRezBtn = new JButton("Kreiraj Rezervaciju");
+        kreirajRezBtn.addActionListener(e -> {
+            JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
+            ReservationDialog dialog = new ReservationDialog(frame, nastavnik, nastavnikService,
+                    (datum) -> refreshScheduleView(), this::getTrenutniPocetniDatumSedmice);
+            dialog.setVisible(true);
+        });
 
-        ButtonGroup group = new ButtonGroup();
-        group.add(mineReservationsCheckBox);
-        group.add(allReservationsCheckBox);
-        group.add(showAllCheckBox);
-        group.add(mySubjectsCheckBox);
+        JButton filterBtn = new JButton("Filteri");
+        filterBtn.addActionListener(e -> {
+            JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
+            FilterDialog dialog = new FilterDialog(frame, this::refreshScheduleView, (checkboxes) -> {
+                mineReservationsCheckBox = checkboxes[0];
+                allReservationsCheckBox = checkboxes[1];
+                showAllCheckBox = checkboxes[2];
+                mySubjectsCheckBox = checkboxes[3];
+            });
+            dialog.setVisible(true);
+        });
 
-        mineReservationsCheckBox.addActionListener(e -> refreshScheduleView());
-        allReservationsCheckBox.addActionListener(e -> refreshScheduleView());
-        showAllCheckBox.addActionListener(e -> refreshScheduleView());
-        mySubjectsCheckBox.addActionListener(e -> refreshScheduleView());
+        JButton generisiIzvBtn = new JButton("Generiraj Izvještaj");
+        generisiIzvBtn.addActionListener(e -> {
+            JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
+            ReportDialog dialog = new ReportDialog(frame,this);
+            dialog.setVisible(true);
+        });
 
-        createReservationAndFilterTab(tabbedPane);
-        createReportTab(tabbedPane);
-        add(tabbedPane, BorderLayout.CENTER);
+        actionPanel.add(kreirajRezBtn);
+        actionPanel.add(filterBtn);
+        actionPanel.add(generisiIzvBtn);
 
+        add(actionPanel, BorderLayout.CENTER);
+
+// === Inicijalizacija combo box logike ===
         godinaComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
         mjesecComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
         prikaziBtn.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
 
         popuniSedmice(LocalDate.now().getYear(), LocalDate.now().getMonthValue());
-
-        SwingUtilities.invokeLater(() -> {
-            prikaziRasporedZaOdabranuSedmicu();
-        });
+        SwingUtilities.invokeLater(this::prikaziRasporedZaOdabranuSedmicu);
     }
 
-    private void createReservationAndFilterTab(JTabbedPane tabbedPane) {
+        private void createReservationAndFilterTab(JTabbedPane tabbedPane) {
         Consumer<LocalDate> onReservationAdded = (reservationDate) -> {
             if (!reservationDate.isBefore(trenutniPocetniDatumSedmice) && !reservationDate.isAfter(trenutniPocetniDatumSedmice.plusDays(6))) {
                 refreshScheduleView();
@@ -297,27 +306,7 @@ public class NastavnikPanel extends JPanel {
     JComboBox<String> mjesecCombo = new JComboBox<>(mjeseci);
     JTextField godinaField = new JTextField(String.valueOf(java.time.Year.now().getValue()), 6);
 
-    private void createReportTab(JTabbedPane tabbedPane) {
-        JPanel reportTab = new JPanel(new BorderLayout());
-        reportTab.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        inputPanel.add(new JLabel("Mjesec:"));
-        inputPanel.add(mjesecCombo);
-        inputPanel.add(new JLabel("Godina:"));
-        inputPanel.add(godinaField);
-
-        reportTab.add(inputPanel, BorderLayout.NORTH);
-
-        JButton reportButton = new JButton("Generiraj Izvještaj");
-
-        reportButton.addActionListener(e -> generateMonthlyReport());
-
-        JPanel buttonPanel = new JPanel();
-        buttonPanel.add(reportButton);
-        reportTab.add(buttonPanel, BorderLayout.SOUTH);
-
-        tabbedPane.addTab("Generiraj Izvještaj", reportTab);
-    }
     private int mjesecUBroj(String mjesecIme) {
         Map<String, Integer> mapa = new HashMap<>();
         mapa.put("Januar", 1);
@@ -335,17 +324,28 @@ public class NastavnikPanel extends JPanel {
 
         return mapa.getOrDefault(mjesecIme, 1);
     }
-//mjesecni izvjestaj
-    private void generateMonthlyReport() {
+    //mjesecni izvjestaj
+    public void generateMonthlyReport(int mjesec, int godina) {
         try {
-            String mjesecString = (String) mjesecCombo.getSelectedItem();
-            Integer mjesec = mjesecUBroj(mjesecString);
-            int godina = Integer.parseInt(godinaField.getText().trim());
+            String mjesecString = switch (mjesec) {
+                case 1 -> "Januar";
+                case 2 -> "Februar";
+                case 3 -> "Mart";
+                case 4 -> "April";
+                case 5 -> "Maj";
+                case 6 -> "Juni";
+                case 7 -> "Juli";
+                case 8 -> "August";
+                case 9 -> "Septembar";
+                case 10 -> "Oktobar";
+                case 11 -> "Novembar";
+                case 12 -> "Decembar";
+                default -> "Nepoznato";
+            };
 
             List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesece(nastavnik.getId(), mjesec, godina);
             List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
 
-            // File chooser da korisnik sam izabere putanju
             JFileChooser fileChooser = new JFileChooser();
             fileChooser.setDialogTitle("Sačuvaj izvještaj kao");
             fileChooser.setSelectedFile(new java.io.File("izvjestaj_" + nastavnik.getUsername() + "_" + mjesec + "_" + godina + ".pdf"));
@@ -355,27 +355,31 @@ public class NastavnikPanel extends JPanel {
             if (userSelection == JFileChooser.APPROVE_OPTION) {
                 java.io.File fileToSave = fileChooser.getSelectedFile();
 
-                // generiši PDF
-                IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije, fileToSave.getAbsolutePath(), mjesecString, godina);
+                IzvjestajGenerator.generisiIzvjestajPDF(rasporedi, rezervacije,
+                        fileToSave.getAbsolutePath(), mjesecString, godina);
 
-                JOptionPane.showMessageDialog(this, "Izvještaj je uspješno generisan:\n" + fileToSave.getAbsolutePath(), "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Izvještaj je uspješno generisan:\n"
+                        + fileToSave.getAbsolutePath(), "Izvještaj", JOptionPane.INFORMATION_MESSAGE);
 
-                // automatski otvori fajl nakon generisanja
                 if (Desktop.isDesktopSupported()) {
                     Desktop.getDesktop().open(fileToSave);
                 }
             }
-
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Unesite validne numeričke vrijednosti za mjesec i godinu.", "Greška", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                    "Unesite validne numeričke vrijednosti za mjesec i godinu.",
+                    "Greška", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Greška pri generisanju izvještaja:\n" + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                    "Greška pri generisanju izvještaja:\n" + ex.getMessage(),
+                    "Greška", JOptionPane.ERROR_MESSAGE);
             ex.printStackTrace();
         }
     }
 
 
-//funkcije za panele
+
+    //funkcije za panele
     private List<Rezervacija> getFilteredReservations(List<Rezervacija> reservations) {
         return reservations.stream()
                 .filter(rez -> !rez.getDatum().isBefore(trenutniPocetniDatumSedmice) && !rez.getDatum().isAfter(trenutniPocetniDatumSedmice.plusDays(5)))
@@ -485,7 +489,7 @@ public class NastavnikPanel extends JPanel {
             case SUNDAY -> "NEDJELJA";
         };
     }
-        private List<Raspored> getFilteredSchedules(List<Raspored> schedules, LocalDate startOfWeek) {
+    private List<Raspored> getFilteredSchedules(List<Raspored> schedules, LocalDate startOfWeek) {
         // Definiramo dane u sedmici na osnovu početnog datuma sedmice
         Set<String> daniUSedmici = startOfWeek.datesUntil(startOfWeek.plusDays(7))
                 .map(LocalDate::getDayOfWeek)
@@ -551,10 +555,10 @@ public class NastavnikPanel extends JPanel {
             }
         }
     }
-//PANEL za raspored
+    //PANEL za raspored
     private class SchedulePanel extends JPanel {
         private final Nastavnik loggedInNastavnik;
-    private final String[] dani = {"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"};
+        private final String[] dani = {"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"};
         private final int HEADER_HEIGHT = 30;
         private final int HEADER_WIDTH = 80;
         private final int CELL_HEIGHT_PER_SLOT = 45;
@@ -848,8 +852,8 @@ public class NastavnikPanel extends JPanel {
             return -1;
         }
     }
-//PANEL za rezervacije i funkcije ispod dole do kraja
-    private class ReservationPanel extends JPanel {
+    //PANEL za rezervacije i funkcije ispod dole do kraja
+    public static class ReservationPanel extends JPanel {
         private Nastavnik nastavnik;
         private NastavnikService nastavnikService;
         private Consumer<LocalDate> onReservationAdded;

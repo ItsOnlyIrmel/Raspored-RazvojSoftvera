@@ -9,16 +9,14 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.TypedQuery;
 import mapper.RezervacijaMapper;
-import model.Nastavnik;
-import model.Raspored;
-import model.Rezervacija;
-import model.Sala;
+import model.*;
 import util.JPAUtil;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -136,60 +134,60 @@ public class NastavnikService {
             return false;
         }
     }
-/*
-    public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
-        boolean rasporedKonflikt = rasporedDAO.isTimeSlotOccupied(datum, pocetak, kraj, salaId, nastavnikId);
-        boolean rezervacijaKonflikt = rezervacijaDAO.postojiKonflikt(datum, pocetak, kraj, salaId, nastavnikId);
-        return rasporedKonflikt || rezervacijaKonflikt;
+    /*
+        public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
+            boolean rasporedKonflikt = rasporedDAO.isTimeSlotOccupied(datum, pocetak, kraj, salaId, nastavnikId);
+            boolean rezervacijaKonflikt = rezervacijaDAO.postojiKonflikt(datum, pocetak, kraj, salaId, nastavnikId);
+            return rasporedKonflikt || rezervacijaKonflikt;
+        }
+    */
+    public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId) {
+
+
+
+        String jpqlRezervacije = "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
+                "AND r.sala.id = :salaId " +
+                "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj)";
+
+        TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacije, Long.class);
+        queryRezervacije.setParameter("datum", datum);
+        queryRezervacije.setParameter("salaId", salaId);
+        queryRezervacije.setParameter("pocetak", vrijemePocetka);
+        queryRezervacije.setParameter("kraj", vrijemeKraja);
+
+        boolean konfliktURezervacijama = queryRezervacije.getSingleResult() > 0;
+
+        if (konfliktURezervacijama) {
+            System.err.println("Konflikt pronađen: Postoji druga jednokratna rezervacija u isto vrijeme.");
+            return true; // Našli smo konflikt, nema potrebe ići dalje.
+        }
+
+
+
+        // Prvo, moramo dobiti dan u sedmici iz datuma.
+        DayOfWeek danOfWeek = datum.getDayOfWeek();
+        String danUSedmiciString = mapirajDan(danOfWeek); // Pomoćna funkcija
+
+        String jpqlRaspored = "SELECT COUNT(rasp) FROM Raspored rasp WHERE rasp.dan = :dan " +
+                "AND rasp.sala.id = :salaId " +
+                "AND NOT (rasp.vrijemeKraja <= :pocetak OR rasp.vrijemePocetka >= :kraj)";
+
+        TypedQuery<Long> queryRaspored = em.createQuery(jpqlRaspored, Long.class);
+        queryRaspored.setParameter("dan", danUSedmiciString);
+        queryRaspored.setParameter("salaId", salaId);
+        queryRaspored.setParameter("pocetak", vrijemePocetka);
+        queryRaspored.setParameter("kraj", vrijemeKraja);
+
+        boolean konfliktURasporedu = queryRaspored.getSingleResult() > 0;
+
+        if (konfliktURasporedu) {
+            System.err.println("Konflikt pronađen: Postoji stavka u stalnom rasporedu (predavanje/vježbe) u isto vrijeme.");
+            return true;
+        }
+
+        // Ako nismo našli konflikt ni u jednoj tabeli, termin je slobodan.
+        return false;
     }
-*/
-public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId) {
-
-
-
-    String jpqlRezervacije = "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
-            "AND r.sala.id = :salaId " +
-            "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj)";
-
-    TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacije, Long.class);
-    queryRezervacije.setParameter("datum", datum);
-    queryRezervacije.setParameter("salaId", salaId);
-    queryRezervacije.setParameter("pocetak", vrijemePocetka);
-    queryRezervacije.setParameter("kraj", vrijemeKraja);
-
-    boolean konfliktURezervacijama = queryRezervacije.getSingleResult() > 0;
-
-    if (konfliktURezervacijama) {
-        System.err.println("Konflikt pronađen: Postoji druga jednokratna rezervacija u isto vrijeme.");
-        return true; // Našli smo konflikt, nema potrebe ići dalje.
-    }
-
-
-
-    // Prvo, moramo dobiti dan u sedmici iz datuma.
-    DayOfWeek danOfWeek = datum.getDayOfWeek();
-    String danUSedmiciString = mapirajDan(danOfWeek); // Pomoćna funkcija
-
-    String jpqlRaspored = "SELECT COUNT(rasp) FROM Raspored rasp WHERE rasp.dan = :dan " +
-            "AND rasp.sala.id = :salaId " +
-            "AND NOT (rasp.vrijemeKraja <= :pocetak OR rasp.vrijemePocetka >= :kraj)";
-
-    TypedQuery<Long> queryRaspored = em.createQuery(jpqlRaspored, Long.class);
-    queryRaspored.setParameter("dan", danUSedmiciString);
-    queryRaspored.setParameter("salaId", salaId);
-    queryRaspored.setParameter("pocetak", vrijemePocetka);
-    queryRaspored.setParameter("kraj", vrijemeKraja);
-
-    boolean konfliktURasporedu = queryRaspored.getSingleResult() > 0;
-
-    if (konfliktURasporedu) {
-        System.err.println("Konflikt pronađen: Postoji stavka u stalnom rasporedu (predavanje/vježbe) u isto vrijeme.");
-        return true;
-    }
-
-    // Ako nismo našli konflikt ni u jednoj tabeli, termin je slobodan.
-    return false;
-}
 
     public Rezervacija findRezervacijaById(Integer id) {
         return rezervacijaDAO.findById(id);
@@ -238,22 +236,66 @@ public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalT
                 .map(this::mapirajDan)
                 .collect(Collectors.toSet());
     }
-
-    public List<Raspored> getRasporedZaMjesec(int nastavnikId, int mjesec, int godina) {
-        EntityManager em = JPAUtil.getEntityManager();
-        YearMonth ym = YearMonth.of(godina, mjesec);
-        Set<String> daniUMjesecu = getDayNamesForMonth(mjesec, godina);
-
-        return em.createQuery("""
-        SELECT r FROM Raspored r
-        WHERE r.nastavnik.id = :nastavnikId
-        AND r.dan IN :dani
-        ORDER BY r.vrijemePocetka
-        """, Raspored.class)
-                .setParameter("nastavnikId", nastavnikId)
-                .setParameter("dani", daniUMjesecu)
-                .getResultList();
+    private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
+        LocalDate pocetak, kraj;
+        if (semestar.getBroj() % 2 != 0) { // Zimski
+            pocetak = LocalDate.of(akademskaGodina, 10, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 2, 1).with(TemporalAdjusters.lastDayOfMonth());
+        } else { // Ljetni
+            pocetak = LocalDate.of(akademskaGodina + 1, 3, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 9, 30);
+        }
+        return new LocalDate[]{pocetak, kraj};
     }
+    private DayOfWeek konvertujDan(String dan) {
+        return switch (dan) {
+            case "PONEDJELJAK" -> DayOfWeek.MONDAY;
+            case "UTORAK" -> DayOfWeek.TUESDAY;
+            case "SRIJEDA" -> DayOfWeek.WEDNESDAY;
+            case "ČETVRTAK" -> DayOfWeek.THURSDAY;
+            case "PETAK" -> DayOfWeek.FRIDAY;
+            case "SUBOTA" -> DayOfWeek.SATURDAY;
+            default -> throw new IllegalArgumentException("Nepoznat dan.");
+        };
+    }
+
+    public List<Raspored> getRasporedZaMjesece(Integer nastavnikId, int mjesec, int godina) {
+        RasporedDAO rasporedDAO = new RasporedDAO(em);
+        List<Raspored> pravila = rasporedDAO.findByNastavnik(nastavnikId);
+        List<Raspored> rezultat = new ArrayList<>();
+
+        LocalDate prviDanMjeseca = LocalDate.of(godina, mjesec, 1);
+        LocalDate zadnjiDanMjeseca = prviDanMjeseca.withDayOfMonth(prviDanMjeseca.lengthOfMonth());
+
+        for (Raspored pravilo : pravila) {
+            LocalDate[] granice = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
+
+            if (granice[1].isBefore(prviDanMjeseca) || granice[0].isAfter(zadnjiDanMjeseca))
+                continue;
+
+            LocalDate dan = prviDanMjeseca.with(java.time.temporal.TemporalAdjusters.firstInMonth(konvertujDan(pravilo.getDan())));
+            while (!dan.isAfter(zadnjiDanMjeseca)) {
+                if (!dan.isBefore(granice[0]) && !dan.isAfter(granice[1])) {
+                    Raspored kopija = new Raspored();
+                    kopija.setDan(pravilo.getDan());
+                    kopija.setVrijemePocetka(pravilo.getVrijemePocetka());
+                    kopija.setVrijemeKraja(pravilo.getVrijemeKraja());
+                    kopija.setTipCasa(pravilo.getTipCasa());
+                    kopija.setGrupa(pravilo.getGrupa());
+                    kopija.setSala(pravilo.getSala());
+                    kopija.setNastavnik(pravilo.getNastavnik());
+                    kopija.setPredmet(pravilo.getPredmet());
+                    kopija.setAkademskaGodina(pravilo.getAkademskaGodina());
+                    kopija.setDatum(dan);
+                    rezultat.add(kopija);
+                }
+                dan = dan.plusWeeks(1);
+            }
+        }
+        return rezultat;
+    }
+
+
     // Unutar NastavnikService.java
     public List<Raspored> getRasporedZaMjesece(int nastavnikId, int mjesec, int godina) {
         EntityManager em = JPAUtil.getEntityManager();
