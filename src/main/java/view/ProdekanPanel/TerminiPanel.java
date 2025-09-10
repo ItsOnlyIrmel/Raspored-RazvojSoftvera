@@ -41,6 +41,8 @@ public class TerminiPanel extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
+        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
+
         JPanel formPanel = createFormPanel();
         JPanel desniPanel = new JPanel(new BorderLayout());
         miniSchedulePreview = new SchedulePanel(service);
@@ -57,15 +59,7 @@ public class TerminiPanel extends JPanel {
         add(splitPane, BorderLayout.CENTER);
 
         JPanel buttonPanel = createButtonPanel();
-        JPanel backButtonWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton backButton = new JButton("Nazad na Meni");
-        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
-        backButtonWrapper.add(backButton);
-
-        JPanel fullBottomPanel = new JPanel(new BorderLayout());
-        fullBottomPanel.add(backButtonWrapper, BorderLayout.WEST);
-        fullBottomPanel.add(buttonPanel, BorderLayout.EAST);
-        add(fullBottomPanel, BorderLayout.SOUTH);
+        add(buttonPanel, BorderLayout.SOUTH);
 
         ucitajInicijalnePodatke();
         azurirajMiniRaspored();

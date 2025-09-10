@@ -34,19 +34,13 @@ public class TerminiIGrupePanel extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
 
         JPanel mainContentPanel = new JPanel(new BorderLayout(10, 10));
         mainContentPanel.add(createFilterPanel(), BorderLayout.NORTH);
         mainContentPanel.add(createTablePanel(), BorderLayout.CENTER);
 
         add(mainContentPanel, BorderLayout.CENTER);
-
-        JButton backButton = new JButton("Nazad na Meni");
-        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
-
-        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        buttonWrapper.add(backButton);
-        add(buttonWrapper, BorderLayout.SOUTH);
 
         ucitajPredmete();
         ucitajFiltere();

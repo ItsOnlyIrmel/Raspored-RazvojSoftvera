@@ -21,7 +21,6 @@ public class ProdekanPanel extends JPanel {
     private final ZgradaController zgradaController;
     private final SalaController salaController;
     private final NastavnikController nastavnikController;
-    // DODAJTE OVAJ KOD
     private final UsmjerenjeController usmjerenjeController;
 
     private LocalDate trenutniPocetniDatumSedmice;
@@ -60,9 +59,7 @@ public class ProdekanPanel extends JPanel {
         return service;
     }
 
-    // Metode koje su potrebne ostalim panelima
     public void osvjeziPrikazRasporeda() {
-        // Logika za osvježavanje prikaza, morat će se prebaciti u SchedulePanel
     }
 
     public PredmetController getPredmetController() { return predmetController; }
@@ -72,7 +69,6 @@ public class ProdekanPanel extends JPanel {
     public ZgradaController getZgradaController() { return zgradaController; }
     public SalaController getSalaController() { return salaController; }
     public NastavnikController getNastavnikController() { return nastavnikController; }
-    // DODAJTE OVAJ KOD
     public UsmjerenjeController getUsmjerenjeController() { return usmjerenjeController; }
 
     public Prodekan getProdekan() { return prodekan; }
@@ -80,6 +76,5 @@ public class ProdekanPanel extends JPanel {
 
     public void refreshScheduleByDates(LocalDate startDate) {
         this.trenutniPocetniDatumSedmice = startDate;
-        // SchedulePanel.refreshScheduleByDates(startDate); // Ovo moramo proslijediti u SchedulePanel
     }
 }

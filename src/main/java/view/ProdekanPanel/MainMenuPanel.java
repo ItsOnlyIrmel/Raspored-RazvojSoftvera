@@ -16,7 +16,6 @@ public class MainMenuPanel extends JPanel {
         setBackground(new Color(240, 240, 240)); // Svijetlo siva pozadina
         setLayout(new BorderLayout());
 
-        // Panel za naslov
         JPanel headerPanel = new JPanel();
         headerPanel.setBackground(new Color(60, 63, 65)); // Tamna traka na vrhu
         headerPanel.setLayout(new BorderLayout());
@@ -26,7 +25,6 @@ public class MainMenuPanel extends JPanel {
         headerPanel.add(titleLabel, BorderLayout.CENTER);
         headerPanel.setBorder(BorderFactory.createEmptyBorder(20, 0, 20, 0));
 
-        // Dugme za odjavu u gornjem desnom uglu
         JButton logoutBtn = new JButton("Odjavi se");
         logoutBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         logoutBtn.addActionListener(e -> {
@@ -44,14 +42,12 @@ public class MainMenuPanel extends JPanel {
 
         add(headerPanel, BorderLayout.NORTH);
 
-        // Panel za dugmad
         JPanel buttonPanel = new JPanel(new GridBagLayout());
         buttonPanel.setBackground(new Color(240, 240, 240));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(10, 10, 10, 10);
         gbc.fill = GridBagConstraints.BOTH;
 
-        // Definisanje dimenzija dugmadi
         Dimension buttonSize = new Dimension(440, 140);
 
         JButton upravljanjeZgradamaiSalama = createStyledButton("Upravljaj zgradama i salama", new Color(144, 238, 144), buttonSize);
@@ -62,7 +58,6 @@ public class MainMenuPanel extends JPanel {
         JButton dodajTerminBtn = createStyledButton("Upravljaj terminima", new Color(240, 248, 255), buttonSize);
         JButton prikaziRasporedBtn = createStyledButton("Prikaži glavni raspored", new Color(110, 190, 250), buttonSize);
 
-        // Raspored dugmadi u 3x2 grid
         gbc.gridx = 0; gbc.gridy = 0;
         buttonPanel.add(upravljanjeZgradamaiSalama, gbc);
         gbc.gridx = 1; gbc.gridy = 0;
@@ -78,7 +73,6 @@ public class MainMenuPanel extends JPanel {
         gbc.gridx = 1; gbc.gridy = 2;
         buttonPanel.add(dodajTerminBtn, gbc);
 
-        // Dugme za prikaz rasporeda centrirano ispod ostalih
         gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; gbc.weightx = 0; gbc.fill = GridBagConstraints.NONE;
         buttonPanel.add(prikaziRasporedBtn, gbc);
 
@@ -88,7 +82,6 @@ public class MainMenuPanel extends JPanel {
         add(centerPanel, BorderLayout.CENTER);
 
 
-        // Dodavanje ActionListenera
         prikaziRasporedBtn.addActionListener(e -> parentPanel.showPanel(new ScheduleViewPanel(parentPanel)));
         upravljanjeZgradamaiSalama.addActionListener(e -> parentPanel.showPanel(new ZgradeISalePanel(parentPanel)));
         upravljanjePredmetimaBtn.addActionListener(e -> parentPanel.showPanel(new PredmetiPanel(parentPanel)));

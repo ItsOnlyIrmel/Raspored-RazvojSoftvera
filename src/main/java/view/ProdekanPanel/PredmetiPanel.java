@@ -56,6 +56,7 @@ public class PredmetiPanel extends JPanel {
 
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
 
         JPanel mainContentPanel = new JPanel(new GridLayout(1, 3, 10, 10));
         mainContentPanel.add(createUsmjerenjaPanel());
@@ -63,13 +64,6 @@ public class PredmetiPanel extends JPanel {
         mainContentPanel.add(createDesniPanelSaTabovima());
 
         add(mainContentPanel, BorderLayout.CENTER);
-
-        JButton backButton = new JButton("Nazad na Meni");
-        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
-
-        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        buttonWrapper.add(backButton);
-        add(buttonWrapper, BorderLayout.SOUTH);
 
         refreshSve();
         desniTabbedPane.setEnabledAt(0, false);
@@ -105,8 +99,11 @@ public class PredmetiPanel extends JPanel {
         btnPanel.add(izmijeniBtn);
         btnPanel.add(obrisiBtn);
 
-        panel.add(new JScrollPane(usmjerenjaTable), BorderLayout.CENTER);
-        panel.add(btnPanel, BorderLayout.SOUTH);
+        JPanel contentPanel = new JPanel(new BorderLayout());
+        contentPanel.add(new JScrollPane(usmjerenjaTable), BorderLayout.CENTER);
+        contentPanel.add(btnPanel, BorderLayout.SOUTH);
+
+        panel.add(contentPanel, BorderLayout.CENTER);
         return panel;
     }
 
@@ -114,7 +111,6 @@ public class PredmetiPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
         panel.setBorder(new TitledBorder("Predmeti"));
 
-        // Filteri na vrhu
         filterUsmjerenjeBox = new JComboBox<>();
         filterSemestarBox = new JComboBox<>();
         filterUsmjerenjeBox.addActionListener(e -> refreshPredmeti());
@@ -306,94 +302,6 @@ public class PredmetiPanel extends JPanel {
         }
     }
 
-    private void refreshUsmjerenja() {
-        List<UsmjerenjeDTO> usmjerenja = usmjerenjeController.getAll();
-        usmjerenjaTableModel.setRowCount(0);
-        usmjerenja.forEach(u -> usmjerenjaTableModel.addRow(new Object[]{u.getId(), u.getNaziv()}));
-
-        // Ažuriranje filtera
-        filterUsmjerenjeBox.removeAllItems();
-        filterUsmjerenjeBox.addItem(null);
-        usmjerenja.forEach(filterUsmjerenjeBox::addItem);
-    }
-
-    private void refreshSemestriFilter() {
-        filterSemestarBox.removeAllItems();
-        filterSemestarBox.addItem(null);
-        semestarController.getSviSemestri().stream()
-                .sorted(Comparator.comparing(Semestar::getBroj))
-                .forEach(filterSemestarBox::addItem);
-    }
-
-    private void refreshPredmeti() {
-        UsmjerenjeDTO odabranoUsmjerenje = (UsmjerenjeDTO) filterUsmjerenjeBox.getSelectedItem();
-        Semestar odabraniSemestar = (Semestar) filterSemestarBox.getSelectedItem();
-
-        Integer usmjerenjeId = (odabranoUsmjerenje != null) ? odabranoUsmjerenje.getId() : null;
-        Integer semestarId = (odabraniSemestar != null) ? odabraniSemestar.getId() : null;
-
-        List<PredmetDTO> predmeti = predmetController.findPredmeti(usmjerenjeId, semestarId);
-        predmetiTableModel.setRowCount(0);
-        predmeti.forEach(p -> predmetiTableModel.addRow(new Object[]{p.getId(), p.getNaziv(), p.getSemestar()}));
-    }
-
-    private void refreshUsmjerenjaCheckboxList() {
-        usmjerenjaCheckboxes.clear();
-        usmjerenjaCheckboxPanel.removeAll();
-        for (UsmjerenjeDTO u : usmjerenjeController.getAll()) {
-            JCheckBox cb = new JCheckBox(u.getNaziv());
-            usmjerenjaCheckboxes.put(u.getId(), cb);
-            cb.addActionListener(e -> poveziUsmjerenje(u.getId(), cb.isSelected()));
-            usmjerenjaCheckboxPanel.add(cb);
-        }
-        usmjerenjaCheckboxPanel.revalidate();
-        usmjerenjaCheckboxPanel.repaint();
-    }
-
-    private void updateCheckboxesZaPredmet() {
-        usmjerenjaCheckboxes.values().forEach(cb -> cb.setSelected(false));
-        int selectedRow = predmetiTable.getSelectedRow();
-        if (selectedRow == -1) return;
-
-        Integer predmetId = (Integer) predmetiTable.getValueAt(selectedRow, 0);
-        List<UsmjerenjeDTO> povezanaUsmjerenja = predmetController.getUsmjerenjaZaPredmet(predmetId);
-
-        for(UsmjerenjeDTO u : povezanaUsmjerenja) {
-            if(usmjerenjaCheckboxes.containsKey(u.getId())) {
-                usmjerenjaCheckboxes.get(u.getId()).setSelected(true);
-            }
-        }
-    }
-
-    private void poveziUsmjerenje(int usmjerenjeId, boolean isSelected) {
-        int selectedRow = predmetiTable.getSelectedRow();
-        if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Prvo odaberite predmet.");
-            usmjerenjaCheckboxes.get(usmjerenjeId).setSelected(!isSelected); // Vrati na staro
-            return;
-        }
-        Integer predmetId = (Integer) predmetiTable.getValueAt(selectedRow, 0);
-
-        if (isSelected) {
-            predmetController.poveziPredmetIUsmjerenje(predmetId, usmjerenjeId);
-        } else {
-            Integer primarnoUsmjerenjeId = predmetController.getPrimarnoUsmjerenjeId(predmetId);
-
-            if (primarnoUsmjerenjeId != null && primarnoUsmjerenjeId.equals(usmjerenjeId)) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Nije moguće ukloniti primarno usmjerenje sa predmeta!",
-                        "Greška",
-                        JOptionPane.ERROR_MESSAGE
-                );
-                usmjerenjaCheckboxes.get(usmjerenjeId).setSelected(true);
-                return;
-            }
-            predmetController.ukloniPovezanostPredmetUsmjerenje(predmetId, usmjerenjeId);
-        }
-        onUpdateSchedule.run();
-    }
-
     private void dodajUsmjerenje() {
         String naziv = JOptionPane.showInputDialog(this, "Unesite naziv novog usmjerenja:", "Dodaj Usmjerenje", JOptionPane.PLAIN_MESSAGE);
         if (naziv == null || naziv.trim().isEmpty()) return;
@@ -538,5 +446,92 @@ public class PredmetiPanel extends JPanel {
     private void hideIdColumn(JTable table) {
         table.getColumnModel().getColumn(0).setMaxWidth(0);
         table.getColumnModel().getColumn(0).setMinWidth(0);
+    }
+
+    private void refreshUsmjerenja() {
+        List<UsmjerenjeDTO> usmjerenja = usmjerenjeController.getAll();
+        usmjerenjaTableModel.setRowCount(0);
+        usmjerenja.forEach(u -> usmjerenjaTableModel.addRow(new Object[]{u.getId(), u.getNaziv()}));
+
+        filterUsmjerenjeBox.removeAllItems();
+        filterUsmjerenjeBox.addItem(null);
+        usmjerenja.forEach(filterUsmjerenjeBox::addItem);
+    }
+
+    private void refreshSemestriFilter() {
+        filterSemestarBox.removeAllItems();
+        filterSemestarBox.addItem(null);
+        semestarController.getSviSemestri().stream()
+                .sorted(Comparator.comparing(Semestar::getBroj))
+                .forEach(filterSemestarBox::addItem);
+    }
+
+    private void refreshPredmeti() {
+        UsmjerenjeDTO odabranoUsmjerenje = (UsmjerenjeDTO) filterUsmjerenjeBox.getSelectedItem();
+        Semestar odabraniSemestar = (Semestar) filterSemestarBox.getSelectedItem();
+
+        Integer usmjerenjeId = (odabranoUsmjerenje != null) ? odabranoUsmjerenje.getId() : null;
+        Integer semestarId = (odabraniSemestar != null) ? odabraniSemestar.getId() : null;
+
+        List<PredmetDTO> predmeti = predmetController.findPredmeti(usmjerenjeId, semestarId);
+        predmetiTableModel.setRowCount(0);
+        predmeti.forEach(p -> predmetiTableModel.addRow(new Object[]{p.getId(), p.getNaziv(), p.getSemestar()}));
+    }
+
+    private void refreshUsmjerenjaCheckboxList() {
+        usmjerenjaCheckboxes.clear();
+        usmjerenjaCheckboxPanel.removeAll();
+        for (UsmjerenjeDTO u : usmjerenjeController.getAll()) {
+            JCheckBox cb = new JCheckBox(u.getNaziv());
+            usmjerenjaCheckboxes.put(u.getId(), cb);
+            cb.addActionListener(e -> poveziUsmjerenje(u.getId(), cb.isSelected()));
+            usmjerenjaCheckboxPanel.add(cb);
+        }
+        usmjerenjaCheckboxPanel.revalidate();
+        usmjerenjaCheckboxPanel.repaint();
+    }
+
+    private void updateCheckboxesZaPredmet() {
+        usmjerenjaCheckboxes.values().forEach(cb -> cb.setSelected(false));
+        int selectedRow = predmetiTable.getSelectedRow();
+        if (selectedRow == -1) return;
+
+        Integer predmetId = (Integer) predmetiTable.getValueAt(selectedRow, 0);
+        List<UsmjerenjeDTO> povezanaUsmjerenja = predmetController.getUsmjerenjaZaPredmet(predmetId);
+
+        for(UsmjerenjeDTO u : povezanaUsmjerenja) {
+            if(usmjerenjaCheckboxes.containsKey(u.getId())) {
+                usmjerenjaCheckboxes.get(u.getId()).setSelected(true);
+            }
+        }
+    }
+
+    private void poveziUsmjerenje(int usmjerenjeId, boolean isSelected) {
+        int selectedRow = predmetiTable.getSelectedRow();
+        if (selectedRow == -1) {
+            JOptionPane.showMessageDialog(this, "Prvo odaberite predmet.");
+            usmjerenjaCheckboxes.get(usmjerenjeId).setSelected(!isSelected);
+            return;
+        }
+        Integer predmetId = (Integer) predmetiTable.getValueAt(selectedRow, 0);
+
+        if (isSelected) {
+            predmetController.poveziPredmetIUsmjerenje(predmetId, usmjerenjeId);
+        } else {
+            Integer primarnoUsmjerenjeId = predmetController.getPrimarnoUsmjerenjeId(predmetId);
+
+            if (primarnoUsmjerenjeId != null && primarnoUsmjerenjeId.equals(usmjerenjeId)) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Nije moguće ukloniti primarno usmjerenje sa predmeta!",
+                        "Greška",
+                        JOptionPane.ERROR_MESSAGE
+                );
+                usmjerenjaCheckboxes.get(usmjerenjeId).setSelected(true);
+                return;
+            }
+            predmetController.ukloniPovezanostPredmetUsmjerenje(predmetId, usmjerenjeId);
+        }
+        onUpdateSchedule.run();
     }
 }

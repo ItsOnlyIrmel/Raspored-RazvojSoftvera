@@ -46,19 +46,13 @@ public class ZgradeISalePanel extends JPanel {
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
+        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
+
         JPanel mainContentPanel = new JPanel(new GridLayout(1, 2, 20, 0));
         mainContentPanel.add(createZgradePanel());
         mainContentPanel.add(createSalePanel());
 
         add(mainContentPanel, BorderLayout.CENTER);
-
-        JButton backButton = new JButton("Nazad na Meni");
-        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
-
-        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        buttonWrapper.add(backButton);
-        add(buttonWrapper, BorderLayout.SOUTH);
-
         refreshZgrade();
     }
 

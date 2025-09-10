@@ -22,12 +22,12 @@ public class ScheduleViewPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(new Color(240, 240, 240));
 
-        schedulePanel = new SchedulePanel(service);
-        schedulePanel.setBorder(BorderFactory.createTitledBorder("Trenutni raspored"));
-        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
-        schedulePanel.postaviBojeZaTemu(isDark);
+        JPanel topPanelWrapper = new JPanel(new BorderLayout());
 
-        // Kontrole za datum
+        topPanelWrapper.add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
+
+        JPanel controlsAndButtonsPanel = new JPanel(new BorderLayout());
+
         JPanel datumControlsPanel = new JPanel();
         datumControlsPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
         JComboBox<Integer> godinaComboBox = new JComboBox<>(new Integer[]{2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026});
@@ -43,29 +43,28 @@ public class ScheduleViewPanel extends JPanel {
         datumControlsPanel.add(sedmicaComboBox);
         datumControlsPanel.add(prikaziBtn);
 
-        // Dugmad za raspored
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton isprazniBtn = new JButton("🗑 Isprazni raspored");
         JToggleButton themeToggleBtn = new JToggleButton();
+        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
         themeToggleBtn.setSelected(isDark);
         themeToggleBtn.setText(isDark ? "☀ Svijetla Tema" : "Tamna Tema");
 
         buttonPanel.add(isprazniBtn);
         buttonPanel.add(themeToggleBtn);
 
-        JButton backButton = new JButton("Nazad na Meni");
-        buttonPanel.add(backButton);
-        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
+        controlsAndButtonsPanel.add(datumControlsPanel, BorderLayout.NORTH);
+        controlsAndButtonsPanel.add(buttonPanel, BorderLayout.SOUTH);
 
-        // Sastavljanje panela
-        JPanel topPanel = new JPanel(new BorderLayout());
-        topPanel.add(datumControlsPanel, BorderLayout.NORTH);
-        topPanel.add(buttonPanel, BorderLayout.SOUTH);
+        topPanelWrapper.add(controlsAndButtonsPanel, BorderLayout.CENTER);
 
-        add(topPanel, BorderLayout.NORTH);
+        add(topPanelWrapper, BorderLayout.NORTH);
+
+        schedulePanel = new SchedulePanel(service);
+        schedulePanel.setBorder(BorderFactory.createTitledBorder("Trenutni raspored"));
+        schedulePanel.postaviBojeZaTemu(isDark);
         add(schedulePanel, BorderLayout.CENTER);
 
-        // Listeners za kontrolu
         isprazniBtn.addActionListener(e -> {
             int potvrda = JOptionPane.showConfirmDialog(
                     this,

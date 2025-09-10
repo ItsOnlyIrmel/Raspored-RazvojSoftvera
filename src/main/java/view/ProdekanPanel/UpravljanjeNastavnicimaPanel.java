@@ -30,6 +30,7 @@ public class UpravljanjeNastavnicimaPanel extends JPanel {
 
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
 
         JPanel mainContentPanel = new JPanel(new BorderLayout(10, 10));
         mainContentPanel.add(createFilterPanel(), BorderLayout.NORTH);
@@ -37,13 +38,6 @@ public class UpravljanjeNastavnicimaPanel extends JPanel {
         mainContentPanel.add(createButtonPanel(), BorderLayout.SOUTH);
 
         add(mainContentPanel, BorderLayout.CENTER);
-
-        JButton backButton = new JButton("Nazad na Meni");
-        backButton.addActionListener(e -> parentPanel.showPanel(new MainMenuPanel(parentPanel)));
-
-        JPanel buttonWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        buttonWrapper.add(backButton);
-        add(buttonWrapper, BorderLayout.SOUTH);
 
         ucitajUsmjerenjaUFilter();
         refreshTable();
@@ -103,6 +97,8 @@ public class UpravljanjeNastavnicimaPanel extends JPanel {
                 Integer id = (Integer) tableModel.getValueAt(modelRow, 0);
                 Nastavnik nastavnik = service.getNastavnikById(id);
                 prikaziDialogZaNastavnika(nastavnik);
+            } else {
+                JOptionPane.showMessageDialog(this, "Molimo Vas, prvo odaberite nastavnika iz tabele.", "Info", JOptionPane.INFORMATION_MESSAGE);
             }
         });
         obrisiBtn.addActionListener(e -> {
