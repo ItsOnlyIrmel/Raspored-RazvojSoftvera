@@ -75,4 +75,32 @@ public class NastavnikMainMenuPanel extends JPanel {
         button.setBorder(BorderFactory.createLineBorder(color.darker()));
         return button;
     }
+    public void postaviBojeZaTemu(boolean isDark) {
+        Color fg = isDark ? Color.WHITE : Color.BLACK;
+        setForeground(fg);
+        setBackground(isDark ? Color.decode("#2b2b2b") : Color.WHITE);
+
+        for (Component c : getComponents()) {
+            if (c instanceof JButton btn) {
+                btn.setForeground(fg); // prisilno postavi tekst na bijelo/crno
+            }
+        }
+        repaint();
+        revalidate();
+    }
+
+
+    private void promijeniBojuDugmadi(Container container, Color textColor) {
+        for (Component c : container.getComponents()) {
+            if (c instanceof JButton btn) {
+                btn.setForeground(textColor);
+            } else if (c instanceof Container innerContainer) {
+                promijeniBojuDugmadi(innerContainer, textColor);
+            }
+        }
+    }
+
+
+
+
 }

@@ -50,6 +50,9 @@ public class NastavnikPanel extends JPanel {
     private JComboBox<Integer> sedmicaComboBox;
     private JButton prikaziBtn;
 
+    private JToggleButton themeToggleBtn;
+
+
 
     public FilterPanel filterPanel;
 
@@ -101,6 +104,36 @@ public class NastavnikPanel extends JPanel {
 
         // --- Gornji panel sa datumima ---
         JPanel datumControlsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+
+        // --- Dugme za promjenu teme ---
+        themeToggleBtn = new JToggleButton();
+        boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
+
+        themeToggleBtn.setSelected(isDark);
+        themeToggleBtn.setText(isDark ? "☀ Svijetla Tema" : "Tamna Tema");
+
+        themeToggleBtn.addActionListener(e -> {
+            try {
+                if (themeToggleBtn.isSelected()) {
+                    UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatDarkLaf());
+                    themeToggleBtn.setText("☀ Svijetla Tema");
+                } else {
+                    UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatLightLaf());
+                    themeToggleBtn.setText("Tamna Tema");
+                }
+
+                JFrame topFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+                SwingUtilities.updateComponentTreeUI(topFrame);
+
+                // Ponovo postavi boje nakon update-a
+                schedulePanel.postaviBojeZaTemu(themeToggleBtn.isSelected());
+                recolorButtons(centralniPanel, themeToggleBtn.isSelected());
+
+            } catch (Exception ex) {
+                System.err.println("Greška prilikom promjene teme: " + ex.getMessage());
+            }
+        });
+
         godinaComboBox = new JComboBox<>(new Integer[]{2023, 2024, 2025, 2026});
         mjesecComboBox = new JComboBox<>(new String[]{
                 "Januar", "Februar", "Mart", "April", "Maj", "Juni",
@@ -116,14 +149,11 @@ public class NastavnikPanel extends JPanel {
         datumControlsPanel.add(new JLabel("Sedmica:"));
         datumControlsPanel.add(sedmicaComboBox);
         datumControlsPanel.add(prikaziBtn);
-
+        datumControlsPanel.add(themeToggleBtn);
         rasporedWrapper.add(datumControlsPanel, BorderLayout.NORTH);
 
-
         // --- Panel sa filterima ---
-        filterPanel = new FilterPanel(this::refreshScheduleView); // Prosljeđujemo metodu kao callback
-
-
+        filterPanel = new FilterPanel(this::refreshScheduleView);
 
         rasporedWrapper.add(schedulePanel, BorderLayout.CENTER);
         rasporedWrapper.add(filterPanel, BorderLayout.SOUTH);
@@ -137,10 +167,40 @@ public class NastavnikPanel extends JPanel {
         godinaComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
         mjesecComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
 
-        // --- Inicijalno popuni sedmice i prikazi trenutnu sedmicu ---
+        // --- Inicijalno popuni sedmice i prikaži trenutnu sedmicu ---
         popuniSedmice(LocalDate.now().getYear(), LocalDate.now().getMonthValue());
         SwingUtilities.invokeLater(this::prikaziRasporedZaOdabranuSedmicu);
+        schedulePanel.postaviBojeZaTemu(isDark);
+
+        // Primijeni boju na dugmad odmah
+        recolorButtons(centralniPanel, isDark);
     }
+
+    // Rekurzivno prolazi sve komponente i mijenja boju teksta na dugmadima
+    private void recolorButtons(Container container, boolean isDark) {
+        Color fg = isDark ? Color.WHITE : Color.BLACK;
+
+        UIManager.put("Button.foreground", fg); // nametni svima
+        UIManager.put("ToggleButton.foreground", fg);
+
+        for (Component c : container.getComponents()) {
+            if (c instanceof JButton btn) {
+                btn.setForeground(fg);
+                btn.setContentAreaFilled(true); // osigurava da FlatLaf ne koristi "ghost" stil
+                btn.setOpaque(true);
+                btn.repaint();
+            } else if (c instanceof JToggleButton toggle) {
+                toggle.setForeground(fg);
+                toggle.setOpaque(true);
+                toggle.repaint();
+            } else if (c instanceof Container nested) {
+                recolorButtons(nested, isDark);
+            }
+        }
+    }
+
+
+
 
 
 
