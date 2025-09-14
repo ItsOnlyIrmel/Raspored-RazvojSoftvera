@@ -10,6 +10,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.ItemListener;
+import java.io.File;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -48,6 +49,8 @@ public class StudentPanel extends JPanel {
     private CheckBoxList zgradaFilter;
     private CheckBoxList salaFilter;
     private CheckBoxList rezervacijaFilter;
+
+    private List<Object> trenutnoPrikazaniTermini = new ArrayList<>();
 
     private boolean isInitializing = true;
 
@@ -262,9 +265,61 @@ public class StudentPanel extends JPanel {
         JButton filtrirajBtn = new JButton("🔍 Filtriraj");
         buttonPanel.add(filtrirajBtn);
         filtrirajBtn.addActionListener(e -> filtriraj());
+
+        JButton generisiPdfBtn = new JButton("📄 Generiši PDF");
+        buttonPanel.add(generisiPdfBtn);
+        generisiPdfBtn.addActionListener(e -> generisiPdf());
+
         return buttonPanel;
     }
 
+    private void generisiPdf() {
+        StringBuilder naslovBuilder = new StringBuilder("Raspored");
+        Integer kalendarskaGodina = (Integer) godinaComboBox.getSelectedItem();
+        Month mjesec = (Month) mjesecComboBox.getSelectedItem();
+        if (kalendarskaGodina != null && mjesec != null) {
+            int akademskaGodina = (mjesec.getValue() < 9) ? kalendarskaGodina - 1 : kalendarskaGodina;
+
+            if (godinaStudijaBox.getSelectedItem() instanceof Integer) {
+                naslovBuilder.append(" za ").append(godinaStudijaBox.getSelectedItem()).append(". godinu studija");
+            }
+            if (usmjerenjeBox.getSelectedItem() instanceof Usmjerenje) {
+                naslovBuilder.append(", ").append(((Usmjerenje) usmjerenjeBox.getSelectedItem()).getNaziv());
+            }
+            if (semestarBox.getSelectedItem() instanceof Semestar) {
+                naslovBuilder.append(", ").append(((Semestar) semestarBox.getSelectedItem()).getNaziv());
+            }
+            naslovBuilder.append(" semestar (Ak. god. ").append(akademskaGodina).append("/").append(akademskaGodina + 1).append(")");
+        }
+
+
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Sačuvaj PDF rasporeda");
+        fileChooser.setSelectedFile(new File("raspored.pdf"));
+
+        int userSelection = fileChooser.showSaveDialog(this);
+
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            File fileToSave = fileChooser.getSelectedFile();
+            if (!fileToSave.getName().toLowerCase().endsWith(".pdf")) {
+                fileToSave = new File(fileToSave.getParentFile(), fileToSave.getName() + ".pdf");
+            }
+
+            try {
+                PDFScheduleService pdfService = new PDFScheduleService();
+                pdfService.generisiPdfSaSlike(this.schedulePanel, naslovBuilder.toString(), fileToSave);
+
+                JOptionPane.showMessageDialog(this, "PDF je uspješno generisan!", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+
+                if (Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().open(fileToSave);
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this, "Došlo je do greške prilikom generisanja PDF-a:\n" + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
     private void setupDatePickers() {
         int currentYear = LocalDate.now().getYear();
         IntStream.rangeClosed(currentYear - 6, currentYear + 6).forEach(godinaComboBox::addItem);
@@ -448,7 +503,7 @@ public class StudentPanel extends JPanel {
 
             terminiZaPrikaz.add(virtuelniTermin);
         }
-
+        this.trenutnoPrikazaniTermini = terminiZaPrikaz;
         refreshSchedule(terminiZaPrikaz);
     }
 
@@ -728,7 +783,7 @@ public class StudentPanel extends JPanel {
                             terminPanel.setOpaque(true);
                             terminPanel.setToolTipText(tooltipText);
                             JLabel label = new JLabel(displayText, SwingConstants.CENTER);
-                            label.setFont(new Font("SansSerif", Font.PLAIN, 10));
+                            label.setFont(new Font("SansSerif", Font.PLAIN, 12));
                             label.setForeground(bojaTeksta);
                             terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
                             terminPanel.setBounds(x, y, w, h);
