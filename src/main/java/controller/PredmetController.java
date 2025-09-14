@@ -55,7 +55,7 @@ public class PredmetController {
         service.ukloniPovezanostPredmetUsmjerenje(predmetId, usmjerenjeId);
     }
 
-    public List<PredmetDTO> findPredmeti(Integer usmjerenjeId, Integer semestarId){
+    public List<Predmet> findPredmeti(Integer usmjerenjeId, Integer semestarId){
         return service.findPredmeti(usmjerenjeId, semestarId);
     }
 

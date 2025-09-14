@@ -1262,41 +1262,31 @@ public class ProdekanService {
         }
     }
 
-    public List<PredmetDTO> findPredmeti(Integer usmjerenjeId, Integer semestarId) {
+    public List<Predmet> findPredmeti(Integer godinaStudija, Integer usmjerenjeId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            StringBuilder sb = new StringBuilder("SELECT DISTINCT p FROM Predmet p " + "LEFT JOIN FETCH p.nastavnici ");
+            StringBuilder jpql = new StringBuilder("SELECT DISTINCT p FROM Predmet p JOIN p.semestar s LEFT JOIN p.usmjerenja u WHERE 1=1 ");
+
+            if (godinaStudija != null) {
+                jpql.append("AND s.broj = :godinaStudija ");
+            }
             if (usmjerenjeId != null) {
-                sb.append("JOIN p.usmjerenja u ");
+                jpql.append("AND u.id = :usmjerenjeId ");
             }
-            sb.append("WHERE 1=1 ");
+            jpql.append("ORDER BY p.naziv");
 
-            if (usmjerenjeId != null) {
-                sb.append("AND u.id = :usmjerenjeId ");
+            TypedQuery<Predmet> query = em.createQuery(jpql.toString(), Predmet.class);
+
+            if (godinaStudija != null) {
+                query.setParameter("godinaStudija", godinaStudija);
             }
-            if (semestarId != null) {
-                sb.append("AND p.semestar.id = :semestarId ");
-            }
-            sb.append("ORDER BY p.naziv");
-
-            TypedQuery<Predmet> query = em.createQuery(sb.toString(), Predmet.class);
-
             if (usmjerenjeId != null) {
                 query.setParameter("usmjerenjeId", usmjerenjeId);
             }
-            if (semestarId != null) {
-                query.setParameter("semestarId", semestarId);
-            }
 
-            List<Predmet> rezultati = query.getResultList();
-
-            return rezultati.stream()
-                    .map(PredmetMapper::toDTO)
-                    .collect(Collectors.toList());
+            return query.getResultList();
         } finally {
-            if (em != null && em.isOpen()) {
-                em.close();
-            }
+            if (em != null && em.isOpen()) em.close();
         }
     }
 
