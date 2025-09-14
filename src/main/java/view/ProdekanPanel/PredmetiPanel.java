@@ -6,6 +6,7 @@ import controller.UsmjerenjeController;
 import dto.PredmetDTO;
 import dto.UsmjerenjeDTO;
 import model.Nastavnik;
+import model.Predmet;
 import model.Semestar;
 
 import javax.swing.*;
@@ -473,7 +474,7 @@ public class PredmetiPanel extends JPanel {
         Integer usmjerenjeId = (odabranoUsmjerenje != null) ? odabranoUsmjerenje.getId() : null;
         Integer semestarId = (odabraniSemestar != null) ? odabraniSemestar.getId() : null;
 
-        List<PredmetDTO> predmeti = predmetController.findPredmeti(usmjerenjeId, semestarId);
+        List<Predmet> predmeti = predmetController.findPredmeti(usmjerenjeId, semestarId);
         predmetiTableModel.setRowCount(0);
         predmeti.forEach(p -> predmetiTableModel.addRow(new Object[]{p.getId(), p.getNaziv(), p.getSemestar()}));
     }
