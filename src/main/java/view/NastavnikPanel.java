@@ -158,6 +158,7 @@ public class NastavnikPanel extends JPanel {
         });
 
         godinaComboBox = new JComboBox<>(new Integer[]{2023, 2024, 2025, 2026});
+        godinaComboBox.setSelectedIndex(0);
         mjesecComboBox = new JComboBox<>(new String[]{
                 "Januar", "Februar", "Mart", "April", "Maj", "Juni",
                 "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"
@@ -1014,6 +1015,30 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
             salaComboBox = new JComboBox<>();
             String[] opcije = { "Nadoknada", "Simpozij", "Odbrana diplomskog rada", "Seminar", "Other"};
             svrhaBox = new JComboBox<>(opcije);
+
+            svrhaBox.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    String odabrano = (String) svrhaBox.getSelectedItem();
+
+                    if ("Other".equals(odabrano)) {
+                        String customText = JOptionPane.showInputDialog(
+                                SwingUtilities.getWindowAncestor(ReservationPanel.this),
+                                "Unesite opis:",
+                                "Nova svrha rezervacije", //OVDJE ide naslov prozora
+                                JOptionPane.PLAIN_MESSAGE
+                        );
+
+                        if (customText != null && !customText.trim().isEmpty()) {
+                            svrhaBox.insertItemAt(customText, svrhaBox.getItemCount() - 1);
+                            svrhaBox.setSelectedItem(customText);
+                        } else {
+                            svrhaBox.setSelectedIndex(0);
+                        }
+                    }
+                }
+            });
+            JScrollPane svrhaScrollPane = new JScrollPane(svrhaBox);
             dodajRezervacijuBtn = new JButton("Dodaj Rezervaciju");
 
             // Dodavanje komponenti na panel
