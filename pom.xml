@@ -13,12 +13,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
-    <repositories>
-        <repository>
-            <id>mysql-repo</id>
-            <url>https://repo.mysql.com/maven/</url>
-        </repository>
-    </repositories>
+
 
     <dependencies>
         <!-- JPA API -->
@@ -62,6 +57,15 @@
             <artifactId>flatlaf</artifactId>
             <version>3.4.1</version>
         </dependency>
+
+        <dependency>
+            <groupId>org.jdatepicker</groupId>
+            <artifactId>jdatepicker</artifactId>
+            <version>1.3.4</version>
+        </dependency>
+
+
+
 
         <!-- H2 -->
         <dependency>

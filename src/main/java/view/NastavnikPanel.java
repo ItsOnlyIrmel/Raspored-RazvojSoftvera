@@ -1,5 +1,28 @@
 package view;
 
+import dto.RezervacijaDTO;
+import model.Nastavnik;
+import model.Sala;
+import service.NastavnikService;
+import org.jdatepicker.impl.JDatePanelImpl;
+import org.jdatepicker.impl.JDatePickerImpl;
+import org.jdatepicker.impl.UtilDateModel;
+
+import javax.swing.*;
+import java.awt.*;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Properties;
+import java.util.function.Consumer;
+
 import controller.RezervacijaController;
 import model.*;
 import service.IzvjestajGenerator;
@@ -65,14 +88,14 @@ public class NastavnikPanel extends JPanel {
 
         setLayout(new BorderLayout());
 
-        // === HEADER ===
+        //HEADER
         NastavnikHeaderPanel headerPanel = new NastavnikHeaderPanel(
                 this::prikaziMainMenu,
                 this::prikaziRasporedPanel
         );
         add(headerPanel, BorderLayout.NORTH);
 
-        // === CENTRALNI PANEL (mijenja se) ===
+        //  CENTRALNI PANEL (mijenja se)
         centralniPanel = new JPanel(new BorderLayout());
         add(centralniPanel, BorderLayout.CENTER);
 
@@ -102,10 +125,10 @@ public class NastavnikPanel extends JPanel {
         // Kreiraj SchedulePanel
         schedulePanel = new SchedulePanel(nastavnik);
 
-        // --- Gornji panel sa datumima ---
+        //  Gornji panel sa datumima
         JPanel datumControlsPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
-        // --- Dugme za promjenu teme ---
+        //  Dugme za promjenu teme
         themeToggleBtn = new JToggleButton();
         boolean isDark = com.formdev.flatlaf.FlatLaf.isLafDark();
 
@@ -152,7 +175,7 @@ public class NastavnikPanel extends JPanel {
         datumControlsPanel.add(themeToggleBtn);
         rasporedWrapper.add(datumControlsPanel, BorderLayout.NORTH);
 
-        // --- Panel sa filterima ---
+        // Panel sa filterima
         filterPanel = new FilterPanel(this::refreshScheduleView);
 
         rasporedWrapper.add(schedulePanel, BorderLayout.CENTER);
@@ -162,12 +185,12 @@ public class NastavnikPanel extends JPanel {
         centralniPanel.revalidate();
         centralniPanel.repaint();
 
-        // --- Eventi ---
+        //  Eventi
         prikaziBtn.addActionListener(e -> prikaziRasporedZaOdabranuSedmicu());
         godinaComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
         mjesecComboBox.addActionListener(e -> popuniSedmice((int) godinaComboBox.getSelectedItem(), mjesecComboBox.getSelectedIndex() + 1));
 
-        // --- Inicijalno popuni sedmice i prikaži trenutnu sedmicu ---
+        //  popuni sedmice i prikazi trenutnu sedmicu
         popuniSedmice(LocalDate.now().getYear(), LocalDate.now().getMonthValue());
         SwingUtilities.invokeLater(this::prikaziRasporedZaOdabranuSedmicu);
         schedulePanel.postaviBojeZaTemu(isDark);
@@ -176,17 +199,17 @@ public class NastavnikPanel extends JPanel {
         recolorButtons(centralniPanel, isDark);
     }
 
-    // Rekurzivno prolazi sve komponente i mijenja boju teksta na dugmadima
+
     private void recolorButtons(Container container, boolean isDark) {
         Color fg = isDark ? Color.WHITE : Color.BLACK;
 
-        UIManager.put("Button.foreground", fg); // nametni svima
+        UIManager.put("Button.foreground", fg);
         UIManager.put("ToggleButton.foreground", fg);
 
         for (Component c : container.getComponents()) {
             if (c instanceof JButton btn) {
                 btn.setForeground(fg);
-                btn.setContentAreaFilled(true); // osigurava da FlatLaf ne koristi "ghost" stil
+                btn.setContentAreaFilled(true);
                 btn.setOpaque(true);
                 btn.repaint();
             } else if (c instanceof JToggleButton toggle) {
@@ -206,8 +229,9 @@ public class NastavnikPanel extends JPanel {
 
     private void otvoriReservationDialog() {
         JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
+        // Pozivamo novi konstruktor sa samo 4 argumenta
         ReservationDialog dialog = new ReservationDialog(frame, nastavnik, nastavnikService,
-                (datum) -> refreshScheduleView(), this::getTrenutniPocetniDatumSedmice);
+                (datum) -> refreshScheduleView());
         dialog.setVisible(true);
     }
 
@@ -941,22 +965,24 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
         private Nastavnik nastavnik;
         private NastavnikService nastavnikService;
         private Consumer<LocalDate> onReservationAdded;
+
+        // --- NOVE UI KOMPONENTE ---
+        private JDatePickerImpl datePicker; // Umjesto JSpinner-a za datum
+        private JSpinner vrijemePocetkaSpinner; // Umjesto JTextField-a
+        private JSpinner vrijemeKrajaSpinner;   // Umjesto JTextField-a
+
         private JComboBox<String> salaComboBox;
-        private JComboBox<String> danComboBox;
-        private Supplier<LocalDate> pocetniDatumProvider;
-        private JTextField vrijemePocetkaField;
-        private JTextField vrijemeKrajaField;
         private JComboBox<String> svrhaBox;
         private JButton dodajRezervacijuBtn;
 
-        public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Consumer<LocalDate> onReservationAdded, Supplier<LocalDate> pocetniDatumProvider) {
+        public ReservationPanel(Nastavnik nastavnik, NastavnikService nastavnikService, Consumer<LocalDate> onReservationAdded) {
             this.nastavnik = nastavnik;
             this.nastavnikService = nastavnikService;
             this.onReservationAdded = onReservationAdded;
-            this.pocetniDatumProvider = pocetniDatumProvider;
             setupUI();
             loadSale();
         }
+
         private void setupUI() {
             setLayout(new GridBagLayout());
             setBorder(BorderFactory.createTitledBorder("Kreiraj Rezervaciju"));
@@ -965,110 +991,93 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
             gbc.insets = new Insets(5, 5, 5, 5);
             gbc.fill = GridBagConstraints.HORIZONTAL;
 
+            // --- ODABIR DATUMA (JDatePicker) ---
+            UtilDateModel model = new UtilDateModel();
+            model.setSelected(true); // Današnji datum je selektovan
+            Properties p = new Properties();
+            p.put("text.today", "Danas");
+            p.put("text.month", "Mjesec");
+            p.put("text.year", "Godina");
+            JDatePanelImpl datePanel = new JDatePanelImpl(model, p);
+            datePicker = new JDatePickerImpl(datePanel, new DateLabelFormatter());
+
+            // --- ODABIR VREMENA (JSpinner sa listom) ---
+            List<String> timeSlots = generateTimeSlots(15); // Generiše termine na svakih 15 min
+            SpinnerListModel pocetakModel = new SpinnerListModel(timeSlots);
+            SpinnerListModel krajModel = new SpinnerListModel(timeSlots);
+            vrijemePocetkaSpinner = new JSpinner(pocetakModel);
+            vrijemeKrajaSpinner = new JSpinner(krajModel);
+            vrijemePocetkaSpinner.setValue("08:00"); // Početna vrijednost
+            vrijemeKrajaSpinner.setValue("10:00");   // Početna vrijednost
+
+            // Ostale komponente
             salaComboBox = new JComboBox<>();
-            String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
-            danComboBox = new JComboBox<>(dani);
-            vrijemePocetkaField = new JTextField("08:00", 5);
-            vrijemeKrajaField = new JTextField("10:00", 5);
             String[] opcije = { "Nadoknada", "Simpozij", "Odbrana diplomskog rada", "Seminar", "Other"};
             svrhaBox = new JComboBox<>(opcije);
-            svrhaBox.addActionListener(new ActionListener() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    String odabrano = (String) svrhaBox.getSelectedItem();
-
-                    if ("Other".equals(odabrano)) {
-                        String customText = JOptionPane.showInputDialog(this, "Unesite opis:");
-                        if (customText != null && !customText.trim().isEmpty()) {
-                            svrhaBox.insertItemAt(customText, svrhaBox.getItemCount() - 1);
-                            svrhaBox.setSelectedItem(customText);
-                        } else {
-                            svrhaBox.setSelectedIndex(0);
-                        }
-                    }
-                }
-            });
-            JScrollPane svrhaScrollPane = new JScrollPane(svrhaBox);
             dodajRezervacijuBtn = new JButton("Dodaj Rezervaciju");
-            dodajRezervacijuBtn.setPreferredSize(new Dimension(200, 30));
 
-            gbc.gridx = 0;
-            gbc.gridy = 0;
-            gbc.anchor = GridBagConstraints.EAST;
+            // Dodavanje komponenti na panel
+            gbc.gridx = 0; gbc.gridy = 0; gbc.anchor = GridBagConstraints.EAST;
             add(new JLabel("Sala:"), gbc);
-            gbc.gridy = 1;
-            add(new JLabel("Dan:"), gbc);
-            gbc.gridy = 2;
-            add(new JLabel("Vrijeme početka (HH:mm):"), gbc);
-            gbc.gridy = 3;
-            add(new JLabel("Vrijeme kraja (HH:mm):"), gbc);
-            gbc.gridy = 4;
-            add(new JLabel("Svrha:"), gbc);
+            gbc.gridy = 1; add(new JLabel("Datum:"), gbc);
+            gbc.gridy = 2; add(new JLabel("Vrijeme početka:"), gbc);
+            gbc.gridy = 3; add(new JLabel("Vrijeme kraja:"), gbc);
+            gbc.gridy = 4; add(new JLabel("Svrha:"), gbc);
 
-            gbc.gridx = 1;
-            gbc.gridy = 0;
-            gbc.anchor = GridBagConstraints.WEST;
+            gbc.gridx = 1; gbc.gridy = 0; gbc.anchor = GridBagConstraints.WEST;
             add(salaComboBox, gbc);
-            gbc.gridy = 1;
-            add(danComboBox, gbc);
-            gbc.gridy = 2;
-            add(vrijemePocetkaField, gbc);
-            gbc.gridy = 3;
-            add(vrijemeKrajaField, gbc);
-            gbc.gridy = 4;
-            gbc.fill = GridBagConstraints.BOTH;
-            gbc.weighty = 1.0;
-            add(svrhaScrollPane, gbc);
+            gbc.gridy = 1; add(datePicker, gbc);
+            gbc.gridy = 2; add(vrijemePocetkaSpinner, gbc);
+            gbc.gridy = 3; add(vrijemeKrajaSpinner, gbc);
+            gbc.gridy = 4; add(svrhaBox, gbc);
 
-            gbc.gridx = 0;
-            gbc.gridy = 5;
-            gbc.gridwidth = 2;
-            gbc.fill = GridBagConstraints.NONE;
-            gbc.anchor = GridBagConstraints.CENTER;
-            gbc.weighty = 0;
+            gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2; gbc.fill = GridBagConstraints.NONE;
+            gbc.anchor = GridBagConstraints.CENTER; gbc.insets = new Insets(15, 5, 5, 5);
             add(dodajRezervacijuBtn, gbc);
 
             dodajRezervacijuBtn.addActionListener(e -> dodajRezervaciju());
+        }
 
+        private List<String> generateTimeSlots(int intervalUMinutama) {
+            List<String> slots = new ArrayList<>();
+            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+            LocalTime time = LocalTime.of(8, 0);
+            LocalTime endTime = LocalTime.of(20, 0);
+            while (time.isBefore(endTime.plusMinutes(1))) {
+                slots.add(time.format(timeFormatter));
+                time = time.plusMinutes(intervalUMinutama);
+            }
+            return slots;
         }
 
         private void loadSale() {
-            List<model.Sala> sale = nastavnikService.getSveSale();
+            List<Sala> sale = nastavnikService.getSveSale();
             salaComboBox.removeAllItems();
             sale.forEach(s -> salaComboBox.addItem(s.getNaziv()));
         }
 
         private void dodajRezervaciju() {
             try {
-                String odabraniDan = (String) danComboBox.getSelectedItem();
-                if (odabraniDan == null) {
-                    JOptionPane.showMessageDialog(this, "Odaberite dan u sedmici.", "Greška", JOptionPane.ERROR_MESSAGE);
+                // Čitanje vrijednosti iz novih komponenti
+                java.util.Date selectedDate = (java.util.Date) datePicker.getModel().getValue();
+                if (selectedDate == null) {
+                    JOptionPane.showMessageDialog(this, "Odaberite datum.", "Greška", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
+                LocalDate datum = selectedDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
 
-                LocalDate pocetniDatumSedmice = pocetniDatumProvider.get();
-                int danIndex = -1;
-                String[] dani = {"PON", "UTO", "SRI", "ČET", "PET", "SUB"};
-                for(int i = 0; i < dani.length; i++) {
-                    if(dani[i].equalsIgnoreCase(odabraniDan)) {
-                        danIndex = i;
-                        break;
-                    }
-                }
+                LocalTime pocetak = LocalTime.parse((String) vrijemePocetkaSpinner.getValue());
+                LocalTime kraj = LocalTime.parse((String) vrijemeKrajaSpinner.getValue());
 
-                LocalDate datum = pocetniDatumSedmice.plusDays(danIndex);
-
-                LocalTime pocetak = LocalTime.parse(vrijemePocetkaField.getText().trim());
-                LocalTime kraj = LocalTime.parse(vrijemeKrajaField.getText().trim());
-                String svrha = (String)svrhaBox.getSelectedItem();
+                String svrha = (String) svrhaBox.getSelectedItem();
                 String odabranaSalaNaziv = (String) salaComboBox.getSelectedItem();
 
-                if (pocetak.isAfter(kraj) || pocetak.equals(kraj) || pocetak.isBefore(LocalTime.of(8, 0)) || kraj.isAfter(LocalTime.of(20, 0))) {
-                    JOptionPane.showMessageDialog(this, "Pogrešno uneseno vrijeme. Vrijeme mora biti između 08:00 i 20:00.", "Greška", JOptionPane.ERROR_MESSAGE);
+                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                    JOptionPane.showMessageDialog(this, "Vrijeme početka mora biti prije vremena kraja.", "Greška", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
 
-                model.Sala odabranaSala = nastavnikService.getSalaByNaziv(odabranaSalaNaziv);
+                Sala odabranaSala = nastavnikService.getSalaByNaziv(odabranaSalaNaziv);
                 if (odabranaSala == null) {
                     JOptionPane.showMessageDialog(this, "Sala nije pronađena.", "Greška", JOptionPane.ERROR_MESSAGE);
                     return;
@@ -1086,24 +1095,36 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
                 if (success) {
                     JOptionPane.showMessageDialog(this, "Rezervacija je uspješno dodana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
                     onReservationAdded.accept(datum);
+                    SwingUtilities.getWindowAncestor(this).dispose();
                 } else {
-                    JOptionPane.showMessageDialog(this, "Greška pri dodavanju rezervacije.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Greška pri dodavanju rezervacije. Provjerite da li je termin zauzet.", "Greška", JOptionPane.ERROR_MESSAGE);
                 }
 
             } catch (DateTimeParseException dtpe) {
-                JOptionPane.showMessageDialog(this, "Neispravan format vremena. Očekivani format: HH:mm.", "Greška", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Neispravan format vremena.", "Greška", JOptionPane.ERROR_MESSAGE);
             }
         }
 
+        // Pomoćna klasa za formatiranje datuma u JDatePicker-u
+        public static class DateLabelFormatter extends JFormattedTextField.AbstractFormatter {
+            private final String datePattern = "dd.MM.yyyy";
+            private final SimpleDateFormat dateFormatter = new SimpleDateFormat(datePattern);
 
+            @Override
+            public Object stringToValue(String text) throws ParseException {
+                return dateFormatter.parseObject(text);
+            }
+
+            @Override
+            public String valueToString(Object value) throws ParseException {
+                if (value != null) {
+                    Calendar cal = (Calendar) value;
+                    return dateFormatter.format(cal.getTime());
+                }
+                return "";
+            }
+        }
     }
-
-
-
-
-
-
-// Ovdje ostaju tvoje postojeće metode: popuniSedmice, prikaziRasporedZaOdabranuSedmicu, refreshScheduleView, getTrenutniPocetniDatumSedmice ...
 }
 
 
