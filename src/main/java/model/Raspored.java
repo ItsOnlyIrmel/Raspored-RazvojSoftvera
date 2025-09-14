@@ -18,10 +18,10 @@ public class Raspored {
     private String dan;
 
     @Column(name = "vrijeme_pocetka", nullable = false)
-    private LocalTime vrijemePocetka;
+    private LocalTime vrijeme_pocetka;
 
     @Column(name = "vrijeme_kraja", nullable = false)
-    private LocalTime vrijemeKraja;
+    private LocalTime vrijeme_kraja;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tip_casa", nullable = false)
@@ -50,8 +50,8 @@ public class Raspored {
     public void setDatum(LocalDate datum) { this.datum = datum; }
 
     public void setDan(String dan) { this.dan = dan; }
-    public void setVrijemePocetka(LocalTime pocetak) { this.vrijemePocetka = pocetak; }
-    public void setVrijemeKraja(LocalTime kraj) { this.vrijemeKraja = kraj; }
+    public void setVrijemePocetka(LocalTime pocetak) { this.vrijeme_pocetka = pocetak; }
+    public void setVrijemeKraja(LocalTime kraj) { this.vrijeme_kraja = kraj; }
     public void setSala(Sala sala) { this.sala = sala; }
     public void setGrupa(Grupa grupa) { this.grupa = grupa; }
     public void setTipCasa(TipGrupe tipCasa) { this.tipCasa = tipCasa; }
@@ -60,8 +60,8 @@ public class Raspored {
 
     public Integer getId() { return id; }
     public String getDan() { return dan; }
-    public LocalTime getVrijemePocetka() { return vrijemePocetka; }
-    public LocalTime getVrijemeKraja() { return vrijemeKraja; }
+    public LocalTime getVrijemePocetka() { return vrijeme_pocetka; }
+    public LocalTime getVrijemeKraja() { return vrijeme_kraja; }
     public TipGrupe getTipCasa() { return tipCasa; }
     public Sala getSala() { return sala; }
     public Grupa getGrupa() { return grupa; }

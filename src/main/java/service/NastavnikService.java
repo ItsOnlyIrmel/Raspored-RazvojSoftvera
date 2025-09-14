@@ -142,51 +142,83 @@ public class NastavnikService {
         }
     */
     public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StringBuilder jpqlRezervacijeBuilder = new StringBuilder(
+                    "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
+                            "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj) " +
+                            "AND ("
+            );
+            jpqlRezervacijeBuilder.append("r.sala.id = :salaId");
+            if (nastavnikId != null) {
+                jpqlRezervacijeBuilder.append(" OR r.nastavnik.id = :nastavnikId");
+            }
+            jpqlRezervacijeBuilder.append(")");
+
+            TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacijeBuilder.toString(), Long.class);
+            queryRezervacije.setParameter("datum", datum);
+            queryRezervacije.setParameter("salaId", salaId);
+            queryRezervacije.setParameter("pocetak", vrijemePocetka);
+            queryRezervacije.setParameter("kraj", vrijemeKraja);
+            if (nastavnikId != null) {
+                queryRezervacije.setParameter("nastavnikId", nastavnikId);
+            }
+
+            if (queryRezervacije.getSingleResult() > 0) {
+                System.err.println("Konflikt pronađen: Sala ili nastavnik su već zauzeti drugom rezervacijom u to vrijeme.");
+                return true;
+            }
 
 
+            DayOfWeek danOfWeek = datum.getDayOfWeek();
+            String danUSedmiciString = mapirajDan(danOfWeek);
+            if (danUSedmiciString == null) return false;
 
-        String jpqlRezervacije = "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
-                "AND r.sala.id = :salaId " +
-                "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj)";
+            //Sva pravila koja su potencijalni konflikt (isti dan, vrijeme, sala/nastavnik)
+            StringBuilder jpqlRasporedBuilder = new StringBuilder(
+                    // Vraćamo cijele objekte, a ne samo COUNT
+                    "SELECT rasp FROM Raspored rasp WHERE rasp.dan = :dan " +
+                            "AND NOT (rasp.vrijeme_kraja <= :pocetak OR rasp.vrijeme_pocetka >= :kraj) " +
+                            "AND ("
+            );
+            jpqlRasporedBuilder.append("rasp.sala.id = :salaId");
+            if (nastavnikId != null) {
+                jpqlRasporedBuilder.append(" OR rasp.nastavnik.id = :nastavnikId");
+            }
+            jpqlRasporedBuilder.append(")");
 
-        TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacije, Long.class);
-        queryRezervacije.setParameter("datum", datum);
-        queryRezervacije.setParameter("salaId", salaId);
-        queryRezervacije.setParameter("pocetak", vrijemePocetka);
-        queryRezervacije.setParameter("kraj", vrijemeKraja);
+            TypedQuery<Raspored> queryRaspored = em.createQuery(jpqlRasporedBuilder.toString(), Raspored.class);
+            queryRaspored.setParameter("dan", danUSedmiciString);
+            queryRaspored.setParameter("salaId", salaId);
+            queryRaspored.setParameter("pocetak", vrijemePocetka);
+            queryRaspored.setParameter("kraj", vrijemeKraja);
+            if (nastavnikId != null) {
+                queryRaspored.setParameter("nastavnikId", nastavnikId);
+            }
 
-        boolean konfliktURezervacijama = queryRezervacije.getSingleResult() > 0;
+            List<Raspored> potencijalniKonflikti = queryRaspored.getResultList();
 
-        if (konfliktURezervacijama) {
-            System.err.println("Konflikt pronađen: Postoji druga jednokratna rezervacija u isto vrijeme.");
-            return true; // Našli smo konflikt, nema potrebe ići dalje.
+            if (potencijalniKonflikti.isEmpty()) {
+                return false;
+            }
+
+            //Provjera da li je datum rezervacije unutar granica semestra za svaki potencijalni konflikt
+            for (Raspored pravilo : potencijalniKonflikti) {
+                LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
+
+                if (!datum.isBefore(graniceSemestra[0]) && !datum.isAfter(graniceSemestra[1])) {
+                    System.err.println("Konflikt pronađen: Termin se poklapa sa stavkom iz stalnog rasporeda koja je aktivna na taj datum.");
+                    return true;
+                }
+            }
+
+            return false;
+
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
-
-
-
-        // Prvo, moramo dobiti dan u sedmici iz datuma.
-        DayOfWeek danOfWeek = datum.getDayOfWeek();
-        String danUSedmiciString = mapirajDan(danOfWeek); // Pomoćna funkcija
-
-        String jpqlRaspored = "SELECT COUNT(rasp) FROM Raspored rasp WHERE rasp.dan = :dan " +
-                "AND rasp.sala.id = :salaId " +
-                "AND NOT (rasp.vrijemeKraja <= :pocetak OR rasp.vrijemePocetka >= :kraj)";
-
-        TypedQuery<Long> queryRaspored = em.createQuery(jpqlRaspored, Long.class);
-        queryRaspored.setParameter("dan", danUSedmiciString);
-        queryRaspored.setParameter("salaId", salaId);
-        queryRaspored.setParameter("pocetak", vrijemePocetka);
-        queryRaspored.setParameter("kraj", vrijemeKraja);
-
-        boolean konfliktURasporedu = queryRaspored.getSingleResult() > 0;
-
-        if (konfliktURasporedu) {
-            System.err.println("Konflikt pronađen: Postoji stavka u stalnom rasporedu (predavanje/vježbe) u isto vrijeme.");
-            return true;
-        }
-
-        // Ako nismo našli konflikt ni u jednoj tabeli, termin je slobodan.
-        return false;
     }
 
     public Rezervacija findRezervacijaById(Integer id) {
@@ -238,12 +270,16 @@ public class NastavnikService {
     }
     private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
         LocalDate pocetak, kraj;
-        if (semestar.getBroj() % 2 != 0) { // Zimski
+        if (semestar.getNaziv().equalsIgnoreCase("Zimski")) {
+            // Zimski semestar počinje 1. oktobra
             pocetak = LocalDate.of(akademskaGodina, 10, 1);
-            kraj = LocalDate.of(akademskaGodina + 1, 2, 1).with(TemporalAdjusters.lastDayOfMonth());
-        } else { // Ljetni
-            pocetak = LocalDate.of(akademskaGodina + 1, 3, 1);
-            kraj = LocalDate.of(akademskaGodina + 1, 9, 30);
+            // a završava 31. januara
+            kraj = LocalDate.of(akademskaGodina + 1, 1, 31);
+        } else {
+            // Ljetni semestar počinje 15. februara sljedeće kalendarske godine
+            pocetak = LocalDate.of(akademskaGodina + 1, 2, 15);
+            // a završava 31. maja te godine
+            kraj = LocalDate.of(akademskaGodina + 1, 5, 31);
         }
         return new LocalDate[]{pocetak, kraj};
     }

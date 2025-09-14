@@ -85,6 +85,10 @@ public class NastavnikPanel extends JPanel {
         this.prodekanService = new ProdekanService();
         this.rezervacijaController = new RezervacijaController(this.nastavnikService, this.nastavnik.getId());
         this.trenutniPocetniDatumSedmice = LocalDate.now().with(DayOfWeek.MONDAY);
+        this.godinaComboBox = new JComboBox<>();
+        this.mjesecComboBox = new JComboBox<>();
+        this.sedmicaComboBox = new JComboBox<>();
+        this.filterPanel = new FilterPanel(this::refreshScheduleView);
 
         setLayout(new BorderLayout());
 
@@ -100,6 +104,7 @@ public class NastavnikPanel extends JPanel {
         add(centralniPanel, BorderLayout.CENTER);
 
         // Prvo prikažemo glavni meni
+        createSchedulePanel();
         prikaziMainMenu();
     }
 
@@ -1122,7 +1127,7 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
                     onReservationAdded.accept(datum);
                     SwingUtilities.getWindowAncestor(this).dispose();
                 } else {
-                    JOptionPane.showMessageDialog(this, "Greška pri dodavanju rezervacije. Provjerite da li je termin zauzet.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "Greška pri dodavanju rezervacije. Provjerite da li je termin ili sala zauzeta.", "Greška", JOptionPane.ERROR_MESSAGE);
                 }
 
             } catch (DateTimeParseException dtpe) {
