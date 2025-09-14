@@ -5,17 +5,41 @@ import java.awt.*;
 
 public class NastavnikMainMenuPanel extends JPanel {
 
-    public NastavnikMainMenuPanel(Runnable showScheduleAction, Runnable openReservationDialogAction, Runnable openReportDialogAction) {
+    public NastavnikMainMenuPanel(Runnable showScheduleAction,
+                                  Runnable openReservationDialogAction,
+                                  Runnable openReportDialogAction) {
         setLayout(new BorderLayout());
         setBackground(new Color(240, 240, 240));
 
-        // Naslov
-        JLabel titleLabel = new JLabel("GLAVNI MENI", SwingConstants.CENTER);
-        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 28));
-        titleLabel.setBorder(BorderFactory.createEmptyBorder(20, 0, 20, 0));
-        add(titleLabel, BorderLayout.NORTH);
+        // === HEADER PANEL SA ODJAVOM ===
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(new Color(60, 63, 65)); // tamna traka
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 10, 15, 10));
 
-        // Panel sa dugmadima
+        JLabel titleLabel = new JLabel("Dobrodošli, Nastavniče", SwingConstants.CENTER);
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        headerPanel.add(titleLabel, BorderLayout.CENTER);
+
+        JButton logoutBtn = new JButton("Odjavi se");
+        logoutBtn.setFocusPainted(false);
+        logoutBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        logoutBtn.addActionListener(e -> {
+            JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+            if (parentFrame != null) {
+                parentFrame.dispose();
+                SwingUtilities.invokeLater(LoginFrame::new);
+            }
+        });
+
+        JPanel logoutPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        logoutPanel.setBackground(new Color(60, 63, 65));
+        logoutPanel.add(logoutBtn);
+        headerPanel.add(logoutPanel, BorderLayout.EAST);
+
+        add(headerPanel, BorderLayout.NORTH);
+
+        // === CENTRALNI PANEL SA GLAVNIM OPCIJAMA ===
         JPanel buttonPanel = new JPanel(new GridBagLayout());
         buttonPanel.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
@@ -27,7 +51,6 @@ public class NastavnikMainMenuPanel extends JPanel {
         JButton rezervacijaBtn = createStyledButton("Kreiraj rezervaciju", new Color(144, 238, 144), buttonSize);
         JButton izvjestajBtn = createStyledButton("Generiši izvještaj", new Color(255, 182, 193), buttonSize);
 
-        // Povezivanje dugmadi sa proslijeđenim akcijama
         rasporedBtn.addActionListener(e -> showScheduleAction.run());
         rezervacijaBtn.addActionListener(e -> openReservationDialogAction.run());
         izvjestajBtn.addActionListener(e -> openReportDialogAction.run());
@@ -40,7 +63,6 @@ public class NastavnikMainMenuPanel extends JPanel {
         gbc.gridy = 2;
         buttonPanel.add(izvjestajBtn, gbc);
 
-        // Dodajemo panel sa dugmadima u centar glavnog panela
         add(buttonPanel, BorderLayout.CENTER);
     }
 
