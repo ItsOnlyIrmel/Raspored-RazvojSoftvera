@@ -137,6 +137,7 @@ public class StudentPanel extends JPanel {
 
         setupDatePickers();
         isInitializing = false;
+        azurirajSadrzajDonjihFiltera();
         filtriraj();
     }
 
@@ -145,10 +146,13 @@ public class StudentPanel extends JPanel {
 
         Integer godina = (Integer) godinaStudijaBox.getSelectedItem();
         Usmjerenje usmjerenje = (Usmjerenje) usmjerenjeBox.getSelectedItem();
-
-        List<Predmet> filtriraniPredmeti = service.findPredmeti(godina, usmjerenje != null ? usmjerenje.getId() : null);
-
+        Semestar semestar = (Semestar) semestarBox.getSelectedItem();
+        List<Predmet> filtriraniPredmeti = service.findPredmeti(godina, usmjerenje != null ? usmjerenje.getId() : null, semestar != null ? semestar.getBroj() : null);
+        List<Grupa> filtriraneGrupe = service.findGrupe(semestar != null ? semestar.getBroj() : null);
+        List<Nastavnik> filtriraniNastavnici = service.findNastavniciByUsmjerenje(usmjerenje != null ? usmjerenje.getId() : null);
         predmetFilter.setItems(filtriraniPredmeti);
+        grupaFilter.setItems(filtriraneGrupe);
+        nastavnikFilter.setItems(filtriraniNastavnici);
     }
 
     private JPanel createAdvancedFiltersPanel() {
