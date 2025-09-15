@@ -43,13 +43,17 @@ public class TerminiPanel extends JPanel {
 
         add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
 
+        weekSelector = new WeekSelectorPanel(LocalDate.now().getYear(), this.service, (odabraniDatum) -> {
+            Integer usmjerenjeId = weekSelector.getSelectedUsmjerenjeId();
+            Integer semestarBroj = weekSelector.getSelectedSemestarBroj();
+            miniSchedulePreview.refreshScheduleByDates(odabraniDatum, usmjerenjeId, semestarBroj);
+        });
+
         JPanel formPanel = createFormPanel();
         JPanel desniPanel = new JPanel(new BorderLayout());
         miniSchedulePreview = new SchedulePanel(service);
         miniSchedulePreview.setBorder(new TitledBorder("Pregled Sedmice"));
-        weekSelector = new WeekSelectorPanel(LocalDate.now().getYear(), (odabraniDatum) -> {
-            miniSchedulePreview.refreshScheduleByDates(odabraniDatum);
-        });
+
         desniPanel.add(weekSelector, BorderLayout.NORTH);
         desniPanel.add(new JScrollPane(miniSchedulePreview), BorderLayout.CENTER);
 

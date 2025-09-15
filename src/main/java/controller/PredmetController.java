@@ -71,8 +71,8 @@ public class PredmetController {
         return service.getNastavniciZaPredmet(predmetId);
     }
 
-    public List<Nastavnik> findNastavnici(String searchTerm) {
-        return service.findNastavnici(searchTerm);
+    public List<Nastavnik> findNastavnici(Integer predmetId, String searchTerm) {
+        return service.findNastavnici(predmetId, searchTerm);
     }
 
     public void dodajNastavnikaNaPredmet(Integer predmetId, Integer id) {

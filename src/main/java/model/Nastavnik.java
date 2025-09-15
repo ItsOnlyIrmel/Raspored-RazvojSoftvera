@@ -51,7 +51,7 @@ public class Nastavnik extends Korisnik {
 
     @Override
     public String toString() {
-        return ime + " " + prezime;
+        return ime + " " + prezime + ", " + zvanje;
     }
 
 

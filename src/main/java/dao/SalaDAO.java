@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
+import model.Raspored;
 import model.Sala;
 import model.Zgrada;
 import util.JPAUtil;
@@ -165,6 +166,28 @@ public class SalaDAO {
                         + "' već postoji sala s nazivom '" + noviNaziv + "'.");
             }
 
+            Integer stariKapacitet = sala.getKapacitet();
+            // Provjeru vršimo samo ako se kapacitet smanjuje
+            if (noviKapacitet < stariKapacitet) {
+                TypedQuery<Raspored> konfliktQuery = em.createQuery(
+                        "SELECT r FROM Raspored r WHERE r.sala = :sala AND r.grupa.brojStudenata > :noviKapacitet",
+                        Raspored.class
+                );
+                konfliktQuery.setParameter("sala", sala);
+                konfliktQuery.setParameter("noviKapacitet", noviKapacitet);
+
+                List<Raspored> konfliktniTermini = konfliktQuery.getResultList();
+
+                if (!konfliktniTermini.isEmpty()) {
+                    StringBuilder errorMessage = new StringBuilder("Smanjenje kapaciteta nije moguće. Sljedeći termini imaju više studenata od novog kapaciteta (" + noviKapacitet + "):\n");
+                    for (Raspored termin : konfliktniTermini) {
+                        errorMessage.append("- Predmet: ").append(termin.getPredmet().getNaziv())
+                                .append(", Grupa: ").append(termin.getGrupa().getOznaka())
+                                .append(" (").append(termin.getGrupa().getBrojStudenata()).append(" studenata)\n");
+                    }
+                    throw new IllegalArgumentException(errorMessage.toString());
+                }
+            }
             sala.setNaziv(noviNaziv);
             sala.setKapacitet(noviKapacitet);
 

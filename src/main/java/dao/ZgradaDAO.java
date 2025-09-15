@@ -119,7 +119,7 @@ public class ZgradaDAO {
                     .getSingleResult();
 
             if (count > 0) {
-                throw new IllegalArgumentException("Zgrada sa nazivom '" + z.getNaziv()
+                throw new IllegalArgumentException("Zgrada sa nazivom '" + noviNaziv
                         + "' već postoji.");
             }
 

@@ -13,13 +13,10 @@ public class SalaController {
         service.dodajZgraduISalu(dto);
     }
 
-    public void izbrisiSalu(SalaDTO dto){
-        service.izbrisiSalu(dto.getNaziv());
+    public void izbrisiSalu(Integer salaId){
+        service.izbrisiSalu(salaId);
     }
 
-    public void izmijeniSalu(String stariNaziv, String noviNaziv){
-        service.izmijeniSalu(stariNaziv, noviNaziv);
-    }
     public void izbrisiSalu(String nazivZgrade, String nazivSale) {
         if (nazivZgrade == null || nazivZgrade.isBlank() || nazivSale == null || nazivSale.isBlank()) {
             System.err.println("Naziv zgrade i sale ne mogu biti prazni.");

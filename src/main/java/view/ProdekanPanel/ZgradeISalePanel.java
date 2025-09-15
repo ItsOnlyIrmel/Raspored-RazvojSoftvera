@@ -359,7 +359,6 @@ public class ZgradeISalePanel extends JPanel {
         panel.add(kapacitetSpinner);
 
         int result = JOptionPane.showConfirmDialog(this, panel, "Izmijeni salu", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-
         if (result == JOptionPane.OK_OPTION) {
             String noviNaziv = nazivField.getText().trim();
             int noviKapacitet = (Integer) kapacitetSpinner.getValue();
@@ -394,25 +393,28 @@ public class ZgradeISalePanel extends JPanel {
         }
         Integer salaId = (Integer) saleTable.getValueAt(selectedRow, 0);
         String naziv = (String) saleTable.getValueAt(selectedRow, 1);
-
-        int potvrda = JOptionPane.showConfirmDialog(this, "Da li ste sigurni da želite obrisati salu '" + naziv + "'?", "Potvrda brisanja", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        int potvrda = JOptionPane.showConfirmDialog(this,
+                "Da li ste sigurni da želite obrisati salu '" + naziv + "'?",
+                "Potvrda brisanja",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
 
         if (potvrda == JOptionPane.YES_OPTION) {
             try {
-                SalaDTO dto = new SalaDTO();
-                dto.setId(salaId);
-                dto.setNaziv(naziv);
-                salaController.izbrisiSalu(dto); // Kontroler prima ID
-                JOptionPane.showMessageDialog(
-                        this,
+                salaController.izbrisiSalu(salaId);
+
+                JOptionPane.showMessageDialog(this,
                         "Sala '" + naziv + "' je uspješno obrisana.",
                         "Uspjeh",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
+                        JOptionPane.INFORMATION_MESSAGE);
+
                 refreshSale();
                 onUpdateSchedule.run();
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                        "Greška pri brisanju: " + ex.getMessage(),
+                        "Greška",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }

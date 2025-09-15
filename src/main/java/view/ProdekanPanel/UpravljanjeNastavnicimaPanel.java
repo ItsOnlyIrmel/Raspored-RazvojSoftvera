@@ -176,6 +176,12 @@ public class UpravljanjeNastavnicimaPanel extends JPanel {
                 } else {
                     dto.setId(postojeciNastavnik.getId());
                     controller.azurirajNastavnika(dto);
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "Nastavnik uspješno izmijenjen.",
+                            "Uspjeh",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
                 }
 
                 ucitajUsmjerenjaUFilter();

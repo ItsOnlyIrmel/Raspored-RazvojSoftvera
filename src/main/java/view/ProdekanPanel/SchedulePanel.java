@@ -204,6 +204,65 @@ public class SchedulePanel extends JPanel {
         repaint();
     }
 
+    public void refreshScheduleByDates(LocalDate startDate, Integer usmjerenjeId, Integer semestarBroj) {
+        if (startDate == null) {
+            removeAll();
+            revalidate();
+            repaint();
+            return;
+        }
+
+        this.pocetniDatumPrikaza = startDate;
+        removeAll();
+        nacrtajPrazanRaspored();
+
+        LocalDate pocetakSedmice = startDate.with(DayOfWeek.MONDAY);
+        LocalDate krajSedmice = pocetakSedmice.plusDays(6);
+
+        List<Object> terminiIzBaze = prodekanService.findTerminiForPreview(pocetakSedmice, krajSedmice, usmjerenjeId, semestarBroj);
+
+        List<Object> terminiZaPrikaz = new ArrayList<>();
+
+        terminiIzBaze.stream()
+                .filter(t -> t instanceof Rezervacija)
+                .forEach(terminiZaPrikaz::add);
+
+        // Kreiramo virtuelne termine iz pravila
+        terminiIzBaze.stream()
+                .filter(t -> t instanceof Raspored)
+                .map(t -> (Raspored) t)
+                .forEach(pravilo -> {
+                    LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
+                    if (pocetakSedmice.isAfter(graniceSemestra[1]) || krajSedmice.isBefore(graniceSemestra[0])) {
+                        return; // Preskačemo pravilo ako nije u semestru
+                    }
+
+                    DayOfWeek danPravila = konvertujDan(pravilo.getDan());
+                    LocalDate datumTermina = pocetakSedmice.with(danPravila);
+
+                    if (!datumTermina.isAfter(krajSedmice) && !datumTermina.isBefore(graniceSemestra[0]) && !datumTermina.isAfter(graniceSemestra[1])) {
+                        Raspored virtuelniTermin = new Raspored();
+                        virtuelniTermin.setId(pravilo.getId());
+                        virtuelniTermin.setDan(pravilo.getDan());
+                        virtuelniTermin.setVrijemePocetka(pravilo.getVrijemePocetka());
+                        virtuelniTermin.setVrijemeKraja(pravilo.getVrijemeKraja());
+                        virtuelniTermin.setTipCasa(pravilo.getTipCasa());
+                        virtuelniTermin.setGrupa(pravilo.getGrupa());
+                        virtuelniTermin.setSala(pravilo.getSala());
+                        virtuelniTermin.setNastavnik(pravilo.getNastavnik());
+                        virtuelniTermin.setPredmet(pravilo.getPredmet());
+                        virtuelniTermin.setAkademskaGodina(pravilo.getAkademskaGodina());
+
+                        virtuelniTermin.setDatum(datumTermina);
+                        terminiZaPrikaz.add(virtuelniTermin);
+                    }
+                });
+
+        renderRaspored(terminiZaPrikaz);
+        revalidate();
+        repaint();
+    }
+
     private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
         LocalDate pocetak, kraj;
         if (semestar.getBroj() % 2 != 0) { // Zimski
@@ -263,7 +322,7 @@ public class SchedulePanel extends JPanel {
                 datumTermina = ((Rezervacija) r).getDatum();
             }
             int idx = datumTermina.getDayOfWeek().getValue() - 1;
-            if (idx != -1) {
+            if (idx >= 0 && idx < 6) {
                 danToTermini.get(idx).add(r);
             }
         }
