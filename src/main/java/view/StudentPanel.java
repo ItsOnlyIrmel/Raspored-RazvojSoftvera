@@ -224,14 +224,15 @@ public class StudentPanel extends JPanel {
 
     private JPanel createButtonPanel() {
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton logoutBtn = new JButton("🔒 Odjavi se");
-        buttonPanel.add(logoutBtn);
-        logoutBtn.addActionListener(e -> {
-            JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
-            if (parentFrame != null) {
-                parentFrame.dispose();
-                SwingUtilities.invokeLater(() -> new LoginFrame());
-            }
+        JButton filtrirajBtn = new JButton("🔍 Filtriraj");
+        buttonPanel.add(filtrirajBtn);
+        filtrirajBtn.addActionListener(e -> filtriraj());
+
+        JButton resetujFiltereBtn = new JButton("↩️ Resetuj filtere");
+        buttonPanel.add(resetujFiltereBtn);
+        resetujFiltereBtn.addActionListener(e -> {
+            resetFilters();
+            filtriraj();
         });
 
         JToggleButton themeToggleBtn = new JToggleButton();
@@ -255,20 +256,19 @@ public class StudentPanel extends JPanel {
         });
         buttonPanel.add(themeToggleBtn);
 
-        JButton resetujFiltereBtn = new JButton("↩️ Resetuj filtere");
-        buttonPanel.add(resetujFiltereBtn);
-        resetujFiltereBtn.addActionListener(e -> {
-            resetFilters();
-            filtriraj();
-        });
-
-        JButton filtrirajBtn = new JButton("🔍 Filtriraj");
-        buttonPanel.add(filtrirajBtn);
-        filtrirajBtn.addActionListener(e -> filtriraj());
-
         JButton generisiPdfBtn = new JButton("📄 Generiši PDF");
         buttonPanel.add(generisiPdfBtn);
         generisiPdfBtn.addActionListener(e -> generisiPdf());
+
+        JButton logoutBtn = new JButton("🔒 Odjavi se");
+        buttonPanel.add(logoutBtn);
+        logoutBtn.addActionListener(e -> {
+            JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
+            if (parentFrame != null) {
+                parentFrame.dispose();
+                SwingUtilities.invokeLater(() -> new LoginFrame());
+            }
+        });
 
         return buttonPanel;
     }
@@ -292,10 +292,25 @@ public class StudentPanel extends JPanel {
             naslovBuilder.append(" semestar (Ak. god. ").append(akademskaGodina).append("/").append(akademskaGodina + 1).append(")");
         }
 
+        StringBuilder fileNameBuilder = new StringBuilder("raspored");
+
+        if (godinaStudijaBox.getSelectedItem() instanceof Integer) {
+            fileNameBuilder.append("_").append(godinaStudijaBox.getSelectedItem());
+        }
+        if (usmjerenjeBox.getSelectedItem() instanceof Usmjerenje) {
+            String usmjerenjeNaziv = ((Usmjerenje) usmjerenjeBox.getSelectedItem()).getNaziv();
+            fileNameBuilder.append("_").append(sanitizeForFilename(usmjerenjeNaziv));
+        }
+        if (semestarBox.getSelectedItem() instanceof Semestar) {
+            String semestarNaziv = ((Semestar) semestarBox.getSelectedItem()).getNaziv();
+            fileNameBuilder.append("_").append(sanitizeForFilename(semestarNaziv));
+        }
+        fileNameBuilder.append(".pdf");
+
 
         JFileChooser fileChooser = new JFileChooser();
         fileChooser.setDialogTitle("Sačuvaj PDF rasporeda");
-        fileChooser.setSelectedFile(new File("raspored.pdf"));
+        fileChooser.setSelectedFile(new File(fileNameBuilder.toString()));
 
         int userSelection = fileChooser.showSaveDialog(this);
 
@@ -320,6 +335,14 @@ public class StudentPanel extends JPanel {
             }
         }
     }
+
+    private String sanitizeForFilename(String input) {
+        if (input == null) return "";
+        return input.toLowerCase()
+                .replaceAll("\\s+", "_") // Mijenja jedan ili više razmaka sa _
+                .replaceAll("[^a-z0-9_.-]", ""); // Uklanja sve što nije slovo, broj, _, . ili -
+    }
+
     private void setupDatePickers() {
         int currentYear = LocalDate.now().getYear();
         IntStream.rangeClosed(currentYear - 6, currentYear + 6).forEach(godinaComboBox::addItem);
@@ -485,23 +508,28 @@ public class StudentPanel extends JPanel {
 
             LocalDate datumTermina = pocetakSedmice.with(danPravila);
 
-            // Kreiramo virtuelni termin samo za prikaz
-            Raspored virtuelniTermin = new Raspored();
-            virtuelniTermin.setId(pravilo.getId());
-            virtuelniTermin.setDan(pravilo.getDan());
-            virtuelniTermin.setVrijemePocetka(pravilo.getVrijemePocetka());
-            virtuelniTermin.setVrijemeKraja(pravilo.getVrijemeKraja());
-            virtuelniTermin.setTipCasa(pravilo.getTipCasa());
-            virtuelniTermin.setGrupa(pravilo.getGrupa());
-            virtuelniTermin.setSala(pravilo.getSala());
-            virtuelniTermin.setNastavnik(pravilo.getNastavnik());
-            virtuelniTermin.setPredmet(pravilo.getPredmet());
-            virtuelniTermin.setAkademskaGodina(pravilo.getAkademskaGodina());
+            LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
+            LocalDate pocetakSemestra = graniceSemestra[0];
+            LocalDate krajSemestra = graniceSemestra[1];
+            if (!datumTermina.isBefore(pocetakSemestra) && !datumTermina.isAfter(krajSemestra)) {
 
-            // Postavljanje pravog datuma
-            virtuelniTermin.setDatum(datumTermina);
+                // Kreiramo virtuelni termin samo za prikaz
+                Raspored virtuelniTermin = new Raspored();
+                virtuelniTermin.setId(pravilo.getId());
+                virtuelniTermin.setDan(pravilo.getDan());
+                virtuelniTermin.setVrijemePocetka(pravilo.getVrijemePocetka());
+                virtuelniTermin.setVrijemeKraja(pravilo.getVrijemeKraja());
+                virtuelniTermin.setTipCasa(pravilo.getTipCasa());
+                virtuelniTermin.setGrupa(pravilo.getGrupa());
+                virtuelniTermin.setSala(pravilo.getSala());
+                virtuelniTermin.setNastavnik(pravilo.getNastavnik());
+                virtuelniTermin.setPredmet(pravilo.getPredmet());
+                virtuelniTermin.setAkademskaGodina(pravilo.getAkademskaGodina());
 
-            terminiZaPrikaz.add(virtuelniTermin);
+                virtuelniTermin.setDatum(datumTermina);
+
+                terminiZaPrikaz.add(virtuelniTermin);
+            }
         }
         this.trenutnoPrikazaniTermini = terminiZaPrikaz;
         refreshSchedule(terminiZaPrikaz);
@@ -518,6 +546,19 @@ public class StudentPanel extends JPanel {
             default -> throw new IllegalArgumentException("Nepoznat dan.");
         };
     }
+
+    private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
+        LocalDate pocetak, kraj;
+        if (semestar.getNaziv().equalsIgnoreCase("Zimski")) {
+            pocetak = LocalDate.of(akademskaGodina, 10, 1);
+            kraj = LocalDate.of(akademskaGodina + 1, 1, 31);
+        } else {
+            pocetak = LocalDate.of(akademskaGodina + 1, 2, 15);
+            kraj = LocalDate.of(akademskaGodina + 1, 5, 31);
+        }
+        return new LocalDate[]{pocetak, kraj};
+    }
+
     private void refreshSchedule(List<Object> termini) {
         schedulePanel.refreshSchedule(termini);
     }
