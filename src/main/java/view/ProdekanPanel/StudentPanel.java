@@ -3,6 +3,7 @@ package view.ProdekanPanel;
 import model.*;
 import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
+import view.PDFScheduleService;
 
 import javax.swing.*;
 import javax.swing.border.LineBorder;

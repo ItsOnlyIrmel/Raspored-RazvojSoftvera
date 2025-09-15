@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import dto.RasporedDTO;
+import dto.RezervacijaDTO;
 import model.*;
 import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
@@ -457,8 +458,7 @@ public class SchedulePanel extends JPanel {
                             if (!isReservation) {
                                 otvoriDijalogZaUredjivanje((Raspored) terminObj);
                             } else {
-                                JOptionPane.showMessageDialog(SchedulePanel.this, "Ovo je rezervacija i ne može se uređivati.");
-                            }
+                                otvoriDijalogZaUredjivanjeRezervacije((Rezervacija) terminObj);                            }
                         }
                     });
                 }
@@ -466,6 +466,111 @@ public class SchedulePanel extends JPanel {
         }
     }
 
+    private void otvoriDijalogZaUredjivanjeRezervacije(Rezervacija rez) {
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi Rezervaciju", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setSize(450, 350);
+        dialog.setLayout(new BorderLayout(10, 10));
+
+        JPanel panel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JTextField svrhaField = new JTextField(rez.getSvrha());
+        JComboBox<Sala> salaBox = new JComboBox<>();
+        prodekanService.getSveSale().forEach(salaBox::addItem);
+        salaBox.setSelectedItem(rez.getSala());
+
+        JComboBox<Nastavnik> nastavnikBox = new JComboBox<>();
+        prodekanService.findNastavnici(null, null).forEach(nastavnikBox::addItem);
+        nastavnikBox.setSelectedItem(rez.getNastavnik());
+
+        JSpinner datumSpinner = new JSpinner(new SpinnerDateModel(java.sql.Date.valueOf(rez.getDatum()), null, null, java.util.Calendar.DAY_OF_MONTH));
+        datumSpinner.setEditor(new JSpinner.DateEditor(datumSpinner, "dd.MM.yyyy"));
+
+        JSpinner pocetakSpinner = new JSpinner(new SpinnerDateModel(java.sql.Time.valueOf(rez.getVrijemePocetka()), null, null, java.util.Calendar.MINUTE));
+        pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
+
+        JSpinner krajSpinner = new JSpinner(new SpinnerDateModel(java.sql.Time.valueOf(rez.getVrijemeKraja()), null, null, java.util.Calendar.MINUTE));
+        krajSpinner.setEditor(new JSpinner.DateEditor(krajSpinner, "HH:mm"));
+
+        panel.add(new JLabel("Svrha:"));
+        panel.add(svrhaField);
+        panel.add(new JLabel("Nastavnik:"));
+        panel.add(nastavnikBox);
+        panel.add(new JLabel("Sala:"));
+        panel.add(salaBox);
+        panel.add(new JLabel("Datum:"));
+        panel.add(datumSpinner);
+        panel.add(new JLabel("Vrijeme početka:"));
+        panel.add(pocetakSpinner);
+        panel.add(new JLabel("Vrijeme kraja:"));
+        panel.add(krajSpinner);
+
+        JButton sacuvajBtn = new JButton("✔ Sačuvaj Izmjene");
+        sacuvajBtn.addActionListener(e -> {
+            try {
+                String novaSvrha = svrhaField.getText();
+                Sala novaSala = (Sala) salaBox.getSelectedItem();
+                Nastavnik noviNastavnik = (Nastavnik) nastavnikBox.getSelectedItem();
+                Date noviDatumUtil = (Date) datumSpinner.getValue();
+                LocalDate noviDatum = new java.sql.Date(noviDatumUtil.getTime()).toLocalDate();
+
+                Date pocetakDate = (Date) pocetakSpinner.getValue();
+                LocalTime pocetak = pocetakDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+                Date krajDate = (Date) krajSpinner.getValue();
+                LocalTime kraj = krajDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+
+                if (novaSala == null || novaSvrha.trim().isEmpty() || noviNastavnik == null) {
+                    throw new RuntimeException("Sva polja moraju biti popunjena.");
+                }
+                if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                    throw new RuntimeException("Vrijeme početka mora biti prije vremena kraja.");
+                }
+
+                RezervacijaDTO dto = new RezervacijaDTO();
+                dto.setId(rez.getId());
+                dto.setSvrha(novaSvrha);
+                dto.setDatum(noviDatum);
+                dto.setVrijemePocetka(pocetak);
+                dto.setVrijemeKraja(kraj);
+                dto.setSalaId(novaSala.getId());
+                dto.setNastavnikId(noviNastavnik.getId());
+
+                prodekanService.izmijeniRezervaciju(dto);
+                JOptionPane.showMessageDialog(dialog, "Rezervacija je uspješno izmijenjena.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+
+                refreshSchedule();
+                dialog.dispose();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        JButton obrisiBtn = new JButton("🗑 Obriši Rezervaciju");
+        obrisiBtn.setForeground(Color.RED);
+        obrisiBtn.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(dialog, "Da li ste sigurni da želite obrisati ovu rezervaciju?", "Potvrda brisanja", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (confirm == JOptionPane.YES_OPTION) {
+                try {
+                    prodekanService.obrisiRezervaciju(rez.getId());
+                    JOptionPane.showMessageDialog(dialog, "Rezervacija obrisana.");
+
+                    refreshSchedule();
+                    dialog.dispose();
+                } catch(Exception ex) {
+                    JOptionPane.showMessageDialog(dialog, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        });
+
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomPanel.add(obrisiBtn);
+        bottomPanel.add(sacuvajBtn);
+
+        dialog.add(panel, BorderLayout.CENTER);
+        dialog.add(bottomPanel, BorderLayout.SOUTH);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
     private int danIndex(String dan) {
         switch (dan.toUpperCase()) {
             case "PON": return 0;
