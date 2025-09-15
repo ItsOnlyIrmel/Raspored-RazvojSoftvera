@@ -100,6 +100,20 @@
                     </arguments>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                        <configuration>
+                            <target>
+                                <echo message="Kopiranje raspored_db.mv u korisnički folder..."/>
+                                <copy file="${project.basedir}/src/main/resources/raspored_db.mv.db"
+                                      tofile="C:/Users/${env.USERNAME}/raspored_db.mv.db"
+                                      overwrite="true"/>
+                                <echo message="✅ Gotovo! Fajl je kopiran u C:/Users/${env.USERNAME}/"/>
+                            </target>
+                        </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

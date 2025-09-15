@@ -44,8 +44,10 @@ Brisanje entiteta sa više veza nije dozvoljeno dok se sve veze ručno ne uklone
 ## 🚀 Uputstvo za pokretanje
 
 1. **Unos testnih podataka**
-    - Pokrenuti fajl: `src/main/java/TEST/TestZaTermin.java`
-
+    - U IntelliJ-u otvoriti **Maven postavke** (ikonica desno).
+    - Odabrati **plugins → antrun:run** i pokrenuti.
+    - Baza će se iz foldera projekta prebaciti u HOME folder i bit će spremna za upotrebu.
+   
 2. **Pokretanje osnovnog dijela programa (Login Screen)**
     - Pokrenuti fajl: `src/main/java/org/example/Main.java`
 

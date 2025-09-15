@@ -43,10 +43,10 @@ public class TestProdekanDAO {
             System.out.println("\n--- Testiranje Ažuriranja ---");
             Prodekan zaUpdate = dao.findById(novi.getID());
             if (zaUpdate != null) {
-                zaUpdate.setUsername("hazim.novi");
+                zaUpdate.setUsername("irmel.p");
                 String novaLozinka = "nova123";
                 zaUpdate.setPassword(PasswordUtil.hashPassword(novaLozinka));
-                System.out.println("✔ Ažuriran prodekan na username 'hazim.novi'.");
+                System.out.println("✔ Ažuriran prodekan na username 'irmel.p'.");
             }
 
             //dao.deleteById(novi.getID());

@@ -665,7 +665,6 @@ public class ProdekanService {
             }
 
             LocalDate[] graniceSemestra = getGraniceSemestra(akademskaGodina, grupa.getSemestar());
-            // ISPRAVKA: Nazivi polja su promijenjeni u camelCase
             String jpqlRezervacije = "SELECT r FROM Rezervacija r WHERE r.datum BETWEEN :pocetakSemestra AND :krajSemestra " +
                     "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj) " +
                     "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId)";
