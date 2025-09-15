@@ -1101,6 +1101,8 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
             sale.forEach(s -> salaComboBox.addItem(s.getNaziv()));
         }
 
+        // ... (sav kod prije) ...
+
         private void dodajRezervaciju() {
             try {
                 // Čitanje vrijednosti iz novih komponenti
@@ -1110,6 +1112,12 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
                     return;
                 }
                 LocalDate datum = selectedDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
+                // **NOVA PROVJERA: Da li je odabrani dan nedjelja?**
+                if (datum.getDayOfWeek() == DayOfWeek.SUNDAY) {
+                    JOptionPane.showMessageDialog(this, "Nedjelja je neradan dan. Ne možete kreirati rezervaciju.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
+                    return; // Prekini daljnje izvršavanje metode
+                }
 
                 LocalTime pocetak = LocalTime.parse((String) vrijemePocetkaSpinner.getValue());
                 LocalTime kraj = LocalTime.parse((String) vrijemeKrajaSpinner.getValue());
