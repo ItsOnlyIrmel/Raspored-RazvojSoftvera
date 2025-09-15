@@ -26,11 +26,13 @@ public class RezervacijaDAO {
     }
 
     public List<Rezervacija> findAll() {
+        em.clear();
         TypedQuery<Rezervacija> query = em.createQuery("SELECT r FROM Rezervacija r", Rezervacija.class);
         return query.getResultList();
     }
 
     public List<Rezervacija> findByNastavnik(Nastavnik nastavnik) {
+        em.clear();
         TypedQuery<Rezervacija> query = em.createQuery(
                 "SELECT r FROM Rezervacija r WHERE r.nastavnik = :nastavnik", Rezervacija.class);
         query.setParameter("nastavnik", nastavnik);

@@ -444,6 +444,7 @@ public class ProdekanService {
 
     public List<Raspored> getSviTerminiRasporeda() {
         EntityManager em = JPAUtil.getEntityManager();
+        em.clear();
         return (em.createQuery(
                 "SELECT r FROM Raspored r " +
                         "JOIN FETCH r.sala " +

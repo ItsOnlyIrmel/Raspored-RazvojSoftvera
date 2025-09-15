@@ -20,8 +20,8 @@ public class RezervacijaController {
         return service.dodajRezervaciju(dto);
     }
 
-    public boolean izmijeniRezervaciju(RezervacijaDTO dto){
-        return service.izmijeniRezervaciju(dto);
+    public void izmijeniRezervaciju(RezervacijaDTO dto){
+        service.izmijeniRezervaciju(dto);
     }
     public List<Rezervacija> getSveRezervacije() {
         return service.getSveRezervacije();

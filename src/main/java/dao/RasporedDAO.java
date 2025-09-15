@@ -29,27 +29,11 @@ public class RasporedDAO {
     }
 
     public  List<Raspored> findByNastavnik(Integer id) {
+        em.clear();
         TypedQuery<Raspored> query = em.createQuery(
                 "SELECT r FROM Raspored r WHERE r.nastavnik.id = :id", Raspored.class);
         query.setParameter("id", id);
         return query.getResultList();
-    }
-
-    public boolean isTimeSlotOccupied(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
-        TypedQuery<Long> query = em.createQuery(
-                "SELECT COUNT(r) FROM Raspored r " +
-                        "WHERE r.datum = :datum AND " +
-                        "((r.sala.id = :salaId OR r.nastavnik.id = :nastavnikId) AND " +
-                        "(r.vrijemeKraja > :pocetak AND r.vrijemePocetka < :kraj))",
-                Long.class);
-
-        query.setParameter("datum", datum);
-        query.setParameter("salaId", salaId);
-        query.setParameter("nastavnikId", nastavnikId);
-        query.setParameter("pocetak", pocetak);
-        query.setParameter("kraj", kraj);
-
-        return query.getSingleResult() > 0;
     }
 
     public List<Raspored> findByPredmet(String naziv) {

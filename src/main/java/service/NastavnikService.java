@@ -64,7 +64,7 @@ public class NastavnikService {
                 return false;
             }
 
-            if (postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala.getId(), nastavnik.getId())) {
+            if (postojiKonfliktKodDodavanja(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), sala.getId(), nastavnik.getId(), dto.getId())) {
                 System.err.println("Greska: Vremenski slot je zauzet.");
                 transaction.rollback();
                 return false;
@@ -107,33 +107,43 @@ public class NastavnikService {
         }
     }
 
-    public boolean izmijeniRezervaciju(RezervacijaDTO dto) {
+    public void izmijeniRezervaciju(RezervacijaDTO dto) {
+        EntityManager em = JPAUtil.getEntityManager();
         EntityTransaction transaction = em.getTransaction();
         try {
             transaction.begin();
-            Rezervacija r = rezervacijaDAO.findById(dto.getId());
+            Rezervacija r = em.find(Rezervacija.class, dto.getId());
 
-            if (r != null) {
-                r.setDatum(dto.getDatum());
-                r.setVrijemePocetka(dto.getVrijemePocetka());
-                r.setVrijemeKraja(dto.getVrijemeKraja());
-                r.setSvrha(dto.getSvrha());
-
-                rezervacijaDAO.merge(r);
-                transaction.commit();
-                return true;
-            } else {
-                transaction.rollback();
-                return false;
+            if (r == null) {
+                throw new RuntimeException("Rezervacija sa ID-om " + dto.getId() + " ne postoji.");
             }
+
+            postojiKonflikt(dto.getDatum(), dto.getVrijemePocetka(), dto.getVrijemeKraja(), dto.getSalaId(), dto.getNastavnikId(), dto.getId());
+
+            Sala novaSala = em.find(Sala.class, dto.getSalaId());
+            if (novaSala == null) throw new RuntimeException("Odabrana sala ne postoji.");
+
+            r.setDatum(dto.getDatum());
+            r.setVrijemePocetka(dto.getVrijemePocetka());
+            r.setVrijemeKraja(dto.getVrijemeKraja());
+            r.setSvrha(dto.getSvrha());
+            r.setSala(novaSala);
+
+            em.merge(r);
+            transaction.commit();
         } catch (Exception e) {
-            if (transaction.isActive()) {
+            if (transaction != null && transaction.isActive()) {
                 transaction.rollback();
+                throw e;
             }
-            System.err.println("Greška prilikom izmjene rezervacije: " + e.getMessage());
-            return false;
+            throw new RuntimeException("Greška prilikom izmjene rezervacije: " + e.getMessage(), e);
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
+
     /*
         public boolean postojiKonflikt(LocalDate datum, LocalTime pocetak, LocalTime kraj, Integer salaId, Integer nastavnikId) {
             boolean rasporedKonflikt = rasporedDAO.isTimeSlotOccupied(datum, pocetak, kraj, salaId, nastavnikId);
@@ -141,7 +151,7 @@ public class NastavnikService {
             return rasporedKonflikt || rezervacijaKonflikt;
         }
     */
-    public boolean postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId) {
+    public void postojiKonflikt(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId, Integer idRezervacijeZaIzuzeti) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             StringBuilder jpqlRezervacijeBuilder = new StringBuilder(
@@ -155,6 +165,10 @@ public class NastavnikService {
             }
             jpqlRezervacijeBuilder.append(")");
 
+            if (idRezervacijeZaIzuzeti != null) {
+                jpqlRezervacijeBuilder.append(" AND r.id != :rezervacijaId");
+            }
+
             TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacijeBuilder.toString(), Long.class);
             queryRezervacije.setParameter("datum", datum);
             queryRezervacije.setParameter("salaId", salaId);
@@ -163,20 +177,20 @@ public class NastavnikService {
             if (nastavnikId != null) {
                 queryRezervacije.setParameter("nastavnikId", nastavnikId);
             }
+            if (idRezervacijeZaIzuzeti != null) {
+                queryRezervacije.setParameter("rezervacijaId", idRezervacijeZaIzuzeti);
+            }
 
             if (queryRezervacije.getSingleResult() > 0) {
-                System.err.println("Konflikt pronađen: Sala ili nastavnik su već zauzeti drugom rezervacijom u to vrijeme.");
-                return true;
+                throw new RuntimeException("Konflikt pronađen: Sala ili nastavnik su već zauzeti drugom rezervacijom u to vrijeme.");
             }
 
 
             DayOfWeek danOfWeek = datum.getDayOfWeek();
             String danUSedmiciString = mapirajDan(danOfWeek);
-            if (danUSedmiciString == null) return false;
+            if (danUSedmiciString == null) return;
 
-            //Sva pravila koja su potencijalni konflikt (isti dan, vrijeme, sala/nastavnik)
             StringBuilder jpqlRasporedBuilder = new StringBuilder(
-                    // Vraćamo cijele objekte, a ne samo COUNT
                     "SELECT rasp FROM Raspored rasp WHERE rasp.dan = :dan " +
                             "AND NOT (rasp.vrijeme_kraja <= :pocetak OR rasp.vrijeme_pocetka >= :kraj) " +
                             "AND ("
@@ -199,19 +213,98 @@ public class NastavnikService {
             List<Raspored> potencijalniKonflikti = queryRaspored.getResultList();
 
             if (potencijalniKonflikti.isEmpty()) {
-                return false;
             }
 
-            //Provjera da li je datum rezervacije unutar granica semestra za svaki potencijalni konflikt
             for (Raspored pravilo : potencijalniKonflikti) {
                 LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
 
+                if (!datum.isBefore(graniceSemestra[0]) && !datum.isAfter(graniceSemestra[1])) {
+                    throw new RuntimeException("Konflikt pronađen: Sala ili nastavnik su već zauzeti drugim terminom u to vrijeme.");
+                }
+            }
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
+    public boolean postojiKonfliktKodDodavanja(LocalDate datum, LocalTime vrijemePocetka, LocalTime vrijemeKraja, Integer salaId, Integer nastavnikId, Integer idRezervacijeZaIzuzeti) {
+        EntityManager em = JPAUtil.getEntityManager();
+
+        try {
+            StringBuilder jpqlRezervacijeBuilder = new StringBuilder(
+                    "SELECT COUNT(r) FROM Rezervacija r WHERE r.datum = :datum " +
+                            "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj) " +
+                            "AND ("
+            );
+            jpqlRezervacijeBuilder.append("r.sala.id = :salaId");
+
+            if (nastavnikId != null) {
+                jpqlRezervacijeBuilder.append(" OR r.nastavnik.id = :nastavnikId");
+            }
+            jpqlRezervacijeBuilder.append(")");
+
+            if (idRezervacijeZaIzuzeti != null) {
+                jpqlRezervacijeBuilder.append(" AND r.id != :rezervacijaId");
+            }
+
+            TypedQuery<Long> queryRezervacije = em.createQuery(jpqlRezervacijeBuilder.toString(), Long.class);
+            queryRezervacije.setParameter("datum", datum);
+            queryRezervacije.setParameter("salaId", salaId);
+            queryRezervacije.setParameter("pocetak", vrijemePocetka);
+            queryRezervacije.setParameter("kraj", vrijemeKraja);
+
+            if (nastavnikId != null) {
+                queryRezervacije.setParameter("nastavnikId", nastavnikId);
+            }
+
+            if (idRezervacijeZaIzuzeti != null) {
+                queryRezervacije.setParameter("rezervacijaId", idRezervacijeZaIzuzeti);
+            }
+
+            if (queryRezervacije.getSingleResult() > 0) {
+                throw new RuntimeException("Konflikt pronađen: Sala ili nastavnik su već zauzeti drugom rezervacijom u to vrijeme.");
+            }
+
+            DayOfWeek danOfWeek = datum.getDayOfWeek();
+            String danUSedmiciString = mapirajDan(danOfWeek);
+            if (danUSedmiciString == null) return false;
+
+            StringBuilder jpqlRasporedBuilder = new StringBuilder(
+                    "SELECT rasp FROM Raspored rasp WHERE rasp.dan = :dan " +
+                            "AND NOT (rasp.vrijeme_kraja <= :pocetak OR rasp.vrijeme_pocetka >= :kraj) " +
+                            "AND ("
+            );
+            jpqlRasporedBuilder.append("rasp.sala.id = :salaId");
+
+            if (nastavnikId != null) {
+                jpqlRasporedBuilder.append(" OR rasp.nastavnik.id = :nastavnikId");
+            }
+            jpqlRasporedBuilder.append(")");
+
+            TypedQuery<Raspored> queryRaspored = em.createQuery(jpqlRasporedBuilder.toString(), Raspored.class);
+            queryRaspored.setParameter("dan", danUSedmiciString);
+            queryRaspored.setParameter("salaId", salaId);
+            queryRaspored.setParameter("pocetak", vrijemePocetka);
+            queryRaspored.setParameter("kraj", vrijemeKraja);
+
+            if (nastavnikId != null) {
+                queryRaspored.setParameter("nastavnikId", nastavnikId);
+            }
+
+            List<Raspored> potencijalniKonflikti = queryRaspored.getResultList();
+            if (potencijalniKonflikti.isEmpty()) {
+                return false;
+            }
+
+            for (Raspored pravilo : potencijalniKonflikti) {
+                LocalDate[] graniceSemestra = getGraniceSemestra(pravilo.getAkademskaGodina(), pravilo.getGrupa().getSemestar());
                 if (!datum.isBefore(graniceSemestra[0]) && !datum.isAfter(graniceSemestra[1])) {
                     System.err.println("Konflikt pronađen: Termin se poklapa sa stavkom iz stalnog rasporeda koja je aktivna na taj datum.");
                     return true;
                 }
             }
-
             return false;
 
         } finally {
@@ -260,6 +353,7 @@ public class NastavnikService {
             case SUNDAY -> "NEDJELJA";
         };
     }
+
     public Set<String> getDayNamesForMonth(int mjesec, int godina) {
         EntityManager em = JPAUtil.getEntityManager();
         YearMonth ym = YearMonth.of(godina, mjesec);
@@ -268,6 +362,7 @@ public class NastavnikService {
                 .map(this::mapirajDan)
                 .collect(Collectors.toSet());
     }
+
     private LocalDate[] getGraniceSemestra(int akademskaGodina, Semestar semestar) {
         LocalDate pocetak, kraj;
         if (semestar.getNaziv().equalsIgnoreCase("Zimski")) {
@@ -283,6 +378,7 @@ public class NastavnikService {
         }
         return new LocalDate[]{pocetak, kraj};
     }
+
     private DayOfWeek konvertujDan(String dan) {
         return switch (dan) {
             case "PONEDJELJAK" -> DayOfWeek.MONDAY;
@@ -339,9 +435,9 @@ public class NastavnikService {
 
         // Prvo, dohvatite sve stalne rasporede za tog nastavnika
         List<Raspored> stalniRasporedi = em.createQuery("""
-        SELECT r FROM Raspored r
-        WHERE r.nastavnik.id = :nastavnikId
-        """, Raspored.class)
+                        SELECT r FROM Raspored r
+                        WHERE r.nastavnik.id = :nastavnikId
+                        """, Raspored.class)
                 .setParameter("nastavnikId", nastavnikId)
                 .getResultList();
 
@@ -389,11 +485,11 @@ public class NastavnikService {
         LocalDate end = ym.atEndOfMonth();
 
         return em.createQuery("""
-            SELECT r FROM Rezervacija r
-            WHERE r.nastavnik.id = :nastavnikId
-            AND r.datum >= :start AND r.datum <= :end
-            ORDER BY r.datum, r.vrijeme_pocetka
-            """, Rezervacija.class)
+                        SELECT r FROM Rezervacija r
+                        WHERE r.nastavnik.id = :nastavnikId
+                        AND r.datum >= :start AND r.datum <= :end
+                        ORDER BY r.datum, r.vrijeme_pocetka
+                        """, Rezervacija.class)
                 .setParameter("nastavnikId", nastavnikId)
                 .setParameter("start", start)
                 .setParameter("end", end)
@@ -416,5 +512,4 @@ public class NastavnikService {
             throw new RuntimeException("Greška prilikom brisanja rezervacija.");
         }
     }
-
 }

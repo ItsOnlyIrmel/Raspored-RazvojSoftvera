@@ -3,6 +3,7 @@ package view;
 import dto.RezervacijaDTO;
 import model.Nastavnik;
 import model.Sala;
+import net.miginfocom.swing.MigLayout;
 import service.NastavnikService;
 import org.jdatepicker.impl.JDatePanelImpl;
 import org.jdatepicker.impl.JDatePickerImpl;
@@ -956,17 +957,7 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
                             @Override
                             public void mouseClicked(MouseEvent e) {
                                 if (isReservation && Objects.equals(terminNastavnikId, loggedInNastavnik.getId())) {
-                                    JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(NastavnikPanel.this), "Uredi rezervaciju", Dialog.ModalityType.APPLICATION_MODAL);
-                                    dialog.setLayout(new FlowLayout());
-                                    JButton obrisiBtn = new JButton("Obriši");
-                                    obrisiBtn.addActionListener(ev -> {
-                                        deleteOwnReservation(((Rezervacija) terminObj).getId());
-                                        dialog.dispose();
-                                    });
-                                    dialog.add(obrisiBtn);
-                                    dialog.pack();
-                                    dialog.setLocationRelativeTo(NastavnikPanel.this);
-                                    dialog.setVisible(true);
+                                    otvoriDijalogZaUredjivanjeRezervacije((Rezervacija) terminObj);
                                 } else {
                                     JOptionPane.showMessageDialog(SchedulePanel.this,
                                             "Ne možete mijenjati ili brisati tuđe termine ili rezervacije.",
@@ -986,6 +977,106 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
             for (int i = 0; i < dani.length; i++) if (dani[i].equalsIgnoreCase(dan)) return i;
             return -1;
         }
+
+        private void otvoriDijalogZaUredjivanjeRezervacije(Rezervacija rez) {
+            // Provjera da li nastavnik smije mijenjati ovu rezervaciju
+            if (!rez.getNastavnik().getId().equals(nastavnik.getId())) {
+                JOptionPane.showMessageDialog(this, "Ne možete uređivati rezervaciju koja nije vaša.", "Greška", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi Rezervaciju", Dialog.ModalityType.APPLICATION_MODAL);
+            dialog.setSize(450, 300);
+            dialog.setLayout(new BorderLayout(10, 10));
+
+            JPanel panel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
+            panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+            JTextField svrhaField = new JTextField(rez.getSvrha());
+            JComboBox<Sala> salaBox = new JComboBox<>();
+            prodekanService.getSveSale().forEach(salaBox::addItem);
+            salaBox.setSelectedItem(rez.getSala());
+
+            JSpinner datumSpinner = new JSpinner(new SpinnerDateModel(java.sql.Date.valueOf(rez.getDatum()), null, null, java.util.Calendar.DAY_OF_MONTH));
+            datumSpinner.setEditor(new JSpinner.DateEditor(datumSpinner, "dd.MM.yyyy"));
+
+            JSpinner pocetakSpinner = new JSpinner(new SpinnerDateModel(java.sql.Time.valueOf(rez.getVrijemePocetka()), null, null, java.util.Calendar.MINUTE));
+            pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
+
+            JSpinner krajSpinner = new JSpinner(new SpinnerDateModel(java.sql.Time.valueOf(rez.getVrijemeKraja()), null, null, java.util.Calendar.MINUTE));
+            krajSpinner.setEditor(new JSpinner.DateEditor(krajSpinner, "HH:mm"));
+
+            panel.add(new JLabel("Svrha:"));
+            panel.add(svrhaField);
+            panel.add(new JLabel("Sala:"));
+            panel.add(salaBox);
+            panel.add(new JLabel("Datum:"));
+            panel.add(datumSpinner);
+            panel.add(new JLabel("Vrijeme početka:"));
+            panel.add(pocetakSpinner);
+            panel.add(new JLabel("Vrijeme kraja:"));
+            panel.add(krajSpinner);
+
+            JButton sacuvajBtn = new JButton("✔ Sačuvaj Izmjene");
+            sacuvajBtn.addActionListener(e -> {
+                try {
+                    String novaSvrha = svrhaField.getText();
+                    Sala novaSala = (Sala) salaBox.getSelectedItem();
+                    Date noviDatumUtil = (Date) datumSpinner.getValue();
+                    LocalDate noviDatum = new java.sql.Date(noviDatumUtil.getTime()).toLocalDate();
+
+                    Date pocetakDate = (Date) pocetakSpinner.getValue();
+                    LocalTime pocetak = pocetakDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+                    Date krajDate = (Date) krajSpinner.getValue();
+                    LocalTime kraj = krajDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+
+                    if (novaSala == null || novaSvrha.trim().isEmpty()) throw new RuntimeException("Sva polja moraju biti popunjena.");
+                    if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) throw new RuntimeException("Vrijeme početka mora biti prije vremena kraja.");
+
+                    RezervacijaDTO dto = new RezervacijaDTO();
+                    dto.setId(rez.getId());
+                    dto.setSvrha(novaSvrha);
+                    dto.setDatum(noviDatum);
+                    dto.setVrijemePocetka(pocetak);
+                    dto.setVrijemeKraja(kraj);
+                    dto.setSalaId(novaSala.getId());
+                    dto.setNastavnikId(rez.getNastavnik().getId());
+
+                    rezervacijaController.izmijeniRezervaciju(dto);
+                        JOptionPane.showMessageDialog(dialog, "Rezervacija je uspješno ažurirana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
+                        refreshScheduleView();
+                        dialog.dispose();
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(dialog, "Greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+
+            JButton obrisiBtn = new JButton("🗑 Obriši Rezervaciju");
+            obrisiBtn.setForeground(Color.RED);
+            obrisiBtn.addActionListener(e -> {
+                int confirm = JOptionPane.showConfirmDialog(dialog, "Da li ste sigurni da želite obrisati ovu rezervaciju?", "Potvrda brisanja", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                if (confirm == JOptionPane.YES_OPTION) {
+                    try {
+                        rezervacijaController.obrisiRezervaciju(rez.getId());
+                        JOptionPane.showMessageDialog(dialog, "Rezervacija obrisana.");
+                        refreshScheduleView();
+                        dialog.dispose();
+                    } catch(Exception ex) {
+                        JOptionPane.showMessageDialog(dialog, "Greška pri brisanju: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            });
+
+            JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            bottomPanel.add(obrisiBtn);
+            bottomPanel.add(sacuvajBtn);
+
+            dialog.add(panel, BorderLayout.CENTER);
+            dialog.add(bottomPanel, BorderLayout.SOUTH);
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
+        }
+
     }
     //PANEL za rezervacije i funkcije ispod dole do kraja
     public static class ReservationPanel extends JPanel {
@@ -1184,6 +1275,7 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
             }
         }
     }
+
 }
 
 

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import dto.RasporedDTO;
+import dto.RezervacijaDTO;
 import model.*;
 import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
@@ -457,7 +458,6 @@ public class SchedulePanel extends JPanel {
                             if (!isReservation) {
                                 otvoriDijalogZaUredjivanje((Raspored) terminObj);
                             } else {
-                                JOptionPane.showMessageDialog(SchedulePanel.this, "Ovo je rezervacija i ne može se uređivati.");
                             }
                         }
                     });
@@ -597,4 +597,6 @@ public class SchedulePanel extends JPanel {
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
+
+
 }
