@@ -112,7 +112,7 @@ public class NastavnikPanel extends JPanel {
         centralniPanel.removeAll();
 
 
-        Student student = new Student(); 
+        Student student = new Student();
 
         StudentPanel studentPanel = new StudentPanel(student);
 

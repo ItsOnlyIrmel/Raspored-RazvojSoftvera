@@ -48,10 +48,10 @@ public class NastavnikMainMenuPanel extends JPanel {
 
         Dimension buttonSize = new Dimension(300, 80);
 
-        JButton rasporedBtn = createStyledButton("Prikaži raspored", new Color(110, 190, 250), buttonSize);
+        JButton rasporedBtn = createStyledButton("Moj raspored", new Color(110, 190, 250), buttonSize);
         JButton rezervacijaBtn = createStyledButton("Kreiraj rezervaciju", new Color(144, 238, 144), buttonSize);
         JButton izvjestajBtn = createStyledButton("Generiši izvještaj", new Color(255, 182, 193), buttonSize);
-        JButton studentPanelBtn = createStyledButton("Prikaži panel studenta", new Color(70, 130, 180), buttonSize);
+        JButton studentPanelBtn = createStyledButton("Pregled svih termina", new Color(70, 130, 180), buttonSize);
 
         rasporedBtn.addActionListener(e -> showScheduleAction.run());
         rezervacijaBtn.addActionListener(e -> openReservationDialogAction.run());
