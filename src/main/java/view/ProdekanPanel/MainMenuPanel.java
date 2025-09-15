@@ -82,7 +82,9 @@ public class MainMenuPanel extends JPanel {
         add(centerPanel, BorderLayout.CENTER);
 
 
-        prikaziRasporedBtn.addActionListener(e -> parentPanel.showPanel(new ScheduleViewPanel(parentPanel)));
+        prikaziRasporedBtn.addActionListener(e -> {
+            parentPanel.showPanel(new StudentPanel(parentPanel));
+        });
         upravljanjeZgradamaiSalama.addActionListener(e -> parentPanel.showPanel(new ZgradeISalePanel(parentPanel)));
         upravljanjePredmetimaBtn.addActionListener(e -> parentPanel.showPanel(new PredmetiPanel(parentPanel)));
         upravljanjeGrupamaBtn.addActionListener(e -> parentPanel.showPanel(new TerminiIGrupePanel(parentPanel)));

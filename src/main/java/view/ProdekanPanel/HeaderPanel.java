@@ -15,7 +15,7 @@ public class HeaderPanel extends JPanel {
 
         Map<String, Class<? extends JPanel>> buttonMap = new LinkedHashMap<>();
         buttonMap.put("Glavni Meni", MainMenuPanel.class);
-        buttonMap.put("Glavni raspored", ScheduleViewPanel.class);
+        buttonMap.put("Glavni raspored", StudentPanel.class);
         buttonMap.put("Upravljaj predmetima", PredmetiPanel.class);
         buttonMap.put("Upravljaj grupama", TerminiIGrupePanel.class);
         buttonMap.put("Upravljaj nastavnicima", UpravljanjeNastavnicimaPanel.class);

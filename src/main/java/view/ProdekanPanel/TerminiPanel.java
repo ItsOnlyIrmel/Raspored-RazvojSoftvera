@@ -1,11 +1,10 @@
-package view.ProdekanPanel;
 
+package view.ProdekanPanel;
 import controller.RasporedController;
 import dto.RasporedDTO;
 import model.*;
 import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
-
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
@@ -15,13 +14,11 @@ import java.time.DayOfWeek;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
-
 public class TerminiPanel extends JPanel {
     private final ProdekanPanel parentPanel;
     private final ProdekanService service;
     private final RasporedController rasporedController;
     private final Runnable onUpdateSchedule;
-
     private JComboBox<Predmet> predmetBox;
     private JComboBox<Grupa> grupaBox;
     private JTextField nastavnikField, tipGrupeField, brojStudenataField;
@@ -30,41 +27,30 @@ public class TerminiPanel extends JPanel {
     private JSpinner pocetakSpinner, krajSpinner, godinaSpinner;
     private SchedulePanel miniSchedulePreview;
     private WeekSelectorPanel weekSelector;
-
-
     public TerminiPanel(ProdekanPanel parentPanel) {
         this.parentPanel = parentPanel;
         this.service = parentPanel.getService();
         this.rasporedController = parentPanel.getRasporedController();
         this.onUpdateSchedule = parentPanel::osvjeziPrikazRasporeda;
-
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
         add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
-
         weekSelector = new WeekSelectorPanel(LocalDate.now().getYear(), this.service, (odabraniDatum) -> {
             Integer usmjerenjeId = weekSelector.getSelectedUsmjerenjeId();
             Integer semestarBroj = weekSelector.getSelectedSemestarBroj();
             miniSchedulePreview.refreshScheduleByDates(odabraniDatum, usmjerenjeId, semestarBroj);
         });
-
         JPanel formPanel = createFormPanel();
         JPanel desniPanel = new JPanel(new BorderLayout());
         miniSchedulePreview = new SchedulePanel(service);
         miniSchedulePreview.setBorder(new TitledBorder("Pregled Sedmice"));
-
         desniPanel.add(weekSelector, BorderLayout.NORTH);
         desniPanel.add(new JScrollPane(miniSchedulePreview), BorderLayout.CENTER);
-
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, desniPanel);
         splitPane.setDividerLocation(420);
-
         add(splitPane, BorderLayout.CENTER);
-
         JPanel buttonPanel = createButtonPanel();
         add(buttonPanel, BorderLayout.SOUTH);
-
         ucitajInicijalnePodatke();
         azurirajMiniRaspored();
     }
@@ -72,42 +58,33 @@ public class TerminiPanel extends JPanel {
     private JPanel createFormPanel() {
         JPanel panel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
         panel.setPreferredSize(new Dimension(430, 0));
-
         JPanel predmetGrupaPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
         predmetGrupaPanel.setBorder(new TitledBorder("Odabir predmeta i grupe"));
-
         predmetBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
         grupaBox.setEnabled(false);
-
         predmetGrupaPanel.add(new JLabel("Predmet:"));
         predmetGrupaPanel.add(predmetBox);
         predmetGrupaPanel.add(new JLabel("Grupa:"));
         predmetGrupaPanel.add(grupaBox);
-
         JPanel infoPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
         infoPanel.setBorder(new TitledBorder("Informacije o grupi"));
-
         nastavnikField = new JTextField();
         tipGrupeField = new JTextField();
         brojStudenataField = new JTextField();
         nastavnikField.setEditable(false);
         tipGrupeField.setEditable(false);
         brojStudenataField.setEditable(false);
-
         infoPanel.add(new JLabel("Nastavnik:"));
         infoPanel.add(nastavnikField);
         infoPanel.add(new JLabel("Tip grupe:"));
         infoPanel.add(tipGrupeField);
         infoPanel.add(new JLabel("Broj studenata:"));
         infoPanel.add(brojStudenataField);
-
         JPanel vrijemeMjestoPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
         vrijemeMjestoPanel.setBorder(new TitledBorder("Vrijeme i mjesto održavanja"));
-
         danBox = new JComboBox<>(new String[]{"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"});
         salaBox = new JComboBox<>();
-
         godinaSpinner = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(), 2019, 2040, 1));
         pocetakSpinner = new JSpinner(new SpinnerDateModel());
         pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
@@ -115,7 +92,6 @@ public class TerminiPanel extends JPanel {
         krajSpinner.setEditor(new JSpinner.DateEditor(krajSpinner, "HH:mm"));
         pocetakSpinner.setValue(new Date(0,0,0,8,0));
         krajSpinner.setValue(new Date(0,0,0,9,30));
-
         vrijemeMjestoPanel.add(new JLabel("Akademska godina (početak):"));
         vrijemeMjestoPanel.add(godinaSpinner);
         vrijemeMjestoPanel.add(new JLabel("Dan u sedmici:"));
@@ -126,15 +102,12 @@ public class TerminiPanel extends JPanel {
         vrijemeMjestoPanel.add(krajSpinner);
         vrijemeMjestoPanel.add(new JLabel("Dostupne sale:"));
         vrijemeMjestoPanel.add(salaBox);
-
         predmetBox.addActionListener(e -> azurirajGrupeBox());
         grupaBox.addActionListener(e -> azurirajInfoPanel());
         danBox.addActionListener(e -> azurirajMiniRaspored());
-
         panel.add(predmetGrupaPanel, "growx, span");
         panel.add(infoPanel, "growx, span");
         panel.add(vrijemeMjestoPanel, "growx, span");
-
         return panel;
     }
 
@@ -148,7 +121,6 @@ public class TerminiPanel extends JPanel {
             e.printStackTrace();
         }
     }
-
     private DayOfWeek konvertujDan(String danString) {
         switch (danString.toUpperCase()) {
             case "PONEDJELJAK":
@@ -167,7 +139,6 @@ public class TerminiPanel extends JPanel {
                 throw new IllegalArgumentException("Nepoznat dan.");
         }
     }
-
     private JPanel createButtonPanel() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton dodajBtn = new JButton("✔ Dodaj Termin u Raspored");
@@ -176,7 +147,6 @@ public class TerminiPanel extends JPanel {
         panel.add(dodajBtn);
         return panel;
     }
-
     public void ucitajInicijalnePodatke() {
         predmetBox.removeAllItems();
         predmetBox.addItem(null);
@@ -184,7 +154,6 @@ public class TerminiPanel extends JPanel {
                 .stream().sorted(Comparator.comparing(Predmet::getNaziv))
                 .forEach(predmetBox::addItem);
     }
-
     private void azurirajGrupeBox() {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
         grupaBox.removeAllItems();
@@ -199,7 +168,6 @@ public class TerminiPanel extends JPanel {
         }
         azurirajInfoPanel();
     }
-
     private void azurirajInfoPanel() {
         Grupa odabranaGrupa = (Grupa) grupaBox.getSelectedItem();
         if (odabranaGrupa != null) {
@@ -208,12 +176,12 @@ public class TerminiPanel extends JPanel {
             brojStudenataField.setText(String.valueOf(odabranaGrupa.getBrojStudenata()));
         } else {
             nastavnikField.setText("");
+
             tipGrupeField.setText("");
             brojStudenataField.setText("");
         }
         azurirajSaleBox();
     }
-
     private void azurirajSaleBox() {
         salaBox.removeAllItems();
         int potrebanKapacitet = 0;
@@ -223,42 +191,33 @@ public class TerminiPanel extends JPanel {
             }
         } catch (NumberFormatException e) {
         }
-
         final int finalPotrebanKapacitet = potrebanKapacitet;
         List<Sala> sveSale = service.getSveSale();
-
         List<Sala> dostupneSale = sveSale.stream()
                 .filter(sala -> sala.getKapacitet() >= finalPotrebanKapacitet)
                 .sorted(Comparator.comparing(Sala::getNaziv))
                 .collect(Collectors.toList());
-
         dostupneSale.forEach(salaBox::addItem);
     }
-
     private void dodajTermin() {
         try {
             Grupa grupa = (Grupa) grupaBox.getSelectedItem();
             Sala sala = (Sala) salaBox.getSelectedItem();
             String danString = (String) danBox.getSelectedItem();
             int godina = (Integer) godinaSpinner.getValue();
-
             if (grupa == null || sala == null || danString == null) {
                 JOptionPane.showMessageDialog(this, "Sva polja su obavezna.", "Greška", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-
             Nastavnik nastavnik = grupa.getNastavnik();
-
             Date pocetakDate = (Date) pocetakSpinner.getValue();
             Date krajDate = (Date) krajSpinner.getValue();
             LocalTime pocetak = pocetakDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
             LocalTime kraj = krajDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
-
             if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
                 JOptionPane.showMessageDialog(this, "Greška: Vrijeme početka mora biti prije vremena kraja.", "Pogrešan unos", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-
             DayOfWeek dayOfWeek;
             switch (danString) {
                 case "PONEDJELJAK": dayOfWeek = DayOfWeek.MONDAY; break;
@@ -269,7 +228,6 @@ public class TerminiPanel extends JPanel {
                 case "SUBOTA": dayOfWeek = DayOfWeek.SATURDAY; break;
                 default: throw new IllegalArgumentException("Nepoznat dan.");
             }
-
             RasporedDTO dto = new RasporedDTO();
             dto.setPredmetId(grupa.getPredmet().getId());
             dto.setSalaId(sala.getId());
@@ -278,6 +236,7 @@ public class TerminiPanel extends JPanel {
             dto.setDan(danString);
             dto.setVrijemePocetka(pocetak);
             dto.setVrijemeKraja(kraj);
+
             dto.setTipCasa(grupa.getTip());
             dto.setAkademskaGodina(godina);
             try {
@@ -290,7 +249,6 @@ public class TerminiPanel extends JPanel {
             } catch (RuntimeException konfliktEx) {
                 JOptionPane.showMessageDialog(this, "⚠ " + konfliktEx.getMessage(), "Konflikt Termina", JOptionPane.WARNING_MESSAGE);
             }
-
         } catch (Exception ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this, "Dogodila se neočekivana greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
