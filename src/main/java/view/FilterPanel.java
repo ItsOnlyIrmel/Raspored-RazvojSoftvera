@@ -25,7 +25,7 @@ public class FilterPanel extends JPanel {
         add(allReservationsCheckBox);
         add(mySubjectsCheckBox);
 
-        
+
         mineReservationsCheckBox.addActionListener(e -> refreshCallback.run());
         allReservationsCheckBox.addActionListener(e -> refreshCallback.run());
         mySubjectsCheckBox.addActionListener(e -> refreshCallback.run());
