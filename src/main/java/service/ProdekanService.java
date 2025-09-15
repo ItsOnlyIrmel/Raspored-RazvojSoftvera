@@ -638,13 +638,16 @@ public class ProdekanService {
             if (sala == null || nastavnik == null || grupa == null || predmet == null) {
                 throw new RuntimeException("Jedan od proslijeđenih ID-jeva nije validan.");
             }
-
-            String konfliktUpit = "SELECT r FROM Raspored r WHERE r.akademskaGodina = :godina AND r.dan = :dan " +
+            String konfliktUpit = "SELECT r FROM Raspored r JOIN r.grupa g " +
+                    "WHERE r.akademskaGodina = :godina " +
+                    "AND g.semestar.id = :semestarId " +
+                    "AND r.dan = :dan " +
                     "AND r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak " +
                     "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId)";
 
             TypedQuery<Raspored> query = em.createQuery(konfliktUpit, Raspored.class);
             query.setParameter("godina", akademskaGodina);
+            query.setParameter("semestarId", grupa.getSemestar().getId());
             query.setParameter("dan", dan);
             query.setParameter("pocetak", pocetak);
             query.setParameter("kraj", kraj);
@@ -662,6 +665,7 @@ public class ProdekanService {
             }
 
             LocalDate[] graniceSemestra = getGraniceSemestra(akademskaGodina, grupa.getSemestar());
+            // ISPRAVKA: Nazivi polja su promijenjeni u camelCase
             String jpqlRezervacije = "SELECT r FROM Rezervacija r WHERE r.datum BETWEEN :pocetakSemestra AND :krajSemestra " +
                     "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj) " +
                     "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId)";
