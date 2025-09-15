@@ -31,9 +31,10 @@ public class IzvjestajGenerator {
         podnaslov.setAlignment(Element.ALIGN_CENTER);
         doc.add(podnaslov);
 
-        PdfPTable tabela = new PdfPTable(6);
+        // Ažurirana tabela sa 7 kolona
+        PdfPTable tabela = new PdfPTable(7);
         tabela.setWidthPercentage(100);
-        tabela.setWidths(new float[]{20, 10, 30, 20, 10, 10});
+        tabela.setWidths(new float[]{18, 10, 20, 15, 8, 8, 8});
 
         tabela.addCell(new PdfPCell(new Phrase("Nastavni predmet / Svrha", headerFont)));
         tabela.addCell(new PdfPCell(new Phrase("Datum", headerFont)));
@@ -41,55 +42,62 @@ public class IzvjestajGenerator {
         tabela.addCell(new PdfPCell(new Phrase("Grupa studenata", headerFont)));
         tabela.addCell(new PdfPCell(new Phrase("Sati P", headerFont)));
         tabela.addCell(new PdfPCell(new Phrase("Sati V/L", headerFont)));
+        // Nova kolona za rezervacije
+        tabela.addCell(new PdfPCell(new Phrase("Sati Rez.", headerFont)));
 
-        long ukupnoSatiPredavanja = 0;
-        long ukupnoSatiVjezbi = 0;
+        double ukupnoSatiPredavanja = 0.0;
+        double ukupnoSatiVjezbi = 0.0;
+        double ukupnoSatiRezervacija = 0.0; // Nova varijabla
 
         for (Raspored r : rasporedi) {
-            long trajanjeMin = ChronoUnit.MINUTES.between(r.getVrijemePocetka(), r.getVrijemeKraja());
-            double sati = (double)trajanjeMin / 60; // Zaokruživanje na veći broj sati
+            double trajanjeMin = ChronoUnit.MINUTES.between(r.getVrijemePocetka(), r.getVrijemeKraja());
+            double sati = trajanjeMin / 60.0;
 
             tabela.addCell(new PdfPCell(new Phrase(r.getPredmet().getNaziv(), cellFont)));
-            tabela.addCell(new PdfPCell(new Phrase(r.getDatum().toString(), cellFont))); // Koristimo tačan datum
+            tabela.addCell(new PdfPCell(new Phrase(r.getDatum().toString(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(r.getSala().getNaziv() + " (" + r.getVrijemePocetka() + "-" + r.getVrijemeKraja() + ")", cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(r.getGrupa() != null ? r.getGrupa().getOznaka() : "", cellFont)));
 
             if (r.getTipCasa() == TipGrupe.PREDAVANJA) {
-                tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont))); // Formatira na jednu decimalu
-                tabela.addCell(new PdfPCell(new Phrase("0", cellFont)));
-                ukupnoSatiPredavanja += sati; // Ovdje se nakupljaju decimalni sati
+                tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont)));
+                tabela.addCell(new PdfPCell(new Phrase("0.0", cellFont)));
+                ukupnoSatiPredavanja += sati;
 
             } else {
-                tabela.addCell(new PdfPCell(new Phrase("0", cellFont)));
+                tabela.addCell(new PdfPCell(new Phrase("0.0", cellFont)));
                 tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont)));
-                ukupnoSatiVjezbi += sati; // Ovdje se nakupljaju decimalni sati
+                ukupnoSatiVjezbi += sati;
             }
+
+            tabela.addCell(new PdfPCell(new Phrase("0.0", cellFont)));
         }
 
         for (Rezervacija rez : rezervacije) {
-            long trajanjeMin = ChronoUnit.MINUTES.between(rez.getVrijemePocetka(), rez.getVrijemeKraja());
-            double sati = (double) trajanjeMin / 60;
+            double trajanjeMin = ChronoUnit.MINUTES.between(rez.getVrijemePocetka(), rez.getVrijemeKraja());
+            double sati = trajanjeMin / 60.0;
 
             tabela.addCell(new PdfPCell(new Phrase(rez.getSvrha(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(rez.getDatum().toString(), cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(rez.getSala().getNaziv() + " (" + rez.getVrijemePocetka() + "-" + rez.getVrijemeKraja() + ")", cellFont)));
-            tabela.addCell(new PdfPCell(new Phrase("Rezervacija", cellFont))); // Nema grupe
+            tabela.addCell(new PdfPCell(new Phrase("Rezervacija", cellFont)));
 
-            tabela.addCell(new PdfPCell(new Phrase("0", cellFont)));
+            tabela.addCell(new PdfPCell(new Phrase("0.0", cellFont)));
+            tabela.addCell(new PdfPCell(new Phrase("0.0", cellFont)));
             tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", sati), cellFont)));
-            ukupnoSatiVjezbi += sati; // Ovdje se nakupljaju decimalni sati
+            ukupnoSatiRezervacija += sati;
         }
+
 
         PdfPCell prazno = new PdfPCell(new Phrase("UKUPNO:", totalFont));
         prazno.setColspan(4);
         prazno.setBorder(Rectangle.NO_BORDER);
         prazno.setHorizontalAlignment(Element.ALIGN_RIGHT);
         tabela.addCell(prazno);
-        tabela.addCell(new PdfPCell(new Phrase(String.valueOf(ukupnoSatiPredavanja), totalFont)));
-        tabela.addCell(new PdfPCell(new Phrase(String.valueOf(ukupnoSatiVjezbi), totalFont)));
+        tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", ukupnoSatiPredavanja), totalFont)));
+        tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", ukupnoSatiVjezbi), totalFont)));
+        tabela.addCell(new PdfPCell(new Phrase(String.format("%.1f", ukupnoSatiRezervacija), totalFont)));
 
         doc.add(tabela);
-
 
         doc.add(new Paragraph("\n\n* Spiskovi studenata nalaze se kod predmetnog nastavnika/saradnika.", cellFont));
         doc.add(new Paragraph("\n\n\nIzvršilac: ____________________________________      Prodekan za nastavu: ___________________________\n\nDekan: _______________________\n\nDatum podnošenja izvještaja: ____________________", cellFont));

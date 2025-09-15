@@ -108,13 +108,28 @@ public class NastavnikPanel extends JPanel {
         prikaziMainMenu();
     }
 
+    private void prikaziStudentskiPanel() {
+        centralniPanel.removeAll();
+
+
+        Student student = new Student();
+
+        StudentPanel studentPanel = new StudentPanel(student);
+
+        centralniPanel.add(studentPanel, BorderLayout.CENTER);
+
+        centralniPanel.revalidate();
+        centralniPanel.repaint();
+    }
+
     private void prikaziMainMenu() {
         centralniPanel.removeAll();
 
         NastavnikMainMenuPanel mainMenu = new NastavnikMainMenuPanel(
                 this::prikaziRasporedPanel,
                 this::otvoriReservationDialog,
-                this::otvoriReportDialog
+                this::otvoriReportDialog,
+                this::prikaziStudentskiPanel // Nova akcija
         );
 
         centralniPanel.add(mainMenu, BorderLayout.CENTER);
@@ -420,6 +435,13 @@ private void refreshScheduleView() {
             List<Raspored> rasporedi = nastavnikService.getRasporedZaMjesece(nastavnik.getId(), mjesec, godina);
             List<Rezervacija> rezervacije = nastavnikService.getRezervacijeZaMjesec(nastavnik.getId(), mjesec, godina);
 
+            // --- SORTIRANJE LISTA ---
+            // Sortiranje rasporeda: prvo po datumu, zatim po vremenu početka
+            rasporedi.sort(Comparator.comparing(Raspored::getDatum).thenComparing(Raspored::getVrijemePocetka));
+
+            // Sortiranje rezervacija: prvo po datumu, zatim po vremenu početka
+            rezervacije.sort(Comparator.comparing(Rezervacija::getDatum).thenComparing(Rezervacija::getVrijemePocetka));
+
             JFileChooser fileChooser = new JFileChooser();
             fileChooser.setDialogTitle("Sačuvaj izvještaj kao");
             fileChooser.setSelectedFile(new java.io.File("izvjestaj_" + nastavnik.getUsername() + "_" + mjesec + "_" + godina + ".pdf"));
@@ -450,7 +472,6 @@ private void refreshScheduleView() {
             ex.printStackTrace();
         }
     }
-
 
 
     //funkcije za panele
@@ -1086,6 +1107,8 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
             sale.forEach(s -> salaComboBox.addItem(s.getNaziv()));
         }
 
+        // ... (sav kod prije) ...
+
         private void dodajRezervaciju() {
             try {
                 // Čitanje vrijednosti iz novih komponenti
@@ -1095,6 +1118,12 @@ private List<Raspored> getFilteredSchedulesBySemester(List<Raspored> schedules, 
                     return;
                 }
                 LocalDate datum = selectedDate.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+
+                // **NOVA PROVJERA: Da li je odabrani dan nedjelja?**
+                if (datum.getDayOfWeek() == DayOfWeek.SUNDAY) {
+                    JOptionPane.showMessageDialog(this, "Nedjelja je neradan dan. Ne možete kreirati rezervaciju.", "Upozorenje", JOptionPane.WARNING_MESSAGE);
+                    return; // Prekini daljnje izvršavanje metode
+                }
 
                 LocalTime pocetak = LocalTime.parse((String) vrijemePocetkaSpinner.getValue());
                 LocalTime kraj = LocalTime.parse((String) vrijemeKrajaSpinner.getValue());

@@ -7,7 +7,8 @@ public class NastavnikMainMenuPanel extends JPanel {
 
     public NastavnikMainMenuPanel(Runnable showScheduleAction,
                                   Runnable openReservationDialogAction,
-                                  Runnable openReportDialogAction) {
+                                  Runnable openReportDialogAction,
+                                  Runnable showStudentPanelAction)  {
         setLayout(new BorderLayout());
         setBackground(new Color(240, 240, 240));
 
@@ -47,13 +48,15 @@ public class NastavnikMainMenuPanel extends JPanel {
 
         Dimension buttonSize = new Dimension(300, 80);
 
-        JButton rasporedBtn = createStyledButton("Prikaži raspored", new Color(110, 190, 250), buttonSize);
+        JButton rasporedBtn = createStyledButton("Moj raspored", new Color(110, 190, 250), buttonSize);
         JButton rezervacijaBtn = createStyledButton("Kreiraj rezervaciju", new Color(144, 238, 144), buttonSize);
         JButton izvjestajBtn = createStyledButton("Generiši izvještaj", new Color(255, 182, 193), buttonSize);
+        JButton studentPanelBtn = createStyledButton("Pregled svih termina", new Color(70, 130, 180), buttonSize);
 
         rasporedBtn.addActionListener(e -> showScheduleAction.run());
         rezervacijaBtn.addActionListener(e -> openReservationDialogAction.run());
         izvjestajBtn.addActionListener(e -> openReportDialogAction.run());
+        studentPanelBtn.addActionListener(e -> showStudentPanelAction.run());
 
         gbc.gridx = 0;
         gbc.gridy = 0;
@@ -62,6 +65,8 @@ public class NastavnikMainMenuPanel extends JPanel {
         buttonPanel.add(rezervacijaBtn, gbc);
         gbc.gridy = 2;
         buttonPanel.add(izvjestajBtn, gbc);
+        gbc.gridy = 3;
+        buttonPanel.add(studentPanelBtn, gbc);
 
         add(buttonPanel, BorderLayout.CENTER);
     }
