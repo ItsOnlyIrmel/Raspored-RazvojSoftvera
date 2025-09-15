@@ -26,7 +26,7 @@ public class FilterPanel extends JPanel {
 
         add(mineReservationsCheckBox);
         add(allReservationsCheckBox);
-        add(showAllCheckBox);
+        //add(showAllCheckBox);
         add(mySubjectsCheckBox);
 
         // Slušamo svaku promjenu i odmah refresujemo raspored

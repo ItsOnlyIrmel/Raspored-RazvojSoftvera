@@ -108,13 +108,28 @@ public class NastavnikPanel extends JPanel {
         prikaziMainMenu();
     }
 
+    private void prikaziStudentskiPanel() {
+        centralniPanel.removeAll();
+
+
+        Student student = new Student(); 
+
+        StudentPanel studentPanel = new StudentPanel(student);
+
+        centralniPanel.add(studentPanel, BorderLayout.CENTER);
+
+        centralniPanel.revalidate();
+        centralniPanel.repaint();
+    }
+
     private void prikaziMainMenu() {
         centralniPanel.removeAll();
 
         NastavnikMainMenuPanel mainMenu = new NastavnikMainMenuPanel(
                 this::prikaziRasporedPanel,
                 this::otvoriReservationDialog,
-                this::otvoriReportDialog
+                this::otvoriReportDialog,
+                this::prikaziStudentskiPanel // Nova akcija
         );
 
         centralniPanel.add(mainMenu, BorderLayout.CENTER);
