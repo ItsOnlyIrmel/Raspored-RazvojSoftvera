@@ -720,121 +720,164 @@ public class StudentPanel extends JPanel {
                 int colWidth = (panelWidth - HEADER_WIDTH) / dani.length;
 
                 Map<Integer, List<Object>> danToTermini = new HashMap<>();
-                for (int i = 0; i < dani.length; i++) danToTermini.put(i, new ArrayList<>());
-
+                for (int i = 0; i < dani.length; i++) {
+                    danToTermini.put(i, new ArrayList<>());
+                }
                 for (Object r : this.trenutniTermini) {
-                    int idx = -1;
+                    LocalDate datumTermina = null;
                     if (r instanceof Raspored) {
-                        LocalDate datumTermina = ((Raspored) r).getDatum();
-                        if (datumTermina != null) {
-                            idx = datumTermina.getDayOfWeek().getValue() - 1;
-                        }
+                        datumTermina = ((Raspored) r).getDatum();
                     } else if (r instanceof Rezervacija) {
-                        idx = ((Rezervacija) r).getDatum().getDayOfWeek().getValue() - 1;
+                        datumTermina = ((Rezervacija) r).getDatum();
                     }
 
-                    if (idx != -1) danToTermini.get(idx).add(r);
+                    if (datumTermina != null) {
+                        int idx = datumTermina.getDayOfWeek().getValue() - 1;
+                        if (idx >= 0 && idx < 6) {
+                            danToTermini.get(idx).add(r);
+                        }
+                    }
                 }
 
                 for (int danIdx = 0; danIdx < dani.length; danIdx++) {
-                    List<Object> termini = danToTermini.get(danIdx);
-                    termini.sort(Comparator.comparing(t -> (t instanceof Raspored) ? ((Raspored) t).getVrijemePocetka() : ((Rezervacija) t).getVrijemePocetka()));
+                    List<Object> terminiDana = danToTermini.get(danIdx);
+                    if (terminiDana.isEmpty()) {
+                        continue;
+                    }
 
-                    List<List<Object>> kolone = new ArrayList<>();
-                    for (Object novi : termini) {
-                        LocalTime noviPocetak = (novi instanceof Raspored) ? ((Raspored) novi).getVrijemePocetka() : ((Rezervacija) novi).getVrijemePocetka();
-                        boolean smjesten = false;
-                        for (List<Object> kolona : kolone) {
-                            if (kolona.isEmpty()) {
-                                kolona.add(novi);
-                                smjesten = true;
-                                break;
-                            }
-                            Object zadnjiUKoloni = kolona.get(kolona.size() - 1);
-                            LocalTime krajZadnjeg = (zadnjiUKoloni instanceof Raspored) ? ((Raspored) zadnjiUKoloni).getVrijemeKraja() : ((Rezervacija) zadnjiUKoloni).getVrijemeKraja();
+                    terminiDana.sort(Comparator.comparing(t -> {
+                        if (t instanceof Raspored) return ((Raspored) t).getVrijemePocetka();
+                        if (t instanceof Rezervacija) return ((Rezervacija) t).getVrijemePocetka();
+                        return LocalTime.MIN;
+                    }));
 
-                            if (!noviPocetak.isBefore(krajZadnjeg)) {
-                                kolona.add(novi);
-                                smjesten = true;
-                                break;
+                    List<List<Object>> grupeKonflikata = new ArrayList<>();
+                    if (!terminiDana.isEmpty()) {
+                        List<Object> prvaGrupa = new ArrayList<>();
+                        prvaGrupa.add(terminiDana.get(0));
+                        grupeKonflikata.add(prvaGrupa);
+
+                        for (int i = 1; i < terminiDana.size(); i++) {
+                            Object trenutniTermin = terminiDana.get(i);
+                            LocalTime pocetakTrenutnog = (trenutniTermin instanceof Raspored) ? ((Raspored) trenutniTermin).getVrijemePocetka() : ((Rezervacija) trenutniTermin).getVrijemePocetka();
+                            List<Object> zadnjaGrupa = grupeKonflikata.get(grupeKonflikata.size() - 1);
+
+                            LocalTime maxKrajZadnjeGrupe = LocalTime.MIN;
+                            for (Object t : zadnjaGrupa) {
+                                LocalTime krajT = (t instanceof Raspored) ? ((Raspored) t).getVrijemeKraja() : ((Rezervacija) t).getVrijemeKraja();
+                                if (krajT.isAfter(maxKrajZadnjeGrupe)) {
+                                    maxKrajZadnjeGrupe = krajT;
+                                }
                             }
-                        }
-                        if (!smjesten) {
-                            List<Object> novaKolona = new ArrayList<>();
-                            novaKolona.add(novi);
-                            kolone.add(novaKolona);
+
+                            if (pocetakTrenutnog.isBefore(maxKrajZadnjeGrupe)) {
+                                zadnjaGrupa.add(trenutniTermin);
+                            } else {
+                                List<Object> novaGrupa = new ArrayList<>();
+                                novaGrupa.add(trenutniTermin);
+                                grupeKonflikata.add(novaGrupa);
+                            }
                         }
                     }
-                    int totalKolona = kolone.size();
-                    for (int colIdx = 0; colIdx < totalKolona; colIdx++) {
-                        for (Object terminObj : kolone.get(colIdx)) {
-                            LocalTime pocetak, kraj;
-                            String naslov, red2, red3, red4, tooltipText;
-                            boolean isReservation = terminObj instanceof Rezervacija;
-                            Color background;
 
-                            if (isReservation) {
-                                Rezervacija rez = (Rezervacija) terminObj;
-                                pocetak = rez.getVrijemePocetka();
-                                kraj = rez.getVrijemeKraja();
-                                naslov = "Rezervacija";
-                                red2 = rez.getSvrha();
-                                red3 = rez.getNastavnik().toString();
-                                red4 = rez.getSala().getNaziv() + " (" + pocetak + "-" + kraj + ")";
-                                tooltipText = String.format("<html><b>Svrha:</b> %s<br><b>Odgovorni:</b> %s<br><b>Lokacija:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
-                                        red2, red3, rez.getSala().getNaziv(), pocetak, kraj);
-                                background = tamnaTemaAktivna ? new Color(255, 165, 0) : new Color(255, 140, 0);
-                            } else {
-                                Raspored termin = (Raspored) terminObj;
-                                pocetak = termin.getVrijemePocetka();
-                                kraj = termin.getVrijemeKraja();
-                                naslov = termin.getPredmet().getNaziv();
-                                red2 = termin.getNastavnik().toString();
-                                red3 = termin.getGrupa().getOznaka() + " / " + termin.getSala().getNaziv();
-                                red4 = pocetak + "-" + kraj;
-                                tooltipText = String.format("<html><b>Predmet:</b> %s<br><b>Nastavnik:</b> %s<br><b>Grupa:</b> %s<br><b>Sala:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
-                                        naslov, red2, termin.getGrupa().getOznaka(), termin.getSala().getNaziv(), pocetak, kraj);
-                                if(termin.getGrupa().getTip() == TipGrupe.PREDAVANJA)
-                                    background = tamnaTemaAktivna ? new Color(255, 100, 100) : new Color(255, 125, 125);
-                                else if(termin.getGrupa().getTip() == TipGrupe.AUDITORNE)
-                                    background = tamnaTemaAktivna ? new Color(100, 150, 255) : new Color(120, 150, 255);
-                                else
-                                    background = tamnaTemaAktivna ? new Color(100, 220, 100) : new Color(125, 255, 125);
-
+                    for (List<Object> grupa : grupeKonflikata) {
+                        List<List<Object>> kolone = new ArrayList<>();
+                        for (Object novi : grupa) {
+                            boolean smjesten = false;
+                            LocalTime noviPocetak = (novi instanceof Raspored) ? ((Raspored) novi).getVrijemePocetka() : ((Rezervacija) novi).getVrijemePocetka();
+                            LocalTime noviKraj = (novi instanceof Raspored) ? ((Raspored) novi).getVrijemeKraja() : ((Rezervacija) novi).getVrijemeKraja();
+                            for (List<Object> kolona : kolone) {
+                                boolean konflikt = false;
+                                for (Object postojeci : kolona) {
+                                    LocalTime postojeciPocetak = (postojeci instanceof Raspored) ? ((Raspored) postojeci).getVrijemePocetka() : ((Rezervacija) postojeci).getVrijemePocetka();
+                                    LocalTime postojeciKraj = (postojeci instanceof Raspored) ? ((Raspored) postojeci).getVrijemeKraja() : ((Rezervacija) postojeci).getVrijemeKraja();
+                                    if (noviPocetak.isBefore(postojeciKraj) && noviKraj.isAfter(postojeciPocetak)) {
+                                        konflikt = true;
+                                        break;
+                                    }
+                                }
+                                if (!konflikt) {
+                                    kolona.add(novi);
+                                    smjesten = true;
+                                    break;
+                                }
                             }
-
-                            long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, pocetak);
-                            long durMin = ChronoUnit.MINUTES.between(pocetak, kraj);
-                            int x = HEADER_WIDTH + danIdx * colWidth + colIdx * (colWidth / totalKolona);
-                            int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
-                            int w = colWidth / totalKolona;
-                            int h = (int) (durMin * pixelsPerMinute);
-
-                            String displayText;
-                            if (h >= 70) {
-                                displayText = String.format("<html><center><b>%s</b><br>%s<br>%s<br><font size='-2'>%s</font></center></html>", naslov, red2, red3, red4);
-                            } else if (h >= 50) {
-                                displayText = String.format("<html><center><b>%s</b><br>%s</center></html>", naslov, red2);
-                            } else {
-                                displayText = String.format("<html><center><b>%s</b></center></html>", naslov);
+                            if (!smjesten) {
+                                List<Object> novaKolona = new ArrayList<>();
+                                novaKolona.add(novi);
+                                kolone.add(novaKolona);
                             }
+                        }
 
-                            JPanel terminPanel = new JPanel(new BorderLayout());
-                            terminPanel.setBackground(background);
-                            terminPanel.setOpaque(true);
-                            terminPanel.setToolTipText(tooltipText);
-                            JLabel label = new JLabel(displayText, SwingConstants.CENTER);
-                            label.setFont(new Font("SansSerif", Font.PLAIN, 12));
-                            label.setForeground(bojaTeksta);
-                            terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
-                            terminPanel.setBounds(x, y, w, h);
-                            terminPanel.add(label, BorderLayout.CENTER);
-                            add(terminPanel);
-                            terminPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                        int totalKolonaUnutarGrupe = kolone.size();
+                        for (int colIdx = 0; colIdx < totalKolonaUnutarGrupe; colIdx++) {
+                            for (Object terminObj : kolone.get(colIdx)) {
+                                LocalTime pocetak, kraj;
+                                String naslov, red2, red3, red4, tooltipText;
+                                boolean isReservation = terminObj instanceof Rezervacija;
+                                Color background;
+
+                                if (isReservation) {
+                                    Rezervacija rez = (Rezervacija) terminObj;
+                                    pocetak = rez.getVrijemePocetka();
+                                    kraj = rez.getVrijemeKraja();
+                                    naslov = "Rezervacija";
+                                    red2 = rez.getSvrha();
+                                    red3 = rez.getNastavnik().toString();
+                                    red4 = rez.getSala().getNaziv() + " (" + pocetak + "-" + kraj + ")";
+                                    tooltipText = String.format("<html><b>Svrha:</b> %s<br><b>Odgovorni:</b> %s<br><b>Lokacija:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
+                                            red2, red3, rez.getSala().getNaziv(), pocetak, kraj);
+                                    background = tamnaTemaAktivna ? new Color(255, 165, 0) : new Color(255, 140, 0);
+                                } else {
+                                    Raspored termin = (Raspored) terminObj;
+                                    pocetak = termin.getVrijemePocetka();
+                                    kraj = termin.getVrijemeKraja();
+                                    naslov = termin.getPredmet().getNaziv();
+                                    red2 = termin.getNastavnik().toString();
+                                    red3 = termin.getGrupa().getOznaka() + " / " + termin.getSala().getNaziv();
+                                    red4 = pocetak + "-" + kraj;
+                                    tooltipText = String.format("<html><b>Predmet:</b> %s<br><b>Nastavnik:</b> %s<br><b>Grupa:</b> %s<br><b>Sala:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
+                                            naslov, red2, termin.getGrupa().getOznaka(), termin.getSala().getNaziv(), pocetak, kraj);
+                                    if (termin.getGrupa().getTip() == TipGrupe.PREDAVANJA)
+                                        background = tamnaTemaAktivna ? new Color(255, 100, 100) : new Color(255, 125, 125);
+                                    else if (termin.getGrupa().getTip() == TipGrupe.AUDITORNE)
+                                        background = tamnaTemaAktivna ? new Color(100, 150, 255) : new Color(120, 150, 255);
+                                    else
+                                        background = tamnaTemaAktivna ? new Color(100, 220, 100) : new Color(125, 255, 125);
+                                }
+
+                                long startMin = ChronoUnit.MINUTES.between(pocetakRasporeda, pocetak);
+                                long durMin = ChronoUnit.MINUTES.between(pocetak, kraj);
+                                int w = colWidth / totalKolonaUnutarGrupe;
+                                int x = HEADER_WIDTH + danIdx * colWidth + colIdx * w;
+                                int y = HEADER_HEIGHT + (int) (startMin * pixelsPerMinute);
+                                int h = (int) (durMin * pixelsPerMinute);
+
+                                String displayText;
+                                if (h >= 70) {
+                                    displayText = String.format("<html><center><b>%s</b><br>%s<br>%s<br><font size='-2'>%s</font></center></html>", naslov, red2, red3, red4);
+                                } else if (h >= 50) {
+                                    displayText = String.format("<html><center><b>%s</b><br>%s</center></html>", naslov, red2);
+                                } else {
+                                    displayText = String.format("<html><center><b>%s</b></center></html>", naslov);
+                                }
+
+                                JPanel terminPanel = new JPanel(new BorderLayout());
+                                terminPanel.setBackground(background);
+                                terminPanel.setOpaque(true);
+                                terminPanel.setToolTipText(tooltipText);
+                                JLabel label = new JLabel(displayText, SwingConstants.CENTER);
+                                label.setFont(new Font("SansSerif", Font.PLAIN, 12));
+                                label.setForeground(bojaTeksta);
+                                terminPanel.setBorder(new LineBorder(bojaBorderaTermina));
+                                terminPanel.setBounds(x, y, w, h);
+                                terminPanel.add(label, BorderLayout.CENTER);
+                                add(terminPanel);
+                                terminPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                            }
                         }
                     }
                 }
-
                 revalidate();
                 repaint();
             });
