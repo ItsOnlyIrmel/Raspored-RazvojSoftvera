@@ -637,14 +637,14 @@ public class ProdekanService {
             }
             String konfliktUpit = "SELECT r FROM Raspored r JOIN r.grupa g " +
                     "WHERE r.akademskaGodina = :godina " +
-                    "AND g.semestar.id = :semestarId " +
+                    "AND g.semestar.naziv = :semestarNaziv " +
                     "AND r.dan = :dan " +
                     "AND r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak " +
                     "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId)";
 
             TypedQuery<Raspored> query = em.createQuery(konfliktUpit, Raspored.class);
             query.setParameter("godina", akademskaGodina);
-            query.setParameter("semestarId", grupa.getSemestar().getId());
+            query.setParameter("semestarNaziv", grupa.getSemestar().getNaziv());
             query.setParameter("dan", dan);
             query.setParameter("pocetak", pocetak);
             query.setParameter("kraj", kraj);
@@ -1693,42 +1693,78 @@ public class ProdekanService {
             }
             Sala novaSala = em.find(Sala.class, dto.getSalaId());
             Grupa novaGrupa = em.find(Grupa.class, dto.getGrupaId());
-            if (novaSala == null || novaGrupa == null) throw new RuntimeException("Odabrana sala ili grupa nije validna.");
+            if (novaSala == null || novaGrupa == null) {
+                throw new RuntimeException("Odabrana sala ili grupa nije validna.");
+            }
 
+            int akademskaGodina = praviloIzBaze.getAkademskaGodina();
+            Nastavnik noviNastavnik = novaGrupa.getNastavnik();
 
-            String konfliktUpit = "SELECT r FROM Raspored r WHERE r.akademskaGodina = :godina AND r.dan = :dan " +
-                    "AND r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak AND r.id != :id " +
-                    "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId)";
+            String konfliktUpit = "SELECT r FROM Raspored r JOIN r.grupa g JOIN g.semestar s " +
+                    "WHERE r.akademskaGodina = :godina " +
+                    "AND s.naziv = :semestarNaziv " +
+                    "AND r.dan = :dan " +
+                    "AND r.vrijeme_pocetka < :kraj AND r.vrijeme_kraja > :pocetak " +
+                    "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId OR r.grupa.id = :grupaId) " +
+                    "AND r.id != :idZaIzuzeti";
 
             TypedQuery<Raspored> query = em.createQuery(konfliktUpit, Raspored.class);
-            query.setParameter("id", dto.getId());
-            query.setParameter("godina", praviloIzBaze.getAkademskaGodina());
+            query.setParameter("godina", akademskaGodina);
+            query.setParameter("semestarNaziv", novaGrupa.getSemestar().getNaziv());
             query.setParameter("dan", dto.getDan());
             query.setParameter("pocetak", dto.getVrijemePocetka());
             query.setParameter("kraj", dto.getVrijemeKraja());
             query.setParameter("salaId", novaSala.getId());
-            query.setParameter("nastId", novaGrupa.getNastavnik().getId());
+            query.setParameter("nastId", noviNastavnik.getId());
             query.setParameter("grupaId", novaGrupa.getId());
+            query.setParameter("idZaIzuzeti", dto.getId());
 
             if (!query.getResultList().isEmpty()) {
                 throw new RuntimeException("Konflikt! Izmjena bi dovela do preklapanja sa drugim terminom.");
             }
 
+            LocalDate[] graniceSemestra = getGraniceSemestra(akademskaGodina, novaGrupa.getSemestar());
+            String jpqlRezervacije = "SELECT r FROM Rezervacija r WHERE r.datum BETWEEN :pocetakSemestra AND :krajSemestra " +
+                    "AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj) " +
+                    "AND (r.sala.id = :salaId OR r.nastavnik.id = :nastId)";
 
-            // Ažuriramo polja koja se mogu mijenjati
+            TypedQuery<Rezervacija> rezQuery = em.createQuery(jpqlRezervacije, Rezervacija.class);
+            rezQuery.setParameter("pocetakSemestra", graniceSemestra[0]);
+            rezQuery.setParameter("krajSemestra", graniceSemestra[1]);
+            rezQuery.setParameter("pocetak", dto.getVrijemePocetka());
+            rezQuery.setParameter("kraj", dto.getVrijemeKraja());
+            rezQuery.setParameter("salaId", novaSala.getId());
+            rezQuery.setParameter("nastId", noviNastavnik.getId());
+
+            List<Rezervacija> potencijalniKonflikti = rezQuery.getResultList();
+            DayOfWeek danTermina = konvertujDan(dto.getDan());
+            for (Rezervacija rez : potencijalniKonflikti) {
+                if (rez.getDatum().getDayOfWeek() == danTermina) {
+                    String poruka = String.format("Konflikt! Termin se preklapa sa postojećom rezervacijom (%s) na dan %s od %s do %s.",
+                            rez.getSvrha(), rez.getDatum(), rez.getVrijemePocetka(), rez.getVrijemeKraja());
+                    throw new RuntimeException(poruka);
+                }
+            }
+
             praviloIzBaze.setDan(dto.getDan());
             praviloIzBaze.setVrijemePocetka(dto.getVrijemePocetka());
             praviloIzBaze.setVrijemeKraja(dto.getVrijemeKraja());
             praviloIzBaze.setSala(novaSala);
             praviloIzBaze.setGrupa(novaGrupa);
-            praviloIzBaze.setNastavnik(novaGrupa.getNastavnik());
+            praviloIzBaze.setNastavnik(noviNastavnik);
 
+            em.merge(praviloIzBaze);
             em.getTransaction().commit();
+
         } catch (Exception e) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            if (em.getTransaction() != null && em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
             throw new RuntimeException(e.getMessage(), e);
         } finally {
-            if (em != null && em.isOpen()) em.close();
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
 
