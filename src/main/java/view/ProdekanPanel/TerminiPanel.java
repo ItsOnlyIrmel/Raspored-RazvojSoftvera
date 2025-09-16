@@ -19,12 +19,15 @@ public class TerminiPanel extends JPanel {
     private final ProdekanService service;
     private final RasporedController rasporedController;
     private final Runnable onUpdateSchedule;
+    private JComboBox<Usmjerenje> usmjerenjeFilterBox;
+    private JComboBox<Semestar> semestarFilterBox;
     private JComboBox<Predmet> predmetBox;
     private JComboBox<Grupa> grupaBox;
     private JTextField nastavnikField, tipGrupeField, brojStudenataField;
     private JComboBox<Sala> salaBox;
     private JComboBox<String> danBox;
-    private JSpinner pocetakSpinner, krajSpinner, godinaSpinner;
+    private JComboBox<String> godinaBox;
+    private JSpinner pocetakSpinner, krajSpinner;
     private SchedulePanel miniSchedulePreview;
     private WeekSelectorPanel weekSelector;
     public TerminiPanel(ProdekanPanel parentPanel) {
@@ -63,6 +66,12 @@ public class TerminiPanel extends JPanel {
         predmetBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
         grupaBox.setEnabled(false);
+        usmjerenjeFilterBox = new JComboBox<>();
+        predmetGrupaPanel.add(new JLabel("Filtriraj po usmjerenju:"));
+        predmetGrupaPanel.add(usmjerenjeFilterBox);
+        semestarFilterBox = new JComboBox<>();
+        predmetGrupaPanel.add(new JLabel("Filtriraj po semestru:"));
+        predmetGrupaPanel.add(semestarFilterBox);
         predmetGrupaPanel.add(new JLabel("Predmet:"));
         predmetGrupaPanel.add(predmetBox);
         predmetGrupaPanel.add(new JLabel("Grupa:"));
@@ -85,7 +94,14 @@ public class TerminiPanel extends JPanel {
         vrijemeMjestoPanel.setBorder(new TitledBorder("Vrijeme i mjesto održavanja"));
         danBox = new JComboBox<>(new String[]{"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"});
         salaBox = new JComboBox<>();
-        godinaSpinner = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(), 2019, 2040, 1));
+        godinaBox = new JComboBox<>();
+        int trenutnaGodina = LocalDate.now().getYear();
+        for (int i = -5; i <= 5; i++) {
+            int pocetnaGodina = trenutnaGodina + i;
+            godinaBox.addItem(pocetnaGodina + "/" + (pocetnaGodina + 1));
+        }
+        int akademskaGodina = (LocalDate.now().getMonthValue() < 9) ? trenutnaGodina - 1 : trenutnaGodina;
+        godinaBox.setSelectedItem(akademskaGodina + "/" + (akademskaGodina + 1));
         pocetakSpinner = new JSpinner(new SpinnerDateModel());
         pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
         krajSpinner = new JSpinner(new SpinnerDateModel());
@@ -93,7 +109,7 @@ public class TerminiPanel extends JPanel {
         pocetakSpinner.setValue(new Date(0,0,0,8,0));
         krajSpinner.setValue(new Date(0,0,0,9,30));
         vrijemeMjestoPanel.add(new JLabel("Akademska godina (početak):"));
-        vrijemeMjestoPanel.add(godinaSpinner);
+        vrijemeMjestoPanel.add(godinaBox);
         vrijemeMjestoPanel.add(new JLabel("Dan u sedmici:"));
         vrijemeMjestoPanel.add(danBox);
         vrijemeMjestoPanel.add(new JLabel("Vrijeme početka:"));
@@ -102,9 +118,18 @@ public class TerminiPanel extends JPanel {
         vrijemeMjestoPanel.add(krajSpinner);
         vrijemeMjestoPanel.add(new JLabel("Dostupne sale:"));
         vrijemeMjestoPanel.add(salaBox);
+        javax.swing.event.ChangeListener timeListener = e -> azurirajSaleBox();
+        pocetakSpinner.addChangeListener(timeListener);
+        krajSpinner.addChangeListener(timeListener);
+
+        java.awt.event.ActionListener selectionListener = e -> azurirajSaleBox();
+        godinaBox.addActionListener(selectionListener);
+        danBox.addActionListener(selectionListener);
         predmetBox.addActionListener(e -> azurirajGrupeBox());
         grupaBox.addActionListener(e -> azurirajInfoPanel());
-        danBox.addActionListener(e -> azurirajMiniRaspored());
+        semestarFilterBox.addActionListener(e -> azurirajPredmetBox());
+        usmjerenjeFilterBox.addActionListener(e -> azurirajPredmetBox());
+        //danBox.addActionListener(e -> azurirajMiniRaspored());
         panel.add(predmetGrupaPanel, "growx, span");
         panel.add(infoPanel, "growx, span");
         panel.add(vrijemeMjestoPanel, "growx, span");
@@ -113,7 +138,11 @@ public class TerminiPanel extends JPanel {
 
     private void azurirajMiniRaspored() {
         try {
-            int godina = (Integer) godinaSpinner.getValue();
+            String odabranaGodinaString = (String) godinaBox.getSelectedItem();
+            if (odabranaGodinaString == null) {
+                return;
+            }
+            int godina = Integer.parseInt(odabranaGodinaString.substring(0, 4));
             String danString = (String) danBox.getSelectedItem();
             if (danString == null) return;
             weekSelector.setGodina(godina);
@@ -147,12 +176,38 @@ public class TerminiPanel extends JPanel {
         panel.add(dodajBtn);
         return panel;
     }
-    public void ucitajInicijalnePodatke() {
+    private void azurirajPredmetBox() {
         predmetBox.removeAllItems();
         predmetBox.addItem(null);
-        service.getAllPredmetiSaNastavnicima()
+        predmetBox.setRenderer(new PlaceholderRenderer<>("-- Odaberite predmet --"));
+
+        Usmjerenje odabranoUsmjerenje = (Usmjerenje) usmjerenjeFilterBox.getSelectedItem();
+        Integer usmjerenjeId = (odabranoUsmjerenje != null) ? odabranoUsmjerenje.getId() : null;
+
+        Semestar odabraniSemestar = (Semestar) semestarFilterBox.getSelectedItem();
+        Integer semestarId = (odabraniSemestar != null) ? odabraniSemestar.getId() : null;
+
+        service.findPredmetiByUsmjerenjeAndSemestar(usmjerenjeId, semestarId)
                 .stream().sorted(Comparator.comparing(Predmet::getNaziv))
                 .forEach(predmetBox::addItem);
+
+        predmetBox.setSelectedIndex(0);
+    }
+
+    public void ucitajInicijalnePodatke() {
+        usmjerenjeFilterBox.removeAllItems();
+        usmjerenjeFilterBox.addItem(null);
+        usmjerenjeFilterBox.setRenderer(new PlaceholderRenderer<>("-- Sva usmjerenja --"));
+        service.getSvaUsmjerenja().forEach(usmjerenjeFilterBox::addItem);
+
+        semestarFilterBox.removeAllItems();
+        semestarFilterBox.addItem(null);
+        semestarFilterBox.setRenderer(new PlaceholderRenderer<>("-- Svi semestri --"));
+        service.getSviSemestri().stream()
+                .sorted(Comparator.comparing(Semestar::getBroj))
+                .forEach(semestarFilterBox::addItem);
+
+        azurirajPredmetBox();
     }
     private void azurirajGrupeBox() {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
@@ -160,6 +215,7 @@ public class TerminiPanel extends JPanel {
         if (odabraniPredmet != null) {
             grupaBox.setEnabled(true);
             grupaBox.addItem(null);
+            grupaBox.setRenderer(new PlaceholderRenderer<>("-- Odaberite grupu --"));
             service.getGrupeZaPredmet(odabraniPredmet.getId())
                     .stream().sorted(Comparator.comparing(Grupa::getOznaka))
                     .forEach(grupaBox::addItem);
@@ -184,27 +240,51 @@ public class TerminiPanel extends JPanel {
     }
     private void azurirajSaleBox() {
         salaBox.removeAllItems();
-        int potrebanKapacitet = 0;
+
         try {
-            if (!brojStudenataField.getText().isEmpty()) {
-                potrebanKapacitet = Integer.parseInt(brojStudenataField.getText());
+            Grupa grupa = (Grupa) grupaBox.getSelectedItem();
+            int potrebanKapacitet = 0;
+            if (grupa != null) {
+                potrebanKapacitet = grupa.getBrojStudenata();
+            } else {
+                return;
             }
-        } catch (NumberFormatException e) {
+
+            String odabranaGodinaString = (String) godinaBox.getSelectedItem();
+            if (odabranaGodinaString == null) return;
+            int godina = Integer.parseInt(odabranaGodinaString.substring(0, 4));
+
+            String dan = (String) danBox.getSelectedItem();
+            if (dan == null) return;
+
+            Date pocetakDate = (Date) pocetakSpinner.getValue();
+            LocalTime pocetak = pocetakDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+
+            Date krajDate = (Date) krajSpinner.getValue();
+            LocalTime kraj = krajDate.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalTime();
+
+            if (pocetak.isAfter(kraj) || pocetak.equals(kraj)) {
+                return;
+            }
+
+            List<Sala> dostupneSale = service.findDostupneSale(godina, dan, pocetak, kraj, potrebanKapacitet, grupa.getSemestar().getId());
+
+            dostupneSale.forEach(salaBox::addItem);
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        final int finalPotrebanKapacitet = potrebanKapacitet;
-        List<Sala> sveSale = service.getSveSale();
-        List<Sala> dostupneSale = sveSale.stream()
-                .filter(sala -> sala.getKapacitet() >= finalPotrebanKapacitet)
-                .sorted(Comparator.comparing(Sala::getNaziv))
-                .collect(Collectors.toList());
-        dostupneSale.forEach(salaBox::addItem);
     }
     private void dodajTermin() {
         try {
             Grupa grupa = (Grupa) grupaBox.getSelectedItem();
             Sala sala = (Sala) salaBox.getSelectedItem();
             String danString = (String) danBox.getSelectedItem();
-            int godina = (Integer) godinaSpinner.getValue();
+            String odabranaGodinaString = (String) godinaBox.getSelectedItem();
+            if (odabranaGodinaString == null) {
+                return;
+            }
+            int godina = Integer.parseInt(odabranaGodinaString.substring(0, 4));
             if (grupa == null || sala == null || danString == null) {
                 JOptionPane.showMessageDialog(this, "Sva polja su obavezna.", "Greška", JOptionPane.ERROR_MESSAGE);
                 return;
@@ -252,6 +332,29 @@ public class TerminiPanel extends JPanel {
         } catch (Exception ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this, "Dogodila se neočekivana greška: " + ex.getMessage(), "Greška", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private class PlaceholderRenderer<T> extends DefaultListCellRenderer {
+        private final String placeholder;
+        private final Color placeholderColor = Color.GRAY;
+
+        public PlaceholderRenderer(String placeholder) {
+            this.placeholder = placeholder;
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+
+            if (value == null) {
+                setText(placeholder);
+                setForeground(placeholderColor);
+            } else {
+                // Ako je vrijednost stvarni objekat, prikazujemo njegov toString()
+                setText(value.toString());
+            }
+            return this;
         }
     }
 }

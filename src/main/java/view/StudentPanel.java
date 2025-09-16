@@ -779,7 +779,7 @@ public class StudentPanel extends JPanel {
                                 kraj = rez.getVrijemeKraja();
                                 naslov = "Rezervacija";
                                 red2 = rez.getSvrha();
-                                red3 = rez.getNastavnik().getUsername();
+                                red3 = rez.getNastavnik().toString();
                                 red4 = rez.getSala().getNaziv() + " (" + pocetak + "-" + kraj + ")";
                                 tooltipText = String.format("<html><b>Svrha:</b> %s<br><b>Odgovorni:</b> %s<br><b>Lokacija:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",
                                         red2, red3, rez.getSala().getNaziv(), pocetak, kraj);
@@ -789,7 +789,7 @@ public class StudentPanel extends JPanel {
                                 pocetak = termin.getVrijemePocetka();
                                 kraj = termin.getVrijemeKraja();
                                 naslov = termin.getPredmet().getNaziv();
-                                red2 = termin.getNastavnik().getUsername();
+                                red2 = termin.getNastavnik().toString();
                                 red3 = termin.getGrupa().getOznaka() + " / " + termin.getSala().getNaziv();
                                 red4 = pocetak + "-" + kraj;
                                 tooltipText = String.format("<html><b>Predmet:</b> %s<br><b>Nastavnik:</b> %s<br><b>Grupa:</b> %s<br><b>Sala:</b> %s<br><b>Vrijeme:</b> %s - %s</html>",

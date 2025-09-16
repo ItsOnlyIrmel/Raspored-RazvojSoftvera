@@ -18,10 +18,7 @@ import javax.swing.*;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class ProdekanService {
@@ -1629,6 +1626,43 @@ public class ProdekanService {
         }
     }
 
+    public List<Predmet> findPredmetiByUsmjerenjeAndSemestar(Integer usmjerenjeId, Integer semestarId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            StringBuilder jpql = new StringBuilder("SELECT DISTINCT p FROM Predmet p ");
+
+            if (usmjerenjeId != null) {
+                jpql.append("JOIN p.usmjerenja u ");
+            }
+
+            jpql.append("WHERE 1=1 ");
+
+            if (usmjerenjeId != null) {
+                jpql.append("AND u.id = :usmjerenjeId ");
+            }
+            if (semestarId != null) {
+                jpql.append("AND p.semestar.id = :semestarId ");
+            }
+
+            jpql.append("ORDER BY p.naziv");
+
+            TypedQuery<Predmet> query = em.createQuery(jpql.toString(), Predmet.class);
+
+            if (usmjerenjeId != null) {
+                query.setParameter("usmjerenjeId", usmjerenjeId);
+            }
+            if (semestarId != null) {
+                query.setParameter("semestarId", semestarId);
+            }
+
+            return query.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
+        }
+    }
+
     public List<Raspored> getSvaPravilaRasporeda() {
         EntityManager em = JPAUtil.getEntityManager();
         try {
@@ -2051,6 +2085,66 @@ public class ProdekanService {
             if (em != null && em.isOpen()) {
                 em.close();
             }
+        }
+    }
+
+    public List<Sala> findDostupneSale(int akademskaGodina, String dan, LocalTime pocetak, LocalTime kraj, int potrebanKapacitet, Integer semestarId) {
+        EntityManager em = JPAUtil.getEntityManager();
+        try {
+            String jpqlRaspored = "SELECT DISTINCT r.sala.id FROM Raspored r JOIN r.grupa g " +
+                    "WHERE r.akademskaGodina = :godina AND g.semestar.id = :semestarId " +
+                    "AND r.dan = :dan AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj)";
+
+            TypedQuery<Integer> rasporedQuery = em.createQuery(jpqlRaspored, Integer.class);
+            rasporedQuery.setParameter("godina", akademskaGodina);
+            rasporedQuery.setParameter("semestarId", semestarId);
+            rasporedQuery.setParameter("dan", dan);
+            rasporedQuery.setParameter("pocetak", pocetak);
+            rasporedQuery.setParameter("kraj", kraj);
+            List<Integer> zauzeteSalePoRasporedu = rasporedQuery.getResultList();
+
+            DayOfWeek danSedmice = konvertujDan(dan);
+            LocalDate[] granice = getGraniceSemestra(akademskaGodina, em.find(Semestar.class, semestarId));
+            List<LocalDate> relevantniDatumi = new ArrayList<>();
+            LocalDate trenutniDatum = granice[0];
+            while (!trenutniDatum.isAfter(granice[1])) {
+                if (trenutniDatum.getDayOfWeek() == danSedmice) {
+                    relevantniDatumi.add(trenutniDatum);
+                }
+                trenutniDatum = trenutniDatum.plusDays(1);
+            }
+
+            List<Integer> zauzeteSalePoRezervacijama = new ArrayList<>();
+            if (!relevantniDatumi.isEmpty()) {
+                String jpqlRezervacije = "SELECT DISTINCT r.sala.id FROM Rezervacija r " +
+                        "WHERE r.datum IN :datumi AND NOT (r.vrijeme_kraja <= :pocetak OR r.vrijeme_pocetka >= :kraj)";
+                TypedQuery<Integer> rezQuery = em.createQuery(jpqlRezervacije, Integer.class);
+                rezQuery.setParameter("datumi", relevantniDatumi);
+                rezQuery.setParameter("pocetak", pocetak);
+                rezQuery.setParameter("kraj", kraj);
+                zauzeteSalePoRezervacijama = rezQuery.getResultList();
+            }
+
+            Set<Integer> sviZauzetiIdjevi = new HashSet<>();
+            sviZauzetiIdjevi.addAll(zauzeteSalePoRasporedu);
+            sviZauzetiIdjevi.addAll(zauzeteSalePoRezervacijama);
+
+            String jpqlSlobodneSale;
+            if (sviZauzetiIdjevi.isEmpty()) {
+                jpqlSlobodneSale = "SELECT s FROM Sala s WHERE s.kapacitet >= :kapacitet ORDER BY s.naziv";
+            } else {
+                jpqlSlobodneSale = "SELECT s FROM Sala s WHERE s.kapacitet >= :kapacitet AND s.id NOT IN :zauzetiIdjevi ORDER BY s.naziv";
+            }
+
+            TypedQuery<Sala> querySlobodneSale = em.createQuery(jpqlSlobodneSale, Sala.class);
+            querySlobodneSale.setParameter("kapacitet", potrebanKapacitet);
+            if (!sviZauzetiIdjevi.isEmpty()) {
+                querySlobodneSale.setParameter("zauzetiIdjevi", sviZauzetiIdjevi);
+            }
+
+            return querySlobodneSale.getResultList();
+        } finally {
+            if (em != null && em.isOpen()) em.close();
         }
     }
 }
