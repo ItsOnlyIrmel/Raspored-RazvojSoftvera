@@ -182,6 +182,17 @@ public class TerminiPanel extends JPanel {
         postaviStilZaSpinner(pocetakSpinner);
         postaviStilZaSpinner(krajSpinner);
 
+        vrijemeMjestoPanel.add(new JLabel("Akademska godina (početak):"));
+        vrijemeMjestoPanel.add(godinaBox);
+        vrijemeMjestoPanel.add(new JLabel("Dan u sedmici:"));
+        vrijemeMjestoPanel.add(danBox);
+        vrijemeMjestoPanel.add(new JLabel("Vrijeme početka:"));
+        vrijemeMjestoPanel.add(pocetakSpinner);
+        vrijemeMjestoPanel.add(new JLabel("Vrijeme kraja:"));
+        vrijemeMjestoPanel.add(krajSpinner);
+        vrijemeMjestoPanel.add(new JLabel("Dostupne sale:"));
+        vrijemeMjestoPanel.add(salaBox);
+
         javax.swing.event.ChangeListener timeListener = e -> azurirajSaleBox();
         pocetakSpinner.addChangeListener(timeListener);
         krajSpinner.addChangeListener(timeListener);
