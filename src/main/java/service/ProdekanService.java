@@ -1682,7 +1682,7 @@ public class ProdekanService {
         }
     }
 
-    public void azurirajPraviloRasporeda(RasporedDTO dto) {
+    public void azurirajPraviloRasporeda(RasporedDTO dto, Integer stariKapacitet) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
             em.getTransaction().begin();
@@ -1696,7 +1696,9 @@ public class ProdekanService {
             if (novaSala == null || novaGrupa == null) {
                 throw new RuntimeException("Odabrana sala ili grupa nije validna.");
             }
-
+            if (novaSala.getKapacitet() < stariKapacitet) {
+                throw new RuntimeException("Nova sala nema dovoljan kapacitet za odabranu grupu studenata.");
+            }
             int akademskaGodina = praviloIzBaze.getAkademskaGodina();
             Nastavnik noviNastavnik = novaGrupa.getNastavnik();
 

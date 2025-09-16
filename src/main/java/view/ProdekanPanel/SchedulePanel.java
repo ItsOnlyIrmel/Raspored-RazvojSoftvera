@@ -586,7 +586,7 @@ public class SchedulePanel extends JPanel {
 
     private void otvoriDijalogZaUredjivanje(Raspored termin) {
         Integer praviloId = termin.getId();
-
+        final int stariKapacitet = termin.getSala().getKapacitet();
         JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Uredi Pravilo Termina", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setSize(450, 400);
         dialog.setLayout(new BorderLayout(10, 10));
@@ -665,7 +665,7 @@ public class SchedulePanel extends JPanel {
                 dto.setSalaId(novaSala.getId());
                 dto.setGrupaId(novaGrupa.getId());
 
-                prodekanService.azurirajPraviloRasporeda(dto);
+                prodekanService.azurirajPraviloRasporeda(dto, stariKapacitet);
 
                 JOptionPane.showMessageDialog(dialog, "Pravilo termina je uspješno ažurirano.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
                 refreshScheduleByDates(pocetniDatumPrikaza);
