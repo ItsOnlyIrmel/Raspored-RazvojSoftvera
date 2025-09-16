@@ -1421,23 +1421,26 @@ public class ProdekanService {
         }
     }
 
-    public List<Predmet> findPredmeti(Integer godinaStudija, Integer usmjerenjeId) {
+    public List<Predmet> findPredmeti(Integer usmjerenjeId, Integer semestarId) {
         EntityManager em = JPAUtil.getEntityManager();
         try {
-            StringBuilder jpql = new StringBuilder("SELECT DISTINCT p FROM Predmet p JOIN p.semestar s LEFT JOIN p.usmjerenja u WHERE 1=1 ");
 
-            if (godinaStudija != null) {
-                jpql.append("AND s.akademska_godina = :godinaStudija ");
+            StringBuilder jpql = new StringBuilder("SELECT DISTINCT p FROM Predmet p LEFT JOIN p.usmjerenja u WHERE 1=1 ");
+
+            if (semestarId != null) {
+                jpql.append("AND p.semestar.id = :semestarId ");
             }
+
             if (usmjerenjeId != null) {
                 jpql.append("AND u.id = :usmjerenjeId ");
             }
+
             jpql.append("ORDER BY p.naziv");
 
             TypedQuery<Predmet> query = em.createQuery(jpql.toString(), Predmet.class);
 
-            if (godinaStudija != null) {
-                query.setParameter("godinaStudija", godinaStudija);
+            if (semestarId != null) {
+                query.setParameter("semestarId", semestarId);
             }
             if (usmjerenjeId != null) {
                 query.setParameter("usmjerenjeId", usmjerenjeId);
@@ -1445,7 +1448,9 @@ public class ProdekanService {
 
             return query.getResultList();
         } finally {
-            if (em != null && em.isOpen()) em.close();
+            if (em != null && em.isOpen()) {
+                em.close();
+            }
         }
     }
 

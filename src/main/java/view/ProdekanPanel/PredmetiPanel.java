@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class PredmetiPanel extends JPanel {
-
+    private boolean isInitializing = false;
     private final ProdekanPanel parentPanel;
     private final PredmetController predmetController;
     private final UsmjerenjeController usmjerenjeController;
@@ -138,8 +138,16 @@ public class PredmetiPanel extends JPanel {
 
         filterUsmjerenjeBox = new JComboBox<>();
         filterSemestarBox = new JComboBox<>();
-        filterUsmjerenjeBox.addActionListener(e -> refreshPredmeti());
-        filterSemestarBox.addActionListener(e -> refreshPredmeti());
+        filterUsmjerenjeBox.addActionListener(e -> {
+            if (!isInitializing) {
+                refreshPredmeti();
+            }
+        });
+        filterSemestarBox.addActionListener(e -> {
+            if (!isInitializing) {
+                refreshPredmeti();
+            }
+        });
 
         JPanel filterPanel = new JPanel(new GridLayout(2, 2, 5, 5));
         filterPanel.setOpaque(false);
@@ -331,9 +339,15 @@ public class PredmetiPanel extends JPanel {
     }
 
     public void refreshSve() {
-        refreshUsmjerenja();
-        refreshSemestriFilter();
+        isInitializing = true;
+        try {
+            refreshUsmjerenja();
+            refreshSemestriFilter();
+        } finally {
+            isInitializing = false;
+        }
         refreshPredmeti();
+
         refreshUsmjerenjaCheckboxList();
     }
 
@@ -590,13 +604,13 @@ public class PredmetiPanel extends JPanel {
         usmjerenjaTableModel.setRowCount(0);
         usmjerenja.forEach(u -> usmjerenjaTableModel.addRow(new Object[]{u.getId(), u.getNaziv()}));
 
-        filterUsmjerenjeBox.removeAllItems();
+        ((DefaultComboBoxModel<UsmjerenjeDTO>) filterUsmjerenjeBox.getModel()).removeAllElements();
         filterUsmjerenjeBox.addItem(null);
         usmjerenja.forEach(filterUsmjerenjeBox::addItem);
     }
 
     private void refreshSemestriFilter() {
-        filterSemestarBox.removeAllItems();
+        ((DefaultComboBoxModel<Semestar>) filterSemestarBox.getModel()).removeAllElements();
         filterSemestarBox.addItem(null);
         semestarController.getSviSemestri().stream()
                 .sorted(Comparator.comparing(Semestar::getBroj))

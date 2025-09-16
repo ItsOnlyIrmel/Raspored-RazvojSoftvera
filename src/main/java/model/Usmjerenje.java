@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "usmjerenja")
@@ -31,6 +32,19 @@ public class Usmjerenje {
     @Override
     public String toString() {
     return naziv;  
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Usmjerenje that = (Usmjerenje) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 
 }

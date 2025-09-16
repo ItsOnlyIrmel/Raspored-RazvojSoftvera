@@ -2,6 +2,7 @@ package model;
 import jakarta.persistence.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "semestri")
@@ -59,5 +60,18 @@ public class Semestar {
 
     public int getGodinaStudija() {
         return akademska_godina;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Semestar semestar = (Semestar) o;
+        return Objects.equals(id, semestar.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }
