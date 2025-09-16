@@ -82,9 +82,6 @@ public class StudentPanel extends JPanel {
         // Glavni panel koristi BorderLayout
         setLayout(new BorderLayout());
 
-        // Dodavanje HeaderPanela na vrh
-        add(new HeaderPanel(student), BorderLayout.NORTH); // <-- KLJUČNA IZMJENA
-
         // Kreiranje panela za sav ostali sadržaj
         JPanel mainContentPanel = new JPanel(new BorderLayout());
         this.trenutniPocetniDatumSedmice = LocalDate.now().with(DayOfWeek.MONDAY);

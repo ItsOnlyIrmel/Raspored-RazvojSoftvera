@@ -5,8 +5,10 @@ import dto.SemestarDTO;
 import mapper.SemestarMapper;
 import service.ProdekanService;
 import model.Semestar;
+import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
+import javax.swing.border.TitledBorder;
 import java.awt.*;
 import java.util.List;
 
@@ -23,61 +25,77 @@ public class AkademskeGodineSemestriPanel extends JPanel {
     private JButton dodajButton;
     private JButton obrisiButton;
 
+    private static final Color POZADINA_BOJA = new Color(245, 240, 255);
+    private static final Color SVJETLO_LJUBICASTA = new Color(221, 160, 221);
+    private static final Color TAMNA_LJUBICASTA = new Color(75, 0, 130);
+    private static final Color BORDER_BOJA = new Color(186, 85, 211);
+    private static final Color SVJETLI_TEKST = Color.WHITE;
+
     public AkademskeGodineSemestriPanel(ProdekanPanel parentPanel) {
         this.parentPanel = parentPanel;
         this.service = parentPanel.getService();
         this.semestarController = parentPanel.getSemestarController();
 
         setLayout(new BorderLayout(10, 10));
-        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
-        JPanel mainContentPanel = new JPanel(new GridLayout(1, 2, 10, 10));
+        setBackground(POZADINA_BOJA);
+
+
+
+        JPanel mainContentPanel = new JPanel(new MigLayout("wrap 2, fill", "[grow, fill][grow, fill]"));
+        mainContentPanel.setOpaque(false);
 
         listaModel = new DefaultListModel<>();
         listaSemestara = new JList<>(listaModel);
         listaSemestara.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        postaviStilZaListu(listaSemestara);
+
         JScrollPane listaScroll = new JScrollPane(listaSemestara);
-        listaScroll.setBorder(BorderFactory.createTitledBorder("Semestri i akademske godine"));
-        mainContentPanel.add(listaScroll);
+        listaScroll.setOpaque(false);
+        listaScroll.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNA_LJUBICASTA),
+                "Semestri i akademske godine",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), TAMNA_LJUBICASTA
+        ));
+        mainContentPanel.add(listaScroll, "grow");
 
-        JPanel formPanel = new JPanel();
-        formPanel.setLayout(new GridBagLayout());
-        formPanel.setBorder(BorderFactory.createTitledBorder("Upravljanje semestrima"));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,5,5,5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
+        JPanel formPanel = new JPanel(new MigLayout("wrap 2, fill", "[][grow, fill]", "[]10[]"));
+        formPanel.setOpaque(false);
+        formPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNA_LJUBICASTA),
+                "Upravljanje semestrima",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), TAMNA_LJUBICASTA
+        ));
 
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        formPanel.add(new JLabel("Akademska godina:"), gbc);
-
+        JLabel akademskaGodinaLabel = new JLabel("Akademska godina:");
+        akademskaGodinaLabel.setForeground(TAMNA_LJUBICASTA);
         akademskaGodinaField = new JTextField();
-        gbc.gridx = 1;
-        gbc.weightx = 1;
-        formPanel.add(akademskaGodinaField, gbc);
+        postaviStilZaTekstualnoPolje(akademskaGodinaField);
 
-        gbc.weightx = 0;
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        formPanel.add(new JLabel("Semestar:"), gbc);
-
+        JLabel semestarLabel = new JLabel("Semestar:");
+        semestarLabel.setForeground(TAMNA_LJUBICASTA);
         semestarComboBox = new JComboBox<>(new String[]{"Zimski", "Ljetni"});
-        gbc.gridx = 1;
-        gbc.weightx = 1;
-        formPanel.add(semestarComboBox, gbc);
+        postaviStilZaComboBox(semestarComboBox);
+
+        formPanel.add(akademskaGodinaLabel);
+        formPanel.add(akademskaGodinaField);
+        formPanel.add(semestarLabel);
+        formPanel.add(semestarComboBox);
 
         dodajButton = new JButton("Dodaj semestar");
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        gbc.gridwidth = 2;
-        formPanel.add(dodajButton, gbc);
-
         obrisiButton = new JButton("Obriši selektovani semestar");
-        gbc.gridy = 3;
-        formPanel.add(obrisiButton, gbc);
+        postaviStilZaGumb(dodajButton);
+        postaviStilZaGumb(obrisiButton);
 
-        mainContentPanel.add(formPanel);
+        JPanel buttonPanel = new JPanel(new GridLayout(2, 1, 10, 10));
+        buttonPanel.setOpaque(false);
+        buttonPanel.add(dodajButton);
+        buttonPanel.add(obrisiButton);
 
+        formPanel.add(buttonPanel, "span 2, gaptop 15, align center");
+
+        mainContentPanel.add(formPanel, "grow, pushy");
         add(mainContentPanel, BorderLayout.CENTER);
 
         refreshSemestriLista();
@@ -91,6 +109,11 @@ public class AkademskeGodineSemestriPanel extends JPanel {
                 }
                 Integer godina = Integer.valueOf(godinaText);
                 String tip = (String) semestarComboBox.getSelectedItem();
+
+                if (tip == null || tip.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Odaberite tip semestra.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
 
                 Semestar noviSemestar = new Semestar();
                 noviSemestar.setNaziv(tip);
@@ -150,5 +173,37 @@ public class AkademskeGodineSemestriPanel extends JPanel {
 
     public void refresh() {
         refreshSemestriLista();
+    }
+
+    private void postaviStilZaListu(JList<Semestar> list) {
+        list.setBackground(POZADINA_BOJA);
+        list.setForeground(TAMNA_LJUBICASTA);
+        list.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        list.setFixedCellHeight(30);
+        list.setSelectionBackground(SVJETLO_LJUBICASTA);
+        list.setSelectionForeground(TAMNA_LJUBICASTA);
+        list.setBorder(BorderFactory.createLineBorder(BORDER_BOJA));
+    }
+
+    private void postaviStilZaGumb(JButton button) {
+        button.setBackground(SVJETLO_LJUBICASTA);
+        button.setForeground(TAMNA_LJUBICASTA);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createLineBorder(TAMNA_LJUBICASTA, 1));
+        button.setFont(new Font("SansSerif", Font.BOLD, 14));
+    }
+
+    private void postaviStilZaTekstualnoPolje(JTextField textField) {
+        textField.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        textField.setBorder(BorderFactory.createLineBorder(BORDER_BOJA));
+        textField.setBackground(Color.WHITE);
+        textField.setForeground(TAMNA_LJUBICASTA);
+    }
+
+    private void postaviStilZaComboBox(JComboBox<String> comboBox) {
+        comboBox.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        comboBox.setBorder(BorderFactory.createLineBorder(BORDER_BOJA));
+        comboBox.setBackground(Color.WHITE);
+        comboBox.setForeground(TAMNA_LJUBICASTA);
     }
 }

@@ -5,10 +5,12 @@ import dto.GrupaDTO;
 import dto.UsmjerenjeDTO;
 import model.*;
 import service.ProdekanService;
+import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,16 +29,25 @@ public class TerminiIGrupePanel extends JPanel {
     private JTable grupeTable;
     private DefaultTableModel grupeTableModel;
 
+    private static final Color POZADINA_BOJA = new Color(255, 240, 245); // Nježna roza
+    private static final Color CRVENA_BOJA = new Color(255, 105, 97); // Crvena
+    private static final Color BORDO_BOJA = new Color(139, 0, 0); // Bordo
+    private static final Color BORDER_BOJA = new Color(220, 220, 220);
+    private static final Color SVJETLI_TEKST = Color.WHITE;
+    private static final Color TAMNI_TEKST = new Color(64, 0, 0);
+
     public TerminiIGrupePanel(ProdekanPanel parentPanel) {
         this.parentPanel = parentPanel;
         this.grupaController = parentPanel.getGrupaController();
         this.service = parentPanel.getService();
 
         setLayout(new BorderLayout(10, 10));
+        setBackground(POZADINA_BOJA);
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
+
 
         JPanel mainContentPanel = new JPanel(new BorderLayout(10, 10));
+        mainContentPanel.setOpaque(false);
         mainContentPanel.add(createFilterPanel(), BorderLayout.NORTH);
         mainContentPanel.add(createTablePanel(), BorderLayout.CENTER);
 
@@ -48,17 +59,22 @@ public class TerminiIGrupePanel extends JPanel {
     }
 
     private JPanel createFilterPanel() {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panel.setBorder(new TitledBorder("Odabir Konteksta"));
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        JPanel panel = new JPanel(new MigLayout("wrap 4, insets 15", "[100,right][grow, fill][100,right][grow, fill]"));
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(BORDO_BOJA),
+                "Odabir Konteksta",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), BORDO_BOJA
+        ));
 
         predmetFilterComboBox = new JComboBox<>();
-        predmetFilterComboBox.setPreferredSize(new Dimension(300, 25));
         semestarFilterComboBox = new JComboBox<>();
         usmjerenjeFilterComboBox = new JComboBox<>();
+
+        postaviStilZaComboBox(predmetFilterComboBox);
+        postaviStilZaComboBox(semestarFilterComboBox);
+        postaviStilZaComboBox(usmjerenjeFilterComboBox);
 
         semestarFilterComboBox.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -66,6 +82,9 @@ public class TerminiIGrupePanel extends JPanel {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value == null) {
                     setText("-- Svi Semestri --");
+                    setFont(new Font("SansSerif", Font.ITALIC, 14));
+                } else {
+                    setFont(new Font("SansSerif", Font.PLAIN, 14));
                 }
                 return this;
             }
@@ -77,6 +96,9 @@ public class TerminiIGrupePanel extends JPanel {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value == null) {
                     setText("-- Sva Usmjerenja --");
+                    setFont(new Font("SansSerif", Font.ITALIC, 14));
+                } else {
+                    setFont(new Font("SansSerif", Font.PLAIN, 14));
                 }
                 return this;
             }
@@ -88,26 +110,30 @@ public class TerminiIGrupePanel extends JPanel {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value == null) {
                     setText("-- Odaberi Predmet --");
+                    setFont(new Font("SansSerif", Font.ITALIC, 14));
+                } else {
+                    setFont(new Font("SansSerif", Font.PLAIN, 14));
                 }
                 return this;
             }
         });
 
-        panel.setLayout(new GridBagLayout());
-        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
-        panel.add(new JLabel("Semestar:"), gbc);
-        gbc.gridx = 1; gbc.weightx = 1;
-        panel.add(semestarFilterComboBox, gbc);
+        JLabel semestarLabel = new JLabel("Semestar:");
+        semestarLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        semestarLabel.setForeground(TAMNI_TEKST);
+        JLabel usmjerenjeLabel = new JLabel("Usmjerenje:");
+        usmjerenjeLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        usmjerenjeLabel.setForeground(TAMNI_TEKST);
+        JLabel predmetLabel = new JLabel("Predmet:");
+        predmetLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        predmetLabel.setForeground(TAMNI_TEKST);
 
-        gbc.gridx = 2; gbc.weightx = 0;
-        panel.add(new JLabel("Usmjerenje:"), gbc);
-        gbc.gridx = 3; gbc.weightx = 1;
-        panel.add(usmjerenjeFilterComboBox, gbc);
-
-        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
-        panel.add(new JLabel("Predmet:"), gbc);
-        gbc.gridx = 1; gbc.gridwidth = 3; gbc.weightx = 1;
-        panel.add(predmetFilterComboBox, gbc);
+        panel.add(semestarLabel, "growx");
+        panel.add(semestarFilterComboBox, "growx");
+        panel.add(usmjerenjeLabel, "growx");
+        panel.add(usmjerenjeFilterComboBox, "growx, wrap");
+        panel.add(predmetLabel, "growx");
+        panel.add(predmetFilterComboBox, "growx, span 3");
 
         semestarFilterComboBox.addActionListener(e -> azurirajFilterPredmeta());
         usmjerenjeFilterComboBox.addActionListener(e -> azurirajFilterPredmeta());
@@ -148,6 +174,7 @@ public class TerminiIGrupePanel extends JPanel {
 
     private JPanel createTablePanel() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
+        panel.setOpaque(false);
 
         grupeTableModel = new DefaultTableModel(
                 new Object[]{"ID", "Oznaka", "Tip Grupe", "Nastavnik", "Broj Studenata"}, 0) {
@@ -155,6 +182,7 @@ public class TerminiIGrupePanel extends JPanel {
             public boolean isCellEditable(int row, int column) { return false; }
         };
         grupeTable = new JTable(grupeTableModel);
+        postaviStilZaTabelu(grupeTable);
 
         grupeTable.setAutoCreateRowSorter(true);
 
@@ -163,9 +191,14 @@ public class TerminiIGrupePanel extends JPanel {
         grupeTable.getColumnModel().getColumn(0).setWidth(0);
 
         JButton dodajBtn = new JButton("➕ Dodaj Grupu");
-        dodajBtn.addActionListener(e -> prikaziDialogZaGrupu(null));
-
         JButton izmijeniBtn = new JButton("✏️ Izmijeni Grupu");
+        JButton obrisiBtn = new JButton("🗑️ Obriši Grupu");
+
+        postaviStilZaGumb(dodajBtn);
+        postaviStilZaGumb(izmijeniBtn);
+        postaviStilZaGumb(obrisiBtn);
+
+        dodajBtn.addActionListener(e -> prikaziDialogZaGrupu(null));
         izmijeniBtn.addActionListener(e -> {
             int selectedRow = grupeTable.getSelectedRow();
             if (selectedRow != -1) {
@@ -178,10 +211,10 @@ public class TerminiIGrupePanel extends JPanel {
             }
         });
 
-        JButton obrisiBtn = new JButton("🗑️ Obriši Grupu");
         obrisiBtn.addActionListener(e -> obrisiGrupu());
 
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttonPanel.setOpaque(false);
         buttonPanel.add(dodajBtn);
         buttonPanel.add(izmijeniBtn);
         buttonPanel.add(obrisiBtn);
@@ -191,7 +224,6 @@ public class TerminiIGrupePanel extends JPanel {
 
         return panel;
     }
-
 
     private void ucitajPredmete() {
         predmetFilterComboBox.removeAllItems();
@@ -243,28 +275,49 @@ public class TerminiIGrupePanel extends JPanel {
             dialog = new JDialog((Frame) owner, title, true);
         } else {
             dialog = new JDialog((Dialog) owner, title, true);
-        }        dialog.setSize(400, 300);
+        }
+        dialog.setSize(400, 350);
         dialog.setLayout(new BorderLayout(10,10));
+        dialog.getContentPane().setBackground(POZADINA_BOJA);
 
         JComboBox<Nastavnik> nastavnikBox = new JComboBox<>();
         List<Nastavnik> timNastavnika = new ArrayList<>(predmetZaDialog.getNastavnici());
         timNastavnika.sort(Comparator.comparing(Nastavnik::toString));
         timNastavnika.forEach(nastavnikBox::addItem);
+        postaviStilZaComboBox(nastavnikBox);
 
         JComboBox<TipGrupe> tipBox = new JComboBox<>(TipGrupe.values());
+        postaviStilZaComboBox(tipBox);
         JTextField oznakaField = new JTextField();
+        postaviStilZaTekstualnoPolje(oznakaField);
         JSpinner studentSpinner = new JSpinner(new SpinnerNumberModel(20, 1, 500, 1));
 
-        JPanel form = new JPanel(new GridLayout(0, 2, 5, 5));
-        form.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
-        form.add(new JLabel("Nastavnik:"));
-        form.add(nastavnikBox);
-        form.add(new JLabel("Tip grupe:"));
-        form.add(tipBox);
-        form.add(new JLabel("Oznaka:"));
-        form.add(oznakaField);
-        form.add(new JLabel("Broj studenata:"));
-        form.add(studentSpinner);
+        JPanel form = new JPanel(new MigLayout("wrap 2, gapy 10", "[][grow, fill]"));
+        form.setOpaque(false);
+        form.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(BORDO_BOJA),
+                title,
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), BORDO_BOJA
+        ));
+
+        JLabel nastavnikLabel = new JLabel("Nastavnik:");
+        nastavnikLabel.setForeground(TAMNI_TEKST);
+        nastavnikLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        JLabel tipLabel = new JLabel("Tip grupe:");
+        tipLabel.setForeground(TAMNI_TEKST);
+        tipLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        JLabel oznakaLabel = new JLabel("Oznaka:");
+        oznakaLabel.setForeground(TAMNI_TEKST);
+        oznakaLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        JLabel studentiLabel = new JLabel("Broj studenata:");
+        studentiLabel.setForeground(TAMNI_TEKST);
+        studentiLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+
+        form.add(nastavnikLabel); form.add(nastavnikBox);
+        form.add(tipLabel); form.add(tipBox);
+        form.add(oznakaLabel); form.add(oznakaField);
+        form.add(studentiLabel); form.add(studentSpinner);
 
         if (postojecaGrupa != null) {
             nastavnikBox.setSelectedItem(postojecaGrupa.getNastavnik());
@@ -274,6 +327,7 @@ public class TerminiIGrupePanel extends JPanel {
         }
 
         JButton sacuvajBtn = new JButton("Sačuvaj");
+        postaviStilZaGumb(sacuvajBtn);
         sacuvajBtn.addActionListener(e -> {
             try {
                 GrupaDTO dto = new GrupaDTO();
@@ -283,6 +337,12 @@ public class TerminiIGrupePanel extends JPanel {
                 dto.setOznaka(oznakaField.getText().trim());
                 dto.setBrojStudenata((Integer) studentSpinner.getValue());
                 dto.setSemestar(predmetZaDialog.getSemestar());
+
+                if (dto.getNastavnik() == null || dto.getTip() == null || dto.getOznaka().isEmpty()) {
+                    JOptionPane.showMessageDialog(dialog, "Sva polja su obavezna.", "Greška", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
                 if (postojecaGrupa == null) {
                     grupaController.dodajGrupu(dto);
                     JOptionPane.showMessageDialog(dialog, "Grupa je uspješno dodana.", "Uspjeh", JOptionPane.INFORMATION_MESSAGE);
@@ -328,4 +388,43 @@ public class TerminiIGrupePanel extends JPanel {
         }
     }
 
+    private void postaviStilZaTabelu(JTable table) {
+        table.setFillsViewportHeight(true);
+        table.setRowHeight(30);
+        table.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        table.setGridColor(BORDER_BOJA);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(false);
+
+        JTableHeader header = table.getTableHeader();
+        header.setFont(new Font("SansSerif", Font.BOLD, 14));
+        header.setBackground(CRVENA_BOJA);
+        header.setForeground(SVJETLI_TEKST);
+        header.setBorder(BorderFactory.createLineBorder(BORDO_BOJA));
+
+        table.setSelectionBackground(new Color(255, 179, 179)); // Nježna roza za odabir
+        table.setSelectionForeground(TAMNI_TEKST);
+    }
+
+    private void postaviStilZaGumb(JButton button) {
+        button.setBackground(CRVENA_BOJA);
+        button.setForeground(SVJETLI_TEKST);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createLineBorder(BORDO_BOJA, 1));
+        button.setFont(new Font("SansSerif", Font.BOLD, 14));
+    }
+
+    private void postaviStilZaComboBox(JComboBox<?> comboBox) {
+        comboBox.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        comboBox.setBorder(BorderFactory.createLineBorder(BORDO_BOJA));
+        comboBox.setBackground(Color.WHITE);
+        comboBox.setForeground(TAMNI_TEKST);
+    }
+
+    private void postaviStilZaTekstualnoPolje(JTextField textField) {
+        textField.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        textField.setBorder(BorderFactory.createLineBorder(BORDO_BOJA));
+        textField.setBackground(Color.WHITE);
+        textField.setForeground(TAMNI_TEKST);
+    }
 }

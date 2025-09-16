@@ -55,6 +55,19 @@ public class ProdekanPanel extends JPanel {
         this.repaint();
     }
 
+    public void prikaziPanel(JPanel panel) {
+        if (currentPanel != null) {
+            this.remove(currentPanel);
+        }
+        JPanel container = new JPanel(new BorderLayout());
+        container.add(new HeaderPanel(this), BorderLayout.NORTH);
+        container.add(panel, BorderLayout.CENTER);
+        this.currentPanel = container;
+        this.add(container, BorderLayout.CENTER);
+        this.revalidate();
+        this.repaint();
+    }
+
     public ProdekanService getService() {
         return service;
     }

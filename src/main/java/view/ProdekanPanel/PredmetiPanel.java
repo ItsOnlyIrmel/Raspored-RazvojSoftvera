@@ -14,6 +14,8 @@ import javax.swing.border.TitledBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableColumnModel;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -50,6 +52,12 @@ public class PredmetiPanel extends JPanel {
     private Integer primarnoUsmjerenjeId = null;
     private final Map<Integer, Integer> predmetPrimarnoUsmjerenjeMap = new HashMap<>();
 
+
+    private static final Color POZADINA_BOJA = new Color(255, 240, 245);
+    private static final Color ROZA_POZADINA = new Color(255, 182, 193);
+    private static final Color TAMNOMAGENTA_BOJA = new Color(139, 0, 139);
+    private static final Color BORDER_BOJA = new Color(220, 220, 220);
+
     public PredmetiPanel(ProdekanPanel parentPanel) {
         this.parentPanel = parentPanel;
         this.predmetController = parentPanel.getPredmetController();
@@ -59,9 +67,10 @@ public class PredmetiPanel extends JPanel {
 
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
+        setBackground(POZADINA_BOJA);
 
         JPanel mainContentPanel = new JPanel(new GridLayout(1, 3, 10, 10));
+        mainContentPanel.setOpaque(false);
         mainContentPanel.add(createUsmjerenjaPanel());
         mainContentPanel.add(createPredmetiPanel());
         mainContentPanel.add(createDesniPanelSaTabovima());
@@ -73,36 +82,43 @@ public class PredmetiPanel extends JPanel {
         desniTabbedPane.setEnabledAt(1, false);
     }
 
-    public void refreshSve() {
-        refreshUsmjerenja();
-        refreshSemestriFilter();
-        refreshPredmeti();
-        refreshUsmjerenjaCheckboxList();
-    }
-
     private JPanel createUsmjerenjaPanel() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
-        panel.setBorder(new TitledBorder("Usmjerenja"));
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNOMAGENTA_BOJA),
+                "Usmjerenja",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), TAMNOMAGENTA_BOJA
+        ));
 
         usmjerenjaTableModel = new DefaultTableModel(new Object[]{"ID", "Naziv usmjerenja"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         usmjerenjaTable = new JTable(usmjerenjaTableModel);
+        postaviStilZaTabelu(usmjerenjaTable);
+
         hideIdColumn(usmjerenjaTable);
 
         JButton dodajBtn = new JButton("Dodaj");
-        dodajBtn.addActionListener(e -> dodajUsmjerenje());
         JButton izmijeniBtn = new JButton("Izmijeni");
-        izmijeniBtn.addActionListener(e -> izmijeniUsmjerenje());
         JButton obrisiBtn = new JButton("Obriši");
+        postaviStilZaGumb(dodajBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 14);
+        postaviStilZaGumb(izmijeniBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 14);
+        postaviStilZaGumb(obrisiBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 14);
+
+        dodajBtn.addActionListener(e -> dodajUsmjerenje());
+        izmijeniBtn.addActionListener(e -> izmijeniUsmjerenje());
         obrisiBtn.addActionListener(e -> obrisiUsmjerenje());
 
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        btnPanel.setOpaque(false);
         btnPanel.add(dodajBtn);
         btnPanel.add(izmijeniBtn);
         btnPanel.add(obrisiBtn);
 
         JPanel contentPanel = new JPanel(new BorderLayout());
+        contentPanel.setOpaque(false);
         contentPanel.add(new JScrollPane(usmjerenjaTable), BorderLayout.CENTER);
         contentPanel.add(btnPanel, BorderLayout.SOUTH);
 
@@ -112,7 +128,13 @@ public class PredmetiPanel extends JPanel {
 
     private JPanel createPredmetiPanel() {
         JPanel panel = new JPanel(new BorderLayout(5, 5));
-        panel.setBorder(new TitledBorder("Predmeti"));
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNOMAGENTA_BOJA),
+                "Predmeti",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), TAMNOMAGENTA_BOJA
+        ));
 
         filterUsmjerenjeBox = new JComboBox<>();
         filterSemestarBox = new JComboBox<>();
@@ -120,6 +142,7 @@ public class PredmetiPanel extends JPanel {
         filterSemestarBox.addActionListener(e -> refreshPredmeti());
 
         JPanel filterPanel = new JPanel(new GridLayout(2, 2, 5, 5));
+        filterPanel.setOpaque(false);
         filterPanel.add(new JLabel("Filtriraj po usmjerenju:"));
         filterPanel.add(filterUsmjerenjeBox);
         filterPanel.add(new JLabel("Filtriraj po semestru:"));
@@ -129,6 +152,8 @@ public class PredmetiPanel extends JPanel {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         predmetiTable = new JTable(predmetiTableModel);
+        postaviStilZaTabelu(predmetiTable);
+
         hideIdColumn(predmetiTable);
         predmetiTable.getSelectionModel().addListSelectionListener(e -> {
             boolean isSelected = predmetiTable.getSelectedRow() != -1;
@@ -139,15 +164,19 @@ public class PredmetiPanel extends JPanel {
             desniTabbedPane.setEnabledAt(1, isSelected);
         });
 
-
         JButton dodajBtn = new JButton("Dodaj");
-        dodajBtn.addActionListener(e -> dodajPredmet());
         JButton izmijeniBtn = new JButton("Izmijeni");
-        izmijeniBtn.addActionListener(e -> izmijeniPredmet());
         JButton obrisiBtn = new JButton("Obriši");
+        postaviStilZaGumb(dodajBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 14);
+        postaviStilZaGumb(izmijeniBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 14);
+        postaviStilZaGumb(obrisiBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 14);
+
+        dodajBtn.addActionListener(e -> dodajPredmet());
+        izmijeniBtn.addActionListener(e -> izmijeniPredmet());
         obrisiBtn.addActionListener(e -> obrisiPredmet());
 
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        btnPanel.setOpaque(false);
         btnPanel.add(dodajBtn);
         btnPanel.add(izmijeniBtn);
         btnPanel.add(obrisiBtn);
@@ -160,6 +189,9 @@ public class PredmetiPanel extends JPanel {
 
     private JTabbedPane createDesniPanelSaTabovima() {
         desniTabbedPane = new JTabbedPane();
+        desniTabbedPane.setBackground(POZADINA_BOJA);
+        desniTabbedPane.setForeground(TAMNOMAGENTA_BOJA);
+        desniTabbedPane.setFont(new Font("SansSerif", Font.BOLD, 12));
         desniTabbedPane.addTab("Povezana Usmjerenja", createPovezivanjeUsmjerenjaPanel());
         desniTabbedPane.addTab("Tim Nastavnika", createTimNastavnikaPanel());
         return desniTabbedPane;
@@ -167,20 +199,29 @@ public class PredmetiPanel extends JPanel {
 
     private JPanel createPovezivanjeUsmjerenjaPanel() {
         usmjerenjaCheckboxPanel.setLayout(new BoxLayout(usmjerenjaCheckboxPanel, BoxLayout.Y_AXIS));
+        usmjerenjaCheckboxPanel.setOpaque(false);
         JScrollPane scrollPane = new JScrollPane(usmjerenjaCheckboxPanel);
-        scrollPane.setBorder(new TitledBorder("Povezanost sa usmjerenjima"));
+        scrollPane.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNOMAGENTA_BOJA),
+                "Povezanost sa usmjerenjima",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 14), TAMNOMAGENTA_BOJA
+        ));
 
         JPanel panel = new JPanel(new BorderLayout());
+        panel.setOpaque(false);
         panel.add(scrollPane, BorderLayout.CENTER);
         return panel;
     }
 
     private JPanel createTimNastavnikaPanel() {
         JPanel panel = new JPanel(new BorderLayout(5,5));
+        panel.setOpaque(false);
         panel.setBorder(BorderFactory.createEmptyBorder(5,5,5,5));
 
         dostupniNastavniciModel = new DefaultListModel<>();
         dostupniNastavniciList = new JList<>(dostupniNastavniciModel);
+        postaviStilZaListu(dostupniNastavniciList);
 
         nastavnikSearchField = new JTextField();
         nastavnikSearchField.getDocument().addDocumentListener(new DocumentListener() {
@@ -196,19 +237,29 @@ public class PredmetiPanel extends JPanel {
         });
 
         JPanel lijeviPanel = new JPanel(new BorderLayout(5,5));
-        lijeviPanel.setBorder(new TitledBorder("Dostupni nastavnici"));
+        lijeviPanel.setOpaque(false);
+        lijeviPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNOMAGENTA_BOJA),
+                "Dostupni nastavnici",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 14), TAMNOMAGENTA_BOJA
+        ));
         lijeviPanel.add(nastavnikSearchField, BorderLayout.NORTH);
         lijeviPanel.add(new JScrollPane(dostupniNastavniciList), BorderLayout.CENTER);
 
         JButton dodajNastavnikaBtn = new JButton("▼");
+        JButton ukloniNastavnikaBtn = new JButton("▲");
+        postaviStilZaGumb(dodajNastavnikaBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 18);
+        postaviStilZaGumb(ukloniNastavnikaBtn, ROZA_POZADINA, TAMNOMAGENTA_BOJA, 18);
+
         dodajNastavnikaBtn.setToolTipText("Dodaj odabranog nastavnika u tim");
         dodajNastavnikaBtn.addActionListener(e -> dodajNastavnikaUTim());
 
-        JButton ukloniNastavnikaBtn = new JButton("▲");
         ukloniNastavnikaBtn.setToolTipText("Ukloni odabranog nastavnika iz tima");
         ukloniNastavnikaBtn.addActionListener(e -> ukloniNastavnikaIzTima());
 
         JPanel srednjiPanel = new JPanel();
+        srednjiPanel.setOpaque(false);
         srednjiPanel.setLayout(new BoxLayout(srednjiPanel, BoxLayout.Y_AXIS));
         srednjiPanel.add(Box.createVerticalGlue());
         srednjiPanel.add(dodajNastavnikaBtn);
@@ -218,8 +269,16 @@ public class PredmetiPanel extends JPanel {
 
         timPredmetaModel = new DefaultListModel<>();
         timPredmetaList = new JList<>(timPredmetaModel);
+        postaviStilZaListu(timPredmetaList);
+
         JPanel desniPanel = new JPanel(new BorderLayout());
-        desniPanel.setBorder(new TitledBorder("Tim za predmet"));
+        desniPanel.setOpaque(false);
+        desniPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNOMAGENTA_BOJA),
+                "Tim za predmet",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 14), TAMNOMAGENTA_BOJA
+        ));
         desniPanel.add(new JScrollPane(timPredmetaList), BorderLayout.CENTER);
 
         TransferHandler nastavnikHandler = new NastavnikTransferHandler();
@@ -236,6 +295,46 @@ public class PredmetiPanel extends JPanel {
         panel.add(desniPanel, BorderLayout.AFTER_LAST_LINE);
         refreshDostupniNastavnici();
         return panel;
+    }
+
+    private void postaviStilZaTabelu(JTable table) {
+        table.setFillsViewportHeight(true);
+        table.setRowHeight(30);
+        table.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        table.setGridColor(BORDER_BOJA);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(false);
+
+        JTableHeader header = table.getTableHeader();
+        header.setFont(new Font("SansSerif", Font.BOLD, 14));
+        header.setBackground(TAMNOMAGENTA_BOJA);
+        header.setForeground(Color.WHITE);
+        header.setBorder(BorderFactory.createLineBorder(BORDER_BOJA));
+
+        table.setSelectionBackground(ROZA_POZADINA);
+        table.setSelectionForeground(Color.BLACK);
+    }
+
+    private void postaviStilZaGumb(JButton button, Color background, Color foreground, int fontSize) {
+        button.setBackground(background);
+        button.setForeground(foreground);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createLineBorder(foreground, 1));
+        button.setFont(new Font("SansSerif", Font.BOLD, fontSize));
+    }
+
+    private void postaviStilZaListu(JList<?> list) {
+        list.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        list.setSelectionBackground(ROZA_POZADINA);
+        list.setSelectionForeground(Color.BLACK);
+        list.setBorder(BorderFactory.createLineBorder(BORDER_BOJA));
+    }
+
+    public void refreshSve() {
+        refreshUsmjerenja();
+        refreshSemestriFilter();
+        refreshPredmeti();
+        refreshUsmjerenjaCheckboxList();
     }
 
     private void updateTimNastavnikaPanel() {
@@ -266,7 +365,6 @@ public class PredmetiPanel extends JPanel {
         }
         String searchTerm = nastavnikSearchField.getText();
         List<Nastavnik> dostupni = predmetController.findNastavnici(predmetId, searchTerm);
-        for (int i = 0; i < dostupni.size(); ++i){System.out.println(dostupni.get(i));}
         Set<Integer> idsUTimu = Collections.list(timPredmetaModel.elements()).stream()
                 .map(Nastavnik::getId).collect(Collectors.toSet());
         dostupni.removeIf(n -> idsUTimu.contains(n.getId()));
@@ -481,8 +579,10 @@ public class PredmetiPanel extends JPanel {
     }
 
     private void hideIdColumn(JTable table) {
-        table.getColumnModel().getColumn(0).setMaxWidth(0);
-        table.getColumnModel().getColumn(0).setMinWidth(0);
+        TableColumnModel tcm = table.getColumnModel();
+        tcm.getColumn(0).setMaxWidth(0);
+        tcm.getColumn(0).setMinWidth(0);
+        tcm.getColumn(0).setPreferredWidth(0);
     }
 
     private void refreshUsmjerenja() {
@@ -520,6 +620,9 @@ public class PredmetiPanel extends JPanel {
         usmjerenjaCheckboxPanel.removeAll();
         for (UsmjerenjeDTO u : usmjerenjeController.getAll()) {
             JCheckBox cb = new JCheckBox(u.getNaziv());
+            cb.setOpaque(false);
+            cb.setForeground(TAMNOMAGENTA_BOJA);
+            cb.setFont(new Font("SansSerif", Font.PLAIN, 14));
             usmjerenjaCheckboxes.put(u.getId(), cb);
             cb.addActionListener(e -> poveziUsmjerenje(u.getId(), cb.isSelected()));
             usmjerenjaCheckboxPanel.add(cb);
@@ -593,7 +696,6 @@ public class PredmetiPanel extends JPanel {
 
         @Override
         public boolean canImport(TransferSupport support) {
-            // Dozvoljen drop samo ako su podaci tipa Nastavnik
             return support.isDataFlavorSupported(nastavnikFlavor);
         }
 

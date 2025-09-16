@@ -4,20 +4,20 @@ import net.miginfocom.swing.MigLayout;
 import view.LoginFrame;
 import javax.swing.*;
 import java.awt.*;
-import java.time.LocalDate;
-import java.time.DayOfWeek;
 
 public class MainMenuPanel extends JPanel {
 
     private final ProdekanPanel parentPanel;
+    private static final Color TAMNO_LJUBICASTA = new Color(139, 0, 139);
+    private static final Color SVIJETLO_ROZA = new Color(255, 182, 193);
 
     public MainMenuPanel(ProdekanPanel parentPanel) {
         this.parentPanel = parentPanel;
-        setBackground(new Color(240, 240, 240)); // Svijetlo siva pozadina
+        setBackground(new Color(240, 240, 240));
         setLayout(new BorderLayout());
 
         JPanel headerPanel = new JPanel();
-        headerPanel.setBackground(new Color(60, 63, 65)); // Tamna traka na vrhu
+        headerPanel.setBackground(TAMNO_LJUBICASTA); // Nova boja za gornju traku
         headerPanel.setLayout(new BorderLayout());
         JLabel titleLabel = new JLabel("Dobrodošli, Prodekane", SwingConstants.CENTER);
         titleLabel.setForeground(Color.WHITE);
@@ -27,6 +27,11 @@ public class MainMenuPanel extends JPanel {
 
         JButton logoutBtn = new JButton("Odjavi se");
         logoutBtn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        logoutBtn.setBackground(SVIJETLO_ROZA); // Stilizirano dugme za odjavu
+        logoutBtn.setForeground(Color.BLACK);
+        logoutBtn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        logoutBtn.setBorder(BorderFactory.createLineBorder(TAMNO_LJUBICASTA, 2));
+        logoutBtn.setFocusPainted(false);
         logoutBtn.addActionListener(e -> {
             JFrame parentFrame = (JFrame) SwingUtilities.getWindowAncestor(this);
             if (parentFrame != null) {
@@ -35,8 +40,8 @@ public class MainMenuPanel extends JPanel {
             }
         });
 
-        JPanel logoutPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        logoutPanel.setBackground(new Color(60, 63, 65));
+        JPanel logoutPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
+        logoutPanel.setOpaque(false);
         logoutPanel.add(logoutBtn);
         headerPanel.add(logoutPanel, BorderLayout.EAST);
 
@@ -81,16 +86,15 @@ public class MainMenuPanel extends JPanel {
         centerPanel.add(buttonPanel);
         add(centerPanel, BorderLayout.CENTER);
 
-
         prikaziRasporedBtn.addActionListener(e -> {
-            parentPanel.showPanel(new StudentPanel(parentPanel));
+            parentPanel.prikaziPanel(new StudentPanel(parentPanel));
         });
-        upravljanjeZgradamaiSalama.addActionListener(e -> parentPanel.showPanel(new ZgradeISalePanel(parentPanel)));
-        upravljanjePredmetimaBtn.addActionListener(e -> parentPanel.showPanel(new PredmetiPanel(parentPanel)));
-        upravljanjeGrupamaBtn.addActionListener(e -> parentPanel.showPanel(new TerminiIGrupePanel(parentPanel)));
-        upravljanjeNastavnicimaBtn.addActionListener(e -> parentPanel.showPanel(new UpravljanjeNastavnicimaPanel(parentPanel)));
-        dodajTerminBtn.addActionListener(e -> parentPanel.showPanel(new TerminiPanel(parentPanel)));
-        upravljanjeSemestrimaBtn.addActionListener(e -> parentPanel.showPanel(new AkademskeGodineSemestriPanel(parentPanel)));
+        upravljanjeZgradamaiSalama.addActionListener(e -> parentPanel.prikaziPanel(new ZgradeISalePanel(parentPanel)));
+        upravljanjePredmetimaBtn.addActionListener(e -> parentPanel.prikaziPanel(new PredmetiPanel(parentPanel)));
+        upravljanjeGrupamaBtn.addActionListener(e -> parentPanel.prikaziPanel(new TerminiIGrupePanel(parentPanel)));
+        upravljanjeNastavnicimaBtn.addActionListener(e -> parentPanel.prikaziPanel(new UpravljanjeNastavnicimaPanel(parentPanel)));
+        dodajTerminBtn.addActionListener(e -> parentPanel.prikaziPanel(new TerminiPanel(parentPanel)));
+        upravljanjeSemestrimaBtn.addActionListener(e -> parentPanel.prikaziPanel(new AkademskeGodineSemestriPanel(parentPanel)));
     }
 
     private JButton createStyledButton(String text, Color color, Dimension size) {

@@ -1,10 +1,11 @@
-
 package view.ProdekanPanel;
+
 import controller.RasporedController;
 import dto.RasporedDTO;
 import model.*;
 import net.miginfocom.swing.MigLayout;
 import service.ProdekanService;
+
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
@@ -14,11 +15,14 @@ import java.time.DayOfWeek;
 import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
+
+
 public class TerminiPanel extends JPanel {
     private final ProdekanPanel parentPanel;
     private final ProdekanService service;
     private final RasporedController rasporedController;
     private final Runnable onUpdateSchedule;
+
     private JComboBox<Usmjerenje> usmjerenjeFilterBox;
     private JComboBox<Semestar> semestarFilterBox;
     private JComboBox<Predmet> predmetBox;
@@ -30,30 +34,55 @@ public class TerminiPanel extends JPanel {
     private JSpinner pocetakSpinner, krajSpinner;
     private SchedulePanel miniSchedulePreview;
     private WeekSelectorPanel weekSelector;
+
+    private static final Color POZADINA_BOJA = new Color(240, 248, 255); // Svijetlo plava (Alice Blue)
+    private static final Color SVJETLO_PLAVA = new Color(173, 216, 230); // Svijetlo plava
+    private static final Color TAMNA_PLAVA = new Color(0, 0, 139); // Tamno plava
+    private static final Color BORDER_BOJA = new Color(135, 206, 235); // Nebesko plava
+    private static final Color TAMNI_TEKST = new Color(0, 51, 102);
+
     public TerminiPanel(ProdekanPanel parentPanel) {
         this.parentPanel = parentPanel;
         this.service = parentPanel.getService();
         this.rasporedController = parentPanel.getRasporedController();
         this.onUpdateSchedule = parentPanel::osvjeziPrikazRasporeda;
+
         setLayout(new BorderLayout(10, 10));
+        setBackground(POZADINA_BOJA);
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        add(new HeaderPanel(parentPanel), BorderLayout.NORTH);
+
+
         weekSelector = new WeekSelectorPanel(LocalDate.now().getYear(), this.service, (odabraniDatum) -> {
             Integer usmjerenjeId = weekSelector.getSelectedUsmjerenjeId();
             Integer semestarBroj = weekSelector.getSelectedSemestarBroj();
             miniSchedulePreview.refreshScheduleByDates(odabraniDatum, usmjerenjeId, semestarBroj);
         });
+
         JPanel formPanel = createFormPanel();
         JPanel desniPanel = new JPanel(new BorderLayout());
+        desniPanel.setOpaque(false);
+
         miniSchedulePreview = new SchedulePanel(service);
-        miniSchedulePreview.setBorder(new TitledBorder("Pregled Sedmice"));
+        miniSchedulePreview.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNA_PLAVA),
+                "Pregled sedmice",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 16), TAMNA_PLAVA
+        ));
+
         desniPanel.add(weekSelector, BorderLayout.NORTH);
-        desniPanel.add(new JScrollPane(miniSchedulePreview), BorderLayout.CENTER);
+        JScrollPane scrollPane = new JScrollPane(miniSchedulePreview);
+        scrollPane.setBorder(BorderFactory.createLineBorder(BORDER_BOJA, 1));
+        desniPanel.add(scrollPane, BorderLayout.CENTER);
+
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formPanel, desniPanel);
         splitPane.setDividerLocation(420);
+        splitPane.setOpaque(false);
         add(splitPane, BorderLayout.CENTER);
+
         JPanel buttonPanel = createButtonPanel();
         add(buttonPanel, BorderLayout.SOUTH);
+
         ucitajInicijalnePodatke();
         azurirajMiniRaspored();
     }
@@ -61,40 +90,80 @@ public class TerminiPanel extends JPanel {
     private JPanel createFormPanel() {
         JPanel panel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
         panel.setPreferredSize(new Dimension(430, 0));
-        JPanel predmetGrupaPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
-        predmetGrupaPanel.setBorder(new TitledBorder("Odabir predmeta i grupe"));
+        panel.setOpaque(false);
+
+        JPanel predmetGrupaPanel = new JPanel(new MigLayout("wrap 2, insets 10, gapy 10", "[][grow,fill]"));
+        predmetGrupaPanel.setOpaque(false);
+        predmetGrupaPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNA_PLAVA),
+                "Odabir predmeta i grupe",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 14), TAMNA_PLAVA
+        ));
+
         predmetBox = new JComboBox<>();
         grupaBox = new JComboBox<>();
         grupaBox.setEnabled(false);
         usmjerenjeFilterBox = new JComboBox<>();
-        predmetGrupaPanel.add(new JLabel("Filtriraj po usmjerenju:"));
-        predmetGrupaPanel.add(usmjerenjeFilterBox);
         semestarFilterBox = new JComboBox<>();
-        predmetGrupaPanel.add(new JLabel("Filtriraj po semestru:"));
-        predmetGrupaPanel.add(semestarFilterBox);
-        predmetGrupaPanel.add(new JLabel("Predmet:"));
-        predmetGrupaPanel.add(predmetBox);
-        predmetGrupaPanel.add(new JLabel("Grupa:"));
-        predmetGrupaPanel.add(grupaBox);
-        JPanel infoPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
-        infoPanel.setBorder(new TitledBorder("Informacije o grupi"));
+
+        postaviStilZaComboBox(predmetBox);
+        postaviStilZaComboBox(grupaBox);
+        postaviStilZaComboBox(usmjerenjeFilterBox);
+        postaviStilZaComboBox(semestarFilterBox);
+
+        predmetGrupaPanel.add(new JLabel("Filtriraj po usmjerenju:"), "growx");
+        predmetGrupaPanel.add(usmjerenjeFilterBox, "growx");
+        predmetGrupaPanel.add(new JLabel("Filtriraj po semestru:"), "growx");
+        predmetGrupaPanel.add(semestarFilterBox, "growx");
+        predmetGrupaPanel.add(new JLabel("Predmet:"), "growx");
+        predmetGrupaPanel.add(predmetBox, "growx");
+        predmetGrupaPanel.add(new JLabel("Grupa:"), "growx");
+        predmetGrupaPanel.add(grupaBox, "growx");
+
+
+        JPanel infoPanel = new JPanel(new MigLayout("wrap 2, insets 10, gapy 10", "[][grow,fill]"));
+        infoPanel.setOpaque(false);
+        infoPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNA_PLAVA),
+                "Informacije o grupi",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 14), TAMNA_PLAVA
+        ));
+
         nastavnikField = new JTextField();
         tipGrupeField = new JTextField();
         brojStudenataField = new JTextField();
-        nastavnikField.setEditable(false);
-        tipGrupeField.setEditable(false);
-        brojStudenataField.setEditable(false);
-        infoPanel.add(new JLabel("Nastavnik:"));
-        infoPanel.add(nastavnikField);
-        infoPanel.add(new JLabel("Tip grupe:"));
-        infoPanel.add(tipGrupeField);
-        infoPanel.add(new JLabel("Broj studenata:"));
-        infoPanel.add(brojStudenataField);
-        JPanel vrijemeMjestoPanel = new JPanel(new MigLayout("wrap 2", "[][grow,fill]"));
-        vrijemeMjestoPanel.setBorder(new TitledBorder("Vrijeme i mjesto održavanja"));
+
+        postaviStilZaInfoPolja(nastavnikField);
+        postaviStilZaInfoPolja(tipGrupeField);
+        postaviStilZaInfoPolja(brojStudenataField);
+
+        infoPanel.add(new JLabel("Nastavnik:"), "growx");
+        infoPanel.add(nastavnikField, "growx");
+        infoPanel.add(new JLabel("Tip grupe:"), "growx");
+        infoPanel.add(tipGrupeField, "growx");
+        infoPanel.add(new JLabel("Broj studenata:"), "growx");
+        infoPanel.add(brojStudenataField, "growx");
+
+
+        JPanel vrijemeMjestoPanel = new JPanel(new MigLayout("wrap 2, insets 10, gapy 10", "[][grow,fill]"));
+        vrijemeMjestoPanel.setOpaque(false);
+        vrijemeMjestoPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(TAMNA_PLAVA),
+                "Vrijeme i mjesto održavanja",
+                TitledBorder.LEFT, TitledBorder.TOP,
+                new Font("SansSerif", Font.BOLD, 14), TAMNA_PLAVA
+        ));
+
         danBox = new JComboBox<>(new String[]{"PONEDJELJAK", "UTORAK", "SRIJEDA", "ČETVRTAK", "PETAK", "SUBOTA"});
         salaBox = new JComboBox<>();
         godinaBox = new JComboBox<>();
+
+        postaviStilZaComboBox(danBox);
+        postaviStilZaComboBox(salaBox);
+        postaviStilZaComboBox(godinaBox);
+
         int trenutnaGodina = LocalDate.now().getYear();
         for (int i = -5; i <= 5; i++) {
             int pocetnaGodina = trenutnaGodina + i;
@@ -102,22 +171,17 @@ public class TerminiPanel extends JPanel {
         }
         int akademskaGodina = (LocalDate.now().getMonthValue() < 9) ? trenutnaGodina - 1 : trenutnaGodina;
         godinaBox.setSelectedItem(akademskaGodina + "/" + (akademskaGodina + 1));
+
         pocetakSpinner = new JSpinner(new SpinnerDateModel());
         pocetakSpinner.setEditor(new JSpinner.DateEditor(pocetakSpinner, "HH:mm"));
         krajSpinner = new JSpinner(new SpinnerDateModel());
         krajSpinner.setEditor(new JSpinner.DateEditor(krajSpinner, "HH:mm"));
-        pocetakSpinner.setValue(new Date(0,0,0,8,0));
-        krajSpinner.setValue(new Date(0,0,0,9,30));
-        vrijemeMjestoPanel.add(new JLabel("Akademska godina (početak):"));
-        vrijemeMjestoPanel.add(godinaBox);
-        vrijemeMjestoPanel.add(new JLabel("Dan u sedmici:"));
-        vrijemeMjestoPanel.add(danBox);
-        vrijemeMjestoPanel.add(new JLabel("Vrijeme početka:"));
-        vrijemeMjestoPanel.add(pocetakSpinner);
-        vrijemeMjestoPanel.add(new JLabel("Vrijeme kraja:"));
-        vrijemeMjestoPanel.add(krajSpinner);
-        vrijemeMjestoPanel.add(new JLabel("Dostupne sale:"));
-        vrijemeMjestoPanel.add(salaBox);
+        pocetakSpinner.setValue(new Date(0, 0, 0, 8, 0));
+        krajSpinner.setValue(new Date(0, 0, 0, 9, 30));
+
+        postaviStilZaSpinner(pocetakSpinner);
+        postaviStilZaSpinner(krajSpinner);
+
         javax.swing.event.ChangeListener timeListener = e -> azurirajSaleBox();
         pocetakSpinner.addChangeListener(timeListener);
         krajSpinner.addChangeListener(timeListener);
@@ -129,10 +193,11 @@ public class TerminiPanel extends JPanel {
         grupaBox.addActionListener(e -> azurirajInfoPanel());
         semestarFilterBox.addActionListener(e -> azurirajPredmetBox());
         usmjerenjeFilterBox.addActionListener(e -> azurirajPredmetBox());
-        //danBox.addActionListener(e -> azurirajMiniRaspored());
+
         panel.add(predmetGrupaPanel, "growx, span");
         panel.add(infoPanel, "growx, span");
         panel.add(vrijemeMjestoPanel, "growx, span");
+
         return panel;
     }
 
@@ -150,6 +215,7 @@ public class TerminiPanel extends JPanel {
             e.printStackTrace();
         }
     }
+
     private DayOfWeek konvertujDan(String danString) {
         switch (danString.toUpperCase()) {
             case "PONEDJELJAK":
@@ -168,14 +234,17 @@ public class TerminiPanel extends JPanel {
                 throw new IllegalArgumentException("Nepoznat dan.");
         }
     }
+
     private JPanel createButtonPanel() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        panel.setOpaque(false);
         JButton dodajBtn = new JButton("✔ Dodaj Termin u Raspored");
-        dodajBtn.setFont(dodajBtn.getFont().deriveFont(Font.BOLD));
+        postaviStilZaGumb(dodajBtn);
         dodajBtn.addActionListener(e -> dodajTermin());
         panel.add(dodajBtn);
         return panel;
     }
+
     private void azurirajPredmetBox() {
         predmetBox.removeAllItems();
         predmetBox.addItem(null);
@@ -191,7 +260,7 @@ public class TerminiPanel extends JPanel {
                 .stream().sorted(Comparator.comparing(Predmet::getNaziv))
                 .forEach(predmetBox::addItem);
 
-        predmetBox.setSelectedIndex(0);
+        predmetBox.setSelectedItem(null);
     }
 
     public void ucitajInicijalnePodatke() {
@@ -209,6 +278,7 @@ public class TerminiPanel extends JPanel {
 
         azurirajPredmetBox();
     }
+
     private void azurirajGrupeBox() {
         Predmet odabraniPredmet = (Predmet) predmetBox.getSelectedItem();
         grupaBox.removeAllItems();
@@ -221,9 +291,12 @@ public class TerminiPanel extends JPanel {
                     .forEach(grupaBox::addItem);
         } else {
             grupaBox.setEnabled(false);
+            grupaBox.setRenderer(new PlaceholderRenderer<>("Nema dostupnih grupa"));
+            grupaBox.addItem(null);
         }
         azurirajInfoPanel();
     }
+
     private void azurirajInfoPanel() {
         Grupa odabranaGrupa = (Grupa) grupaBox.getSelectedItem();
         if (odabranaGrupa != null) {
@@ -232,12 +305,12 @@ public class TerminiPanel extends JPanel {
             brojStudenataField.setText(String.valueOf(odabranaGrupa.getBrojStudenata()));
         } else {
             nastavnikField.setText("");
-
             tipGrupeField.setText("");
             brojStudenataField.setText("");
         }
         azurirajSaleBox();
     }
+
     private void azurirajSaleBox() {
         salaBox.removeAllItems();
 
@@ -247,8 +320,21 @@ public class TerminiPanel extends JPanel {
             if (grupa != null) {
                 potrebanKapacitet = grupa.getBrojStudenata();
             } else {
+                salaBox.setRenderer(new PlaceholderRenderer<>("Odaberite grupu"));
                 return;
             }
+
+            salaBox.setRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                    super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                    if (value instanceof Sala) {
+                        Sala sala = (Sala) value;
+                        setText(sala.getNaziv() + " (Kapacitet: " + sala.getKapacitet() + ")");
+                    }
+                    return this;
+                }
+            });
 
             String odabranaGodinaString = (String) godinaBox.getSelectedItem();
             if (odabranaGodinaString == null) return;
@@ -271,10 +357,16 @@ public class TerminiPanel extends JPanel {
 
             dostupneSale.forEach(salaBox::addItem);
 
+            if (dostupneSale.isEmpty()) {
+                salaBox.setRenderer(new PlaceholderRenderer<>("Nema dostupnih sala"));
+                salaBox.addItem(null);
+            }
+
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
+
     private void dodajTermin() {
         try {
             Grupa grupa = (Grupa) grupaBox.getSelectedItem();
@@ -316,7 +408,6 @@ public class TerminiPanel extends JPanel {
             dto.setDan(danString);
             dto.setVrijemePocetka(pocetak);
             dto.setVrijemeKraja(kraj);
-
             dto.setTipCasa(grupa.getTip());
             dto.setAkademskaGodina(godina);
             try {
@@ -349,12 +440,46 @@ public class TerminiPanel extends JPanel {
 
             if (value == null) {
                 setText(placeholder);
+                setFont(new Font("SansSerif", Font.ITALIC, 14));
                 setForeground(placeholderColor);
             } else {
-                // Ako je vrijednost stvarni objekat, prikazujemo njegov toString()
+                setFont(new Font("SansSerif", Font.PLAIN, 14));
+                setForeground(TAMNI_TEKST);
                 setText(value.toString());
             }
             return this;
         }
+    }
+
+    private void postaviStilZaComboBox(JComboBox<?> comboBox) {
+        comboBox.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        comboBox.setBorder(BorderFactory.createLineBorder(BORDER_BOJA, 1));
+        comboBox.setBackground(Color.WHITE);
+        comboBox.setForeground(TAMNI_TEKST);
+        comboBox.setPreferredSize(new Dimension(250, 30));
+    }
+
+    private void postaviStilZaInfoPolja(JTextField textField) {
+        textField.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        textField.setBorder(BorderFactory.createLineBorder(BORDER_BOJA, 1));
+        textField.setBackground(new Color(230, 240, 255));
+        textField.setForeground(TAMNI_TEKST);
+    }
+
+    private void postaviStilZaSpinner(JSpinner spinner) {
+        JSpinner.DefaultEditor editor = (JSpinner.DefaultEditor) spinner.getEditor();
+        JTextField textField = editor.getTextField();
+        textField.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        textField.setBackground(Color.WHITE);
+        textField.setForeground(TAMNI_TEKST);
+        spinner.setBorder(BorderFactory.createLineBorder(BORDER_BOJA, 1));
+    }
+
+    private void postaviStilZaGumb(JButton button) {
+        button.setBackground(SVJETLO_PLAVA);
+        button.setForeground(TAMNA_PLAVA);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createLineBorder(TAMNA_PLAVA, 1));
+        button.setFont(new Font("SansSerif", Font.BOLD, 14));
     }
 }
